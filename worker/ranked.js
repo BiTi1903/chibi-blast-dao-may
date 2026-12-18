@@ -1,3 +1,4 @@
+import {lookFor} from '../public/closet.js';
 import {side,winningLine} from '../public/caro.js';
 import {sessionId} from './access.js';
 import {card,review} from '../public/service.js';
@@ -82,11 +83,12 @@ export async function duelApi(req,db){
  if(!d||typeof d!=='object')return fail('Dữ liệu không hợp lệ.');
  if(d.op==='rank')return ranking(db,id,d.kind);
  const t=Date.now(),kind=d.kind,code=String(d.code||'').toUpperCase();
- const who=db.storage&&['find','join','create'].includes(d.op)?JSON.parse((await db.storage.readPlayer(id))?.data||'null'):await single(db,"SELECT json_extract(data,'$.name') name,json_extract(data,'$.hero') hero FROM player_saves WHERE id=?",id);
- if(!who)return fail('Cần đăng nhập.',401);
- const self={name:viewName(who.name),hero:who.hero===1?1:0};
  const send=(r,s=JSON.parse(r.state))=>reply({code:r.code,me:playerAt(r,id),now:t,...s});
  if(d.op==='join'||d.op==='find'||d.op==='create'){
+  const saved=db.storage?await db.storage.readPlayer(id):await single(db,'SELECT data FROM player_saves WHERE id=?',id);
+  if(!saved)return fail('Cần đăng nhập.',401);
+  const who=JSON.parse(saved.data),hero=who.hero===1?1:0;
+  const self={name:viewName(who.name),hero,look:lookFor(hero,who.look)};
   if(d.op!=='join'&&!kinds.includes(kind))return fail('Chọn trò chơi.');
   if(d.op==='join'&&!/^[A-Z0-9]{6}$/.test(code))return fail('Mã phòng gồm 6 ký tự.');
   if(d.op!=='create'){

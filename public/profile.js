@@ -9,7 +9,7 @@ const remove=k=>{try{localStorage.removeItem(k)}catch{}};
 const guest='chibiblast.user2',slot='chibi.card';
 let session='',rev=0,dirty=false,status='',inFlight,timer,last='',cacheKey='',conflict=false,serverRev=0,expired=false;
 export function roomHeaders(op){
- return (op==='create'||op==='join'||op==='duel'||op==='pantry'||op==='plaza')?{'X-Game-Session':session}:{}
+ return (op==='create'||op==='join'||op==='duel'||op==='pantry'||op==='plaza'||op==='roomChat')?{'X-Game-Session':session}:{}
 }
 async function api(op,payload={},pin=''){
  const body=JSON.stringify({op,...payload});

@@ -76,7 +76,6 @@
 #modal .chooseShop button{min-height:112px;align-items:center;justify-content:end;padding:64px 4px 8px;gap:3px}
 #modal .chooseShop b{font-size:1.3em}
 #modal .chooseShop button:before{top:28%;width:64px;left:50%;translate:-50% -50%}
-.cookMatch button{flex:1}
 #battle .stick{touch-action:none}
 body.largeTouch #battle .stick{width:clamp(86px,22vmin,148px);height:clamp(86px,22vmin,148px)}
 #battle #touchAim{background:#eb475e83;border:3px solid #ffddd7}
