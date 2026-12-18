@@ -1,12 +1,12 @@
-import {remix,recover} from './collection.js?v=island3d1';
-import * as T from './three.module.min.js?v=island3d1';
-import {petAction} from './pets.js?v=island3d1';
-import {studio} from './models.js?v=island3d1';
-import {rendererFor,software} from './render.js?v=island3d1';
-import {options,fits,radiant,lookFor,outfitOrder,priceOf} from './closet.js?v=island3d1';
-import {symbol} from './symbols.js?v=island3d1';
-import {items,selected,choose,access} from './wardrobe.js?v=island3d1';
-import {ic,names} from './art.js?v=island3d1';
+import {remix,recover} from './collection.js?v=island3d2';
+import * as T from './three.module.min.js?v=island3d2';
+import {petAction} from './pets.js?v=island3d2';
+import {studio} from './models.js?v=island3d2';
+import {rendererFor,software} from './render.js?v=island3d2';
+import {options,fits,radiant,lookFor,outfitOrder,priceOf} from './closet.js?v=island3d2';
+import {symbol} from './symbols.js?v=island3d2';
+import {items,selected,choose,access} from './wardrobe.js?v=island3d2';
+import {ic,names} from './art.js?v=island3d2';
 
 export function stage(canvas,thumb=false,tile=false){
  const scene=new T.Scene(),S=studio(),cam=new T.OrthographicCamera(-1,1,1,-1,.02,20);
@@ -66,6 +66,15 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
  const saveLabel=pets?'Lưu Pet':poses?'Lưu dáng':'Mặc ngay';
  panel(title,'<section class="closet"><div class="mirror"><canvas aria-label="Xoay nhân vật 3D"></canvas><button data-room="zoom">Cận mặt</button><button data-room="photo">Chụp ảnh</button><small>↔ Xoay</small><b></b><i class="glints"></i></div><div class="drawers"><div id="categories10"></div><div id="types10"></div><div id="swatch10"></div><div class="wardBuy"></div></div></section>','doll',true);
  modal.classList.add('custom10',hero===1?'oceanWard':'peachWard',section+'View');
+ if(ward||store){
+  $('.exit').insertAdjacentHTML('beforebegin','<button class="chooseHands">Tay bếp</button>');
+  $('.chooseHands').onclick=async()=>{
+   const {handRoom}=await import('./hand-room.js?v=island3d2');
+   if(!modal.open||!canvas.isConnected)return;
+   dispose();
+   handRoom({user,panel,close,save:refresh,toast,tone,store,back:()=>dressing({section,user,refresh,panel,close,toast,tone})})
+  }
+ }
  const canvas=$('.mirror canvas'),v=stage(canvas);
  const mini=document.createElement('canvas'),thumb=stage(mini,true,true);
  let x,disposed=false,job=0;
@@ -174,7 +183,7 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
   if(k==='mix'){swap(remix(user,saved));return}
   if(k==='photo'){
    if(sample!==saved){toast('Mở khóa món đang thử để chụp ảnh nhé!');return}
-   import('./photo.js?v=island3d1').then(m=>m.photo({panel,user,hero,look:sample}));return
+   import('./photo.js?v=island3d2').then(m=>m.photo({panel,user,hero,look:sample}));return
   }
   if(k==='zoom'){focus=!focus;update();return}
   if(k==='category'||k==='slot'){

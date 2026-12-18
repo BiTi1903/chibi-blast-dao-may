@@ -1,8 +1,8 @@
-import {installButton,bindInstall} from './mobile.js?v=island3d1';
-import {symbol} from './symbols.js?v=island3d1';
-import {player,genders} from './player.js?v=island3d1';
-import {createPlayer,trio} from './creator.js?v=island3d1';
-import {portrait3d} from './doll.js?v=island3d1';
+import {installButton,bindInstall} from './mobile.js?v=island3d2';
+import {symbol} from './symbols.js?v=island3d2';
+import {player,genders} from './player.js?v=island3d2';
+import {createPlayer,trio} from './creator.js?v=island3d2';
+import {portrait3d} from './doll.js?v=island3d2';
 
 const read=(k,def=null)=>{try{return JSON.parse(localStorage.getItem(k))??def}catch{return def}};
 const remove=k=>{try{localStorage.removeItem(k)}catch{}};

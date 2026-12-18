@@ -1,13 +1,13 @@
-import {arrangement,talk} from './service.js?v=island3d1';
-import {counter} from './counter.js?v=island3d1';
-import {hands} from './hands.js?v=island3d1';
-import {rendererFor} from './render.js?v=island3d1';
-import * as T from './three.module.min.js?v=island3d1';
-import {studio,group,pi,oat,ivory,honey,navy,wood,brass,red,green,teaColors} from './models.js?v=island3d1';
-import {buildShop} from './interior.js?v=island3d1';
-import {places,route} from './shop.js?v=island3d1';
-import {defaults as names} from './art.js?v=island3d1';
-import {unpack} from './cafe-net.js?v=island3d1';
+import {arrangement,talk} from './service.js?v=island3d2';
+import {counter} from './counter.js?v=island3d2';
+import {hands} from './hands.js?v=island3d2';
+import {rendererFor} from './render.js?v=island3d2';
+import * as T from './three.module.min.js?v=island3d2';
+import {studio,group,pi,oat,ivory,honey,navy,wood,brass,red,green,teaColors} from './models.js?v=island3d2';
+import {buildShop} from './interior.js?v=island3d2';
+import {places,route} from './shop.js?v=island3d2';
+import {defaults as names} from './art.js?v=island3d2';
+import {unpack} from './cafe-net.js?v=island3d2';
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
 const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));

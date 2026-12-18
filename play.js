@@ -1,7 +1,7 @@
-import {createArena3D} from './arena3d.js?v=island3d1';
-import {nightScore} from './score.js?v=island3d1';
-import {pixelHero,pixelFloor} from './pixel.js?v=island3d1';
-import {colors,defaults as names} from './art.js?v=island3d1';
+import {createArena3D} from './arena3d.js?v=island3d2';
+import {nightScore} from './score.js?v=island3d2';
+import {pixelHero,pixelFloor} from './pixel.js?v=island3d2';
+import {colors,defaults as names} from './art.js?v=island3d2';
 export const arenaNames=['Đảo 3anhem','Bến Cảng','Trạm Gió','Vườn Đào','Băng Trôi','Đồi Kẹo','Đêm Sao','Ốc Đảo'];
 const palettes=[
  ['#f1d59d','#65ceef','#ff9862','#24bdde'],['#bed6e3','#60bcf1','#e8ae47','#2796be'],

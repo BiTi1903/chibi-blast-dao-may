@@ -1,7 +1,7 @@
-import {card,review} from './service.js?v=island3d1';
-import {unpack} from './cafe-net.js?v=island3d1';
-import {roomHeaders,offline} from './profile.js?v=island3d1';
-import {side,winningLine} from './caro.js?v=island3d1';
+import {card,review} from './service.js?v=island3d2';
+import {unpack} from './cafe-net.js?v=island3d2';
+import {roomHeaders,offline} from './profile.js?v=island3d2';
+import {side,winningLine} from './caro.js?v=island3d2';
 const title={tea:'Trà sữa',pizza:'Pizza',caro:'Cờ caro',maze:'Mê cung',arena:'Đấu súng 3D',bep:'Bếp',all:'Tất cả'};
 const $=s=>document.querySelector(s);
 const button=(k,t,cl='light',v='')=>'<button class="'+cl+'" data-pvp="'+k+'" data-val="'+v+'">'+t+'</button>';

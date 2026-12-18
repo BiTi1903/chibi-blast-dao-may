@@ -1,8 +1,8 @@
-import {choose,items} from './wardrobe.js?v=island3d1';
-import {symbol} from './symbols.js?v=island3d1';
-import {genders,choices,initialLook,player} from './player.js?v=island3d1';
-import {options,starterChoices} from './closet.js?v=island3d1';
-import {stage,portrait3d} from './doll.js?v=island3d1';
+import {choose,items} from './wardrobe.js?v=island3d2';
+import {symbol} from './symbols.js?v=island3d2';
+import {genders,choices,initialLook,player} from './player.js?v=island3d2';
+import {options,starterChoices} from './closet.js?v=island3d2';
+import {stage,portrait3d} from './doll.js?v=island3d2';
 
 const tabs=[
  ['Da','skin',15],['Tóc','hair',7,8],['Mặt','face',12,10,11,13,40],
@@ -157,7 +157,7 @@ export function createPlayer(root,draft,back,next){
   file.value='';ai.disabled=true;note.textContent='Đang nhận diện trên máy…';
   const hero=u.hero;
   try{
-   const {suggest}=await import('./portrait-ai.js?v=island3d1'),traits=await suggest(src);
+   const {suggest}=await import('./portrait-ai.js?v=island3d2'),traits=await suggest(src);
    if(stopped||hero!==u.hero)return;
    beforeAI=u.look.slice();Object.assign(u.look,traits);tab=2;zoom=false;point('front');show();
    ai.textContent='Hoàn tác AI';note.textContent='Đã tạo gợi ý. Bạn có thể chỉnh lại.'

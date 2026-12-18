@@ -1,16 +1,17 @@
-import {bootDuels} from './duels.js?v=island3d1';
-import {mixer} from './score.js?v=island3d1';
-import {shareRoom,androidApp} from './mobile.js?v=island3d1';
-import {missions,resetDaily,advanceTasks,rank,progress} from './growth.js?v=island3d1';
-import {genders} from './player.js?v=island3d1';
-import {symbol} from './symbols.js?v=island3d1';
-import {unlocked,newItems,showPrizes} from './unlocks.js?v=island3d1';
-import {tour} from './tour.js?v=island3d1';
-import {resume,offline,firstVisit,playerCloud,roomHeaders} from './profile.js?v=island3d1';
-import {bootKitchen,kitchenButton} from './kitchen.js?v=island3d1';
-import {matchReward} from './recipes.js?v=island3d1';
-import {registerPortrait,names,defaults,colors,ic,item,face,artLoaded,drawFaces,drawHero} from './art.js?v=island3d1';
-import {startGame,localInput,receiveFrame,gameFrame,stopGame,pauseGame,reload,boost,gunStats,arenaNames,miniMap} from './play.js?v=island3d1';
+import {wornHands} from './hand-fashion.js?v=island3d2';
+import {bootDuels} from './duels.js?v=island3d2';
+import {mixer} from './score.js?v=island3d2';
+import {shareRoom,androidApp} from './mobile.js?v=island3d2';
+import {missions,resetDaily,advanceTasks,rank,progress} from './growth.js?v=island3d2';
+import {genders} from './player.js?v=island3d2';
+import {symbol} from './symbols.js?v=island3d2';
+import {unlocked,newItems,showPrizes} from './unlocks.js?v=island3d2';
+import {tour} from './tour.js?v=island3d2';
+import {resume,offline,firstVisit,playerCloud,roomHeaders} from './profile.js?v=island3d2';
+import {bootKitchen,kitchenButton} from './kitchen.js?v=island3d2';
+import {matchReward} from './recipes.js?v=island3d2';
+import {registerPortrait,names,defaults,colors,ic,item,face,artLoaded,drawFaces,drawHero} from './art.js?v=island3d2';
+import {startGame,localInput,receiveFrame,gameFrame,stopGame,pauseGame,reload,boost,gunStats,arenaNames,miniMap} from './play.js?v=island3d2';
 const $=s=>document.querySelector(s),modal=$('#modal');
 const today=()=>new Date().toLocaleDateString('sv');
 const user=await resume();
@@ -61,7 +62,7 @@ function closeMaze(){
 }
 let selectedGarden=1,seats=2;
 async function mapsGarden(i=selectedGarden){
- const {gardens}=await import('./maze.js?v=island3d1');
+ const {gardens}=await import('./maze.js?v=island3d2');
  selectedGarden=i;const needed=Math.max(2,...people().map(p=>p.id+1));seats=Math.max(needed,seats);
  const palette=n=>'#'+n.toString(16).padStart(6,'0');
  panel('Mê cung 3 Anh Em','<div class="gardenGrid">'+gardens.map(([title,base,top],n)=>act('gardenSelect','<span class="hedge10" style="--base:'+palette(base)+';--top:'+palette(top)+'"><i></i></span><b>'+title+'</b><small>'+(['Dễ','Vừa','Khó'][n])+(user.gardenTimes?.['solo'+(n+1)]?' · '+(user.gardenTimes['solo'+(n+1)]/1000).toFixed(1)+' s':'')+'</small>','gardenChoice '+(i===n+1?'selected':''),n+1)).join('')+'</div><div class="seatPicker" role="group" aria-label="Số người đua"><span>'+ic('users')+' Số người</span>'+[2,3,4,5].map(n=>act('setSeats',n,n===seats?'picked':'',n,n<needed)).join('')+'</div><div class="raceBtns">'+act('enterGarden',connection?'Vào mê cung':'Chơi một mình','light primary')+act('duel','Đua '+seats+' người','yellow primary','',!owner())+'</div>'+(!connection?act('join','Nhập mã phòng','gardenJoin'):'') ,'garden',true)
@@ -71,7 +72,7 @@ async function openMaze(initial){
  const root=$('#maze'),session=++mazeSession;
  $('#lobby').hidden=true;root.hidden=false;root.textContent='Đang mở mê cung…';
  try{
-  const {startMaze}=await import('./maze.js?v=island3d1');
+  const {startMaze}=await import('./maze.js?v=island3d2');
   if(session!==mazeSession)return;
   maze=startMaze({root,audio:()=>audio,earn,me,people,user,save,toast,chime,tone,initial,live:()=>connection?.race,submit:()=>{if(!inflight)schedule()},code:()=>connection?.code,onLeave:()=>{if(connection?.race){perform('leave');return}closeMaze();$('#lobby').hidden=false;refresh()}})
  }catch(e){
@@ -133,7 +134,7 @@ function characters(){
  drawHero($('#myAvatar'),user.hero,user.look)
 }
 async function openEditor(section='closet'){
- const {dressing}=await import('./doll.js?v=island3d1');
+ const {dressing}=await import('./doll.js?v=island3d2');
  dressing({section,user,refresh,panel,close,toast,tone})
 }
 function guns(){
@@ -169,7 +170,7 @@ async function groupPhoto(dish=kitchen.recent(),previous){
  }
  const code=connection.code;
  try{
-  const {enterBooth}=await import('./booth.js?v=island3d1');
+  const {enterBooth}=await import('./booth.js?v=island3d2');
   if(connection?.code!==code||running||inMaze())return;
   booth?.dispose();
   booth=enterBooth({user,room:code,info,people,me,panel,dish,previous,toast,chime,tone,
@@ -181,7 +182,7 @@ let pollTimer,inflight,serial=0,lastRound=-1,badSince=0,completed=false;
 async function call(op,extra={}){
  const photo=booth?.send(),cafe=kitchen.send();
  if(photo&&cafe)cafe.dish='';
- const body=JSON.stringify(op==='pantry'?{...info(),op,...extra}:{...info(),op,cafe,photo,maze:maze?.send(),code:connection?.code,me:me(),token:connection?.token,...extra});
+ const body=JSON.stringify(op==='pantry'?{...info(),op,handStyle:wornHands(user),...extra}:{...info(),op,cafe,photo,maze:maze?.send(),code:connection?.code,me:me(),token:connection?.token,...extra});
  const res=await fetch('https://anh3-dao-may-3d.thi-n-l-1697.chatgpt.site/api/room',{credentials:'omit',referrerPolicy:'no-referrer',method:'POST',headers:{'Content-Type':'application/json',...roomHeaders(op)},body,signal:AbortSignal.timeout(8500),keepalive:op==='leave'});
  const data=await res.json();if(!res.ok){const err=new Error(data.error);err.status=res.status;throw err}
  return data
@@ -327,7 +328,7 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('pagehide',()=>{if(connection)call('leave').catch(()=>{})});
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=ic(el.dataset.icon));
 await artLoaded;
-const portraitModule=import('./doll.js?v=island3d1').then(m=>registerPortrait(m.portrait3d));
+const portraitModule=import('./doll.js?v=island3d2').then(m=>registerPortrait(m.portrait3d));
 await portraitModule;
 for(const k of ['pet','pose'])$('#hobbies [data-act='+k+'s]').insertAdjacentHTML('afterbegin',symbol(k));
 $('#lobby').hidden=false;

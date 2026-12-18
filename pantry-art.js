@@ -1,6 +1,7 @@
-import * as T from './three.module.min.js?v=island3d1';
-import {RoundedBoxGeometry} from './rounded.js?v=island3d1';
-import {skinOf,fabrics} from './closet.js?v=island3d1';
+import {handIndices,handCatalog} from './hand-fashion.js?v=island3d2';
+import * as T from './three.module.min.js?v=island3d2';
+import {RoundedBoxGeometry} from './rounded.js?v=island3d2';
+import {skinOf,fabrics} from './closet.js?v=island3d2';
 
 // The counters, the grip and the raycast all use these same world units.
 // Food is rooted at the centre of its footprint, with the counter at y = 0.
@@ -31,7 +32,7 @@ export function radius(o){
   case 'cup':return [.115,.126,.104][o.style]||.115;
   case 'pizza':case 'cake':return size(o)/100;
   case 'spill':return min(.34,.055+.011*Math.sqrt(portion(o).amount||1));
-  default:return liquid(portion(o).id)?.072:.058
+  default:return liquid(portion(o).id)||portion(o).id==='icing'?.072:.058
  }
 }
 export function height(o){
@@ -40,7 +41,12 @@ export function height(o){
   case 'pizza':return [.032,.055,.044][o.style]||.032;
   case 'cake':return .088+size(o)*.0028;
   case 'spill':return .004;
-  default:return liquid(portion(o).id)?.297:.042
+  default:{
+   const id=portion(o).id;
+   if(liquid(id))return .297;
+   if(id==='icing')return .367;
+   return ['strawberries','icing','foam'].includes(id)?.088:['kiwi','tomato','pepperoni','basil'].includes(id)?.022:.048
+  }
  }
 }
 
@@ -161,7 +167,20 @@ function ingredient(b,id){
   case 'bacon':
    for(let i=-1;i<2;i++)b.cube(i?c:0xffc08e,i*.01,.008,0,.012,.011,.079,0,0,i*.17);
    break;
-  case 'ham':case 'butter':case 'pineapple':case 'chicken':
+  case 'matcha':case 'cocoa':case 'taro':
+   b.disk(c,0,.016,0,.014,.031,.045,12);
+   b.ball(light,0,.029,0,.021,.006,.016);
+   for(let i=0;i<7;i++)b.ball(i%2?shade:c,.035*cos(i*2.4),.006,.035*sin(i*2.4),.006);
+   break;
+  case 'pineapple':
+   b.hoop(c,0,.012,0,.026,.015,10,pi*.85);
+   for(let i=0;i<5;i++)b.ball(light,.03*cos(i*.53),.024,-.03*sin(i*.53),.004,.003,.006);
+   break;
+  case 'chicken':
+   b.ball(c,0,.016,0,.028,.016,.039);
+   for(let i=-1;i<=1;i++)b.ball(shade,0,.031,.015*i,.022,.002,.003,0,.2);
+   break;
+  case 'ham':case 'butter':
    b.cube(c,0,.014,0,.055,.027,.045);
    b.cube(light,.01,.028,0,.014,.004,.034,.07,.4);
    break;
@@ -183,7 +202,7 @@ function ingredient(b,id){
    b.ball(light,-.003,.021,0,.003,.001,.02);break;
   case 'basil':leaf(b,c);break;
   case 'strawberries':berry(b,c);break;
-  case 'cream':case 'foam':case 'icing':swirl(b,c);break;
+  case 'foam':case 'icing':swirl(b,c);break;
   case 'pearl':case 'whitePearl':case 'boba':case 'berry':
    b.ball(c,0,.018,0,.019,.019,.019,0,0,0,10);
    b.ball(light,-.009,.034,.004,.005,.002,.004,0,0,.46);break;
@@ -193,11 +212,16 @@ function ingredient(b,id){
   case 'ice':case 'jelly':
    b.cube(c,0,.024,0,.045,.045,.045,.12,0,.09);
    b.cube(0xeaffff,.007,.046,.007,.018,.004,.019,.12,.2,.1);break;
-  case 'sprinkles':case 'corn':case 'oreo':case 'cheese':case 'cheddar':case 'parmesan':case 'blue':
+  case 'blue':
+   b.cube(ivory,0,.013,0,.054,.026,.053);
+   for(let i=0;i<7;i++)b.ball(c,cos(i*3)*.018,.026,sin(i)*.018,.005,.002,.003);
+   break;
+  case 'sprinkles':case 'corn':case 'oreo':case 'cheese':case 'cheddar':case 'parmesan':
    for(let i=0;i<8;i++){
     const a=i*2.4,r=.011*Math.sqrt(i),spr=id==='sprinkles';
     const color=spr?[0xff488f,0xffbe16,0x18bfbb,0x7284fe][i%4]:i%3?c:light;
-    b.ball(color,r*cos(a),.006,r*sin(a),spr?.003:.008,spr?.003:.007,id==='cheese'?.021:.01,0,a*.8,0,6)
+    if(id==='oreo'||id==='corn'||id==='cheddar')b.cube(color,r*cos(a),.008,r*sin(a),.014,.014,id==='cheddar'?.028:.014,.16,a);
+    else b.ball(color,r*cos(a),.006,r*sin(a),spr?.003:.008,spr?.003:.007,id==='cheese'?.021:spr?.008:.01,0,a*.8,0,6)
    }
    break;
   default:
@@ -220,19 +244,181 @@ function emblem(b,c){
  }
  b.ball(0xa74a49,0,-.009,.011,.002,.0015,.0015)
 }
-function bottle(b,g,id,amount){
- const c=tint(id),h=.055+.14*min(1,amount/130);
- g.lathe(0xb8efff,[[0,0],[.062,0],[.071,.012],[.071,.187],[.067,.202],[.029,.23],[.028,.266]],20);
+const milks=['milk','oat','cream'];
+const teas=['blackTea','greenTea','oolong','coffee'];
+function carton(b,id){
+ const c=[0x429ac9,0xd49453,0xef7f96][milks.indexOf(id)];
+ b.cube(ivory,0,.116,0,.137,.226,.119);
+ b.cube(c,0,.048,0,.138,.081,.12);
+ for(const s of [-1,1])b.cube(c,s*.032,.247,0,.089,.012,.119,0,0,-s*.69);
+ b.cube(ivory,0,.282,0,.01,.026,.118);
+ for(const s of [-1,1])emblem(b.at(0,.135,s*.061,s<0?pi:0,1.38),c);
+ const spout=b.at(-.037,.249,0,0,1,0,.69);
+ spout.disk(ivory,0,.006,0,.024,.015);
+ spout.disk(0x4f423b,0,.014,0,.017,.002)
+}
+function canister(b,id){
+ const c=tint(id),chrome=0xbad4da,ink=0x275568;
+ b.disk(ink,0,.017,0,.12,.034,.12,16);
+ b.disk(chrome,0,.096,0,.071,.15,.083,16);
+ b.disk(c,0,.265,0,.124,.259,.124,18);
+ for(const y of [.15,.386])b.disk(chrome,0,y,0,.13,.041,.13,18);
+ b.disk(ink,0,.414,0,.13,.02,.128,18);
+ b.ball(ink,0,.434,0,.044,.021,.044);
+ b.cube(ink,0,.188,.138,.04,.04,.095);
+ b.cube(chrome,0,.171,.176,.038,.063,.038);
+ b.cube(ink,0,.226,.178,.066,.023,.04);
+ b.cube(ivory,-.09,.277,.09,.011,.166,.01);
+ emblem(b.at(0,.301,.123,0,1.6),0x316c69)
+}
+export function spoutOf(id){
+ return milks.includes(id)?new T.Vector3(-.046,.26,0):new T.Vector3(0,.297,0)
+}
+function bottle(b,g,id,amount,pump=false){
+ if(milks.includes(id)){carton(b,id);return}
+ const c=tint(id),h=.007+.181*min(1,amount/900),tea=teas.includes(id);
+ const glass=tea?0xa1eee6:0xb8efff;
+ g.lathe(glass,[[0,0],[.062,0],[.071,.012],[.071,.187],[.067,.202],[.029,.23],[.028,.266]],20);
  b.disk(c,0,.008+h/2,0,.068,h,.068,20);
- b.disk(ivory,0,.096,0,.072,.08,.072,20);
- for(const y of [.062,.132])b.hoop(c,0,y,0,.072,.003,20);
- emblem(b.at(0,.097,.073),mix(c,0x3b182e,.2));
+ b.disk(mix(ivory,c,.14),0,.114,0,.072,.058,.072,20);
+ for(const y of [.085,.143])b.hoop(c,0,y,0,.072,.003,20);
+ if(tea){
+  for(const s of [-1,1])b.ball(0x439963,s*.013,.115,.072,.01,.025,.004,0,0,-s*.6)
+ }else emblem(b.at(0,.114,.073),mix(c,0x3b182e,.2));
  b.disk(c,0,.244,0,.03,.037,.031,20);
  b.hoop(ivory,0,.26,0,.031,.004,20);
- b.disk(ivory,0,.277,0,.013,.037,.026,16);
- b.disk(0x452432,0,.296,0,.009,.002,.009,16);
- b.ball(0xe7fbff,-.044,.166,.053,.004,.027,.005)
+ if(pump){
+  b.disk(0xd0dfec,0,.29,0,.011,.06,.011,10);
+  b.cube(0x443241,0,.325,.029,.038,.021,.111);
+  b.cube(0x443241,0,.316,.079,.028,.03,.021)
+ }else{
+  b.disk(ivory,0,.277,0,tea?.027:.013,.037,.026,16);
+  b.disk(0x452432,0,.296,0,tea?.021:.009,.002,.009,16)
+ }
+ b.hoop(0xbddcda,0,.012,0,.068,.003,20);
+ b.hoop(0xcfe9ee,0,.188,0,.07,.0026,20);
+ for(const s of [-1,1]){
+  b.ball(0xe6f7ff,s*.054,.165,.045,.003,.03,.003);
+  b.ball(0xe6f7ff,s*.044,.21,.023,.003,.032,.003,0,0,s*.87)
+ }
 }
+
+// Back row first. Labels, collision bounds and ingredients are laid out together.
+export function displayRack(parent,kind,ids,names,hit){
+ const b=new Batch(),glass=new Batch(),rows=3;
+ const theme={tea:0x19767a,sweet:0xcd5a6a,cold:0x4185ad,cake:0xc14f72,dairy:0xd36630,savory:0x5c8239}[kind];
+ const ink='#'+theme.toString(16).padStart(6,'0');
+ for(let row=0;row<rows;row++){
+  const keys=ids.slice(Math.ceil(row*ids.length/rows),Math.ceil((row+1)*ids.length/rows));
+  if(!keys.length)continue;
+  const gap=1.16/keys.length,z=-.355+row*.356,y=1.095+(rows-row-1)*.247;
+  const tall=keys.some(liquid);
+  hit(z,.18,1,y+(tall?(kind==='tea'&&row===0?.46:.27):.23));
+  b.cube(theme,0,(y+1)*.5,z,1.19,y-1,.354);
+  b.cube(ivory,0,y-.025,z,1.202,.05,.355);
+  const strip=new T.CanvasTexture(Object.assign(document.createElement('canvas'),{width:768,height:60}));
+  const ctx=strip.image.getContext('2d'),px=768/keys.length;
+  ctx.font='bold 30px Nunito, sans-serif';ctx.textBaseline='middle';ctx.textAlign='center';
+  keys.forEach((id,i)=>{
+   const x=(i-(keys.length-1)/2)*gap;
+   ctx.fillStyle=ink;ctx.beginPath();ctx.roundRect(i*px+3,2,px-6,56,10);ctx.fill();
+   ctx.fillStyle='#fffdf4';ctx.fillText(names[id],(i+.5)*px,32,px-20);
+   const at=b.at(x,y,z);
+   if(kind==='tea'&&row===0&&teas.includes(id)){canister(at,id);return}
+   if(liquid(id)){
+    const scale=row===0?.92:kind==='tea'?.815:.735;
+    bottle(at.at(0,0,0,0,scale),glass.at(x,y,z,0,scale),id,815,kind==='sweet');return
+   }
+   // Separate stainless pans with inset wells. The food is the same mesh as in a serving.
+   const w=gap-.022,steel=0xcadce0;
+   at.cube(steel,0,.059,0,w,.115,.296);
+   at.cube(0x536373,0,.116,0,w-.02,.01,.276);
+   at.cube(mix(tint(id),0x402126,.25),0,.122,0,w-.032,.007,.259);
+   const small=['pearl','whitePearl','boba','berry','garlic','almond'].includes(id);
+   const scale=small?1.65:min(1.38,(w-.04)/.18);
+   const count=small?9:id==='strawberries'||id==='icing'||id==='foam'?3:4;
+   for(let n=0;n<count;n++){
+    const a=n*2.4+.33,d=n===0?0:.69;
+    const target=at.at(cos(a)*d*(w*.5-.04),.122+n*.002,sin(a)*d*.123,a,scale,.12);
+    ingredient(target,id)
+   }
+  });
+  strip.colorSpace=T.SRGBColorSpace;
+  const sign=new T.Mesh(new T.PlaneGeometry(1.16,.091),new T.MeshBasicMaterial({map:strip,alphaTest:.5}));
+  sign.position.set(0,y-.045,z+.184);sign.rotation.x=-.2;parent.add(sign)
+ }
+ b.finish(parent);glass.finish(parent,true)
+}
+
+// Work surfaces stay level with a placed dish. Fixed equipment sits along
+// the rear edge so the foreground is usable from either camera.
+export function worktop(parent,k){
+ const b=new Batch(),steel=0x9ab4c2,metal=0xe3f5f7;
+ const c=k==='bar'?0x30a99d:k==='bakery'?0xf57f9e:0xd17837;
+ b.cube(mix(c,ivory,.64),0,.001,0,1.17,.004,1.14);
+ if(k==='bar'){
+  // Ribbed draining mat, graduated shaker and nested take-away cups.
+  b.cube(0x296a68,0,.006,-.444,1.09,.016,.281);
+  for(let i=-13;i<=13;i++)b.cube(0x439989,i*.04,.018,-.444,.019,.012,.265);
+  const shaker=b.at(-.38,.024,-.45);
+  shaker.lathe(steel,[[.072,0],[.078,.01],[.103,.264],[.101,.274],[.087,.286],[.087,.321],[.047,.347],[.047,.376],[0,.376]],22);
+  shaker.hoop(metal,0,.275,0,.097,.008);
+  shaker.disk(c,0,.371,0,.051,.061,.05,18);
+  for(let i=0;i<5;i++)shaker.cube(metal,0,.062+i*.039,.084+i*.004,i%2?.026:.05,.004,.003);
+  for(let i=-1;i<=1;i++){
+   const x=.142+i*.254,base=b.at(x,.024,-.45);
+   if(i===0){
+    base.disk(c,0,.082,0,.083,.16,.074,18);
+    for(let j=-3;j<=3;j++){
+     const straw=base.at(j*.019,.03,.007*(j%3),0,1,0,-j*.052);
+     straw.disk([ivory,coralPaint,c][(j+3)%3],0,.157,0,.009,.31+j*.008,.009,8)
+    }
+   }else{
+    const h=i===1?.243:.17;
+    base.disk(ivory,0,h/2,0,.109,h,.078,18);
+    for(let j=0;j<4;j++)base.hoop(j%2?ivory:c,0,h+j*.018,0,.108,.009,18);
+    emblem(base.at(0,h*.51,.098,0,1.34),c)
+   }
+  }
+ }else{
+  for(const r of [.22,.3,.39])b.hoop(ivory,0,.004,.1,r,.003,40);
+  // Graduations on a pastry mat.
+  for(let i=-12;i<=12;i++)b.cube(c,i*.04,.004,.517,.005,.002,i%3?.021:.043);
+  if(k==='bakery'){
+   const bowl=b.at(-.39,.003,-.429);
+   bowl.lathe(c,[[0,0],[.077,0],[.121,.058],[.148,.171],[.14,.17],[.115,.06],[.074,.015],[0,.015]],20);
+   bowl.hoop(ivory,0,.17,0,.144,.008);
+   const whisk=bowl.at(0,.04,0,0,1,0,-.43);
+   for(let j=0;j<4;j++)whisk.at(0,.083,0,j*pi/4).hoop(steel,0,0,0,.069,.004,18,tau,0);
+   whisk.disk(steel,0,.155,0,.019,.072);
+   whisk.disk(c,0,.29,0,.029,.22);
+   pipingBag(b.at(.13,.086,-.46,0,1.21,0,-pi/2));
+   b.cube(steel,.11,.013,-.293,.431,.022,.084);
+   b.cube(c,.412,.022,-.293,.247,.044,.063)
+  }else{
+   const roller=b.at(0,.086,-.446,0,1,0,pi/2);
+   roller.disk(0x99502e,0,0,0,.033,1.062);
+   roller.disk(0xe69c52,0,0,0,.086,.622);
+   for(const s of [-1,1]){
+    roller.disk(0xf6bf76,0,s*.286,0,.087,.031);
+    roller.disk(0x944433,0,s*.427,0,.04,.184);
+    roller.ball(0xb16339,0,s*.519,0,.042)
+   }
+  }
+ }
+ b.finish(parent)
+}
+const coralPaint=0xed7193;
+function pipingBag(b){
+ b.disk(0x97aebb,0,.028,0,.028,.056,.009);
+ b.disk(ivory,0,.162,0,.074,.223,.025);
+ b.hoop(coralPaint,0,.113,0,.041,.006);
+ b.disk(ivory,0,.29,0,.02,.04,.074);
+ b.disk(coralPaint,0,.315,0,.026,.02);
+ b.disk(ivory,0,.345,0,.055,.044,.02)
+}
+
+
 function cup(b,g,o,r,h,parts){
  const band=o.color??mint,rounded=o.style===1;
  const bottom=r*(rounded?.9:o.style===2?.84:.72);
@@ -396,11 +582,13 @@ export function food(o){
   default:{
    const {id,amount}=portion(o);
    if(liquid(id))bottle(b,g,id,amount||1);
+   else if(id==='icing')pipingBag(b);
    else{
-    const count=['pearl','whitePearl','boba','berry','garlic','almond'].includes(id)?5:1;
+    const small=['pearl','whitePearl','boba','berry','garlic','almond'].includes(id);
+    const count=small?min(9,Math.ceil((amount||1)/5)):1;
     for(let i=0;i<count;i++){
      const a=tau*i/count,d=count===1?0:.027;
-     ingredient(b.at(d*cos(a),0,d*sin(a),a,count===1?1.24:.92),id)
+     ingredient(b.at(d*cos(a),.001*i,d*sin(a),a,small?.94:min(1.32,.78+Math.cbrt((amount||1)/100)*.52)),id)
     }
    }
   }
@@ -414,58 +602,161 @@ export function food(o){
 function joint(parent,x=0,y=0,z=0){
  const node=new T.Group();node.position.set(x,y,z);parent.add(node);return node
 }
+function twinkle(b,c,r){
+ for(let i=0;i<2;i++)b.ball(c,0,0,0,r*.26,r,r*.22,0,0,i*pi/2);
+ b.ball(ivory,0,0,r*.12,r*.31)
+}
+function medallion(b,h,badge,c){
+ const ink=0x542b31;
+ if(badge===1){
+  b.ball(c,0,-.007,0,.016,.012,.007);
+  for(let j=0;j<4;j++)b.ball(c,(j-1.5)*.011,j===0||j===3?.005:.013,0,.005,.006,.004)
+ }else if(badge===2){
+  for(const s of [-1,1]){
+   b.ball(c,s*(h?.015:.009),.015,0,h?.009:.006,h?.009:.016,.005,0,0,-s*.22);
+   b.ball(0xff9a97,s*(h?.015:.01),.016,.004,h?.006:.003,h?.005:.011,.003,0,0,-s*.22)
+  }
+  b.ball(c,0,-.002,.002,.021,.017,.007,0,0,0,16);
+  for(const s of [-1,1]){
+   b.ball(ink,s*.008,0,.009,.002,.003,.002);
+   b.ball(0xff9292,s*.013,-.005,.008,.004,.002,.0015)
+  }
+  b.ball(ink,0,-.004,.009,.002,.0014,.002)
+ }else if(badge===3){
+  if(h){
+   b.ball(c,0,0,0,.019,.019,.009);
+   b.ball(ivory,-.009,.007,.008,.002,.005,.001,0,0,-.55);
+   b.ball(0x51be4d,.006,.018,.004,.011,.005,.003,0,0,.4)
+  }else berry(b.at(0,.016,0,0,.63,0,pi),c)
+ }else if(badge===4&&!h){
+  for(const s of [-1,1])b.ball(c,s*.007,0,0,.012,.019,.008,0,0,-s*.63);
+  b.ball(ivory,-.009,.007,.007,.002,.004,.001,0,0,-.4)
+ }else if(badge===5&&h){
+  for(let i=-1;i<=1;i++){
+   b.ball(c,i*.014,0,0,.007,i?.014:.022,.006,0,0,-i*.37);
+   b.ball(ivory,i*.017,i?.011:.02,0,.004)
+  }
+  b.cube(gold,0,-.013,0,.046,.008,.008);b.ball(0x25bef4,0,-.007,.004,.006)
+ }else if(badge===5){
+  for(let i=0;i<6;i++)b.ball(i%2?c:ivory,.014*cos(i*pi/3),.014*sin(i*pi/3),0,.009,.009,.006);
+  b.ball(gold,0,0,.006,.009)
+ }else if(badge===4)twinkle(b,c,.024)
+}
+function bracelet(b,sleeve,h,type,c){
+ const top=b.at(-.009,.052,.031,0,1,-pi/2,.13);
+ if(!type){emblem(top.at(0,0,0,0,.51),0xb47754);return}
+ sleeve.disk(c,0,.03,0,.052,.03,.051);
+ for(const y of [.014,.045])sleeve.hoop(type>2?gold:ivory,0,y,0,.052,.003);
+ if(type===1&&!h||type===2){
+  for(let i=0;i<16;i++){
+   const a=tau*i/16;
+   sleeve.ball(type===1||i%2?ivory:c,.053*cos(a),.026,.053*sin(a),.011,type===1?.017:.011,.011)
+  }
+ }else if(type===3&&!h){
+  for(const s of [-1,1]){
+   top.ball(c,.018*s,0,0,.021,.017,.01,0,0,s*.21);
+   top.ball(0xff90ac,.016*s,0,.009,.009,.004,.002,0,0,s*.21);
+   top.cube(c,.016*s,-.014,0,.012,.024,.009,0,0,s*.52)
+  }
+  top.ball(gold,0,0,.009,.011)
+ }else if(type>=3){
+  top.disk(gold,0,0,.002,.022,.009,.022,18,pi/2);
+  top.disk(h?0x173957:0xb5fff7,0,0,.008,.018,.005,.018,18,pi/2);
+  if(type===3){
+   top.cube(ivory,.003,.004,.011,.003,.014,.002,0,0,-.52);
+   top.cube(ivory,-.005,0,.011,.012,.003,.002)
+  }else twinkle(top.at(0,0,.011),h?0x60ebff:c,.016)
+ }
+}
 const rigs=new WeakMap();
-export function hand(side=1,look){
- const root=new T.Group(),mirror=joint(root),arm=joint(mirror),palm=joint(arm),digits=[];
+export function hand(side=1,look,hero=0,style){
+ const root=new T.Group(),mirror=joint(root),arm=joint(mirror),palm=joint(arm),digits=[],glints=[];
  mirror.scale.x=side<0?-1:1;
- const skin=skinOf(look),cloth=fabrics[look?.[22]]||0x187d97;
- const nail=mix(skin,0xffd8d2,.56),edge=mix(cloth,0x142541,.38);
- const b=new Batch();
- // Ribbed folded cuff, piping and two-tone enamel badge.
+ const slots=handIndices(style),[mitt,polish,cuff,badge,fx]=slots;
+ const [fabric,paint,trim,pin,shine]=slots.map((i,s)=>handCatalog(hero)[s][i].color);
+ const skin=skinOf(look),cloth=mitt?fabric:fabrics[look?.[22]]||0x187d97;
+ const back=mitt?fabric:skin,tipColor=mitt>1?mix(back,ivory,.28):skin;
+ const nail=polish?paint:mitt>1?mix(back,ivory,.63):mix(skin,0xffdfd6,.57);
+ const edge=mix(cloth,0x142541,.34),b=new Batch();
  const sleeve=b.at(0,0,0,0,1,pi/2);
- sleeve.lathe(cloth,[[.033,.044],[.052,.05],[.057,.067],[.052,.083],[.059,.097],[.073,.237],[0,.237]],20);
- sleeve.disk(ivory,0,.027,0,.049,.04,.045,24);
- sleeve.hoop(edge,0,.009,0,.045,.003);
- sleeve.hoop(gold,0,.019,0,.046,.002);
- sleeve.hoop(edge,0,.047,0,.049,.004);
- sleeve.hoop(mix(cloth,ivory,.32),0,.067,0,.057,.0025);
- for(let i=0;i<20;i++)sleeve.at(0,.033,0,tau*i/20).ball(0xefdcbc,0,0,.047,.0015,.011,.0015);
- b.disk(skin,0,0,-.008,.031,.065,.033,18,pi/2);
- emblem(b.at(-.012,.046,.031,0,.53,-pi/2,.22),edge);
+ sleeve.lathe(cloth,[[.034,.044],[.055,.05],[.06,.067],[.056,.083],[.061,.097],[.089,.365],[0,.365]],20);
+ sleeve.disk(ivory,0,.027,0,.052,.04,.046,24);
+ sleeve.hoop(edge,0,.009,0,.046,.003);
+ sleeve.hoop(gold,0,.019,0,.049,.002);
+ sleeve.hoop(edge,0,.047,0,.052,.004);
+ sleeve.hoop(mix(cloth,ivory,.32),0,.067,0,.06,.0025);
+ for(let i=0;i<20;i++)sleeve.at(0,.033,0,tau*i/20).ball(0xefdcbc,0,0,.049,.0015,.011,.0015);
+ b.disk(back,0,0,-.008,.036,.065,.035,18,pi/2);
+ bracelet(b,sleeve,hero,cuff,trim);
  b.finish(arm);
  const pad=new Batch();
- pad.ball(skin,0,0,-.054,.044,.023,.063,0,0,0,20);
- pad.ball(skin,-.021,-.009,-.045,.024,.019,.04,0,.19,0,16);
- pad.ball(skin,.018,-.004,-.05,.025,.019,.047,0,-.16,0,16);
+ pad.ball(back,0,0,-.052,.051,.03,.064,0,0,0,20);
+ pad.ball(back,-.023,-.009,-.045,.026,.023,.042,0,.19,0,16);
+ pad.ball(back,.02,-.004,-.05,.027,.022,.049,0,-.16,0,16);
+ if(mitt){
+  for(let j=0;j<8;j++){
+   const a=j*pi/4;
+   pad.ball(mitt>3?gold:ivory,.035*cos(a),.021,-.05+.035*sin(a),.0032)
+  }
+  if(mitt>=2){
+   pad.ball(mix(back,ivory,.54),0,-.026,-.046,.026,.007,.024);
+   for(let i=-1;i<=1;i++)pad.ball(ivory,i*.019,-.024,-.072,.008,.005,.009)
+  }
+ }
+ const crest=pad.at(0,.029,-.051,0,1,-pi/2);
+ if(badge)medallion(crest,hero,badge,pin);
+ else if(mitt===1)emblem(crest.at(0,0,0,0,.64),edge);
+ else if(mitt===2||mitt===3)medallion(crest,hero,mitt-1,mitt===2?hero?0x964736:0xfa6792:ivory);
+ else if(mitt>=4)medallion(crest,hero,mitt,hero?gold:0xffbce7);
+ function polishTip(n,r,l){
+  n.ball(nail,0,r*.84,-l*.3,r*.68,.003,r*.78,-.3,0,0,12);
+  if(polish){
+   n.ball(ivory,-r*.24,r*1.03,-l*.29,.0016,.001,.003,-.2);
+   if(polish>=3)n.ball(gold,.004,r*.995,-l*.24,.002)
+  }
+ }
  for(let i=0;i<4;i++){
-  const x=(i-1.5)*.021,z=-.094+[0,-.004,.001,.011][i],r=[.0117,.0118,.011,.0099][i];
-  const length=[.073,.082,.075,.062][i];
-  pad.ball(skin,x*.92,.001,z+.016,r*1.24,r*1.37,.032,0,(1.5-i)*.1,0,12);
-  const base=joint(palm,x,0,z),tip=joint(base,0,0,-length*.5);
+  const x=(i-1.5)*.024,z=-.085+[0,-.005,-.001,.009][i],r=[.014,.0145,.0138,.0126][i];
+  const length=[.058,.064,.059,.049][i];
+  pad.ball(back,x*.94,0,z+.016,r*1.21,r*1.37,.031,0,(1.5-i)*.1,0,12);
+  const base=joint(palm,x,0,z),tip=joint(base,0,0,-length*.49);
   const proximal=new Batch(),distal=new Batch();
-  proximal.ball(skin,0,0,-length*.23,r,r*1.05,length*.39,0,0,0,12);
-  proximal.ball(skin,0,0,-length*.48,r*.96,r,length*.14,0,0,0,12);
-  distal.ball(skin,0,0,-length*.19,r*.95,r*.97,length*.34,0,0,0,12);
-  distal.ball(nail,0,r*.79,-length*.355,r*.63,.002,r*.87,-.23,0,0,10);
+  proximal.ball(back,0,0,-length*.21,r,r*1.07,length*.43,0,0,0,14);
+  proximal.ball(tipColor,0,0,-length*.47,r*.96,r,length*.246,0,0,0,12);
+  distal.ball(tipColor,0,0,-length*.178,r*.98,r,length*.39,0,0,0,14);
+  polishTip(distal,r,length);
   proximal.finish(base);distal.finish(tip);
   digits.push({base,tip})
  }
  pad.finish(palm);
- const thumb=joint(palm,-.026,-.004,-.035),thumbTip=joint(thumb,0,0,-.041);
+ const thumb=joint(palm,-.029,-.005,-.033),thumbTip=joint(thumb,0,0,-.037);
  const a=new Batch(),end=new Batch();
- a.ball(skin,0,0,-.019,.016,.016,.037,0,0,0,14);
- end.ball(skin,0,0,-.014,.013,.014,.026,0,0,0,14);
- end.ball(nail,-.009,.007,-.025,.006,.002,.01,-.18,-.22,.85,10);
+ a.ball(back,0,0,-.018,.019,.019,.035,0,0,0,14);
+ end.ball(tipColor,0,0,-.012,.016,.017,.027,0,0,0,14);
+ polishTip(end.at(0,0,0,0,1,0,.83),.016,.069);
  a.finish(thumb);end.finish(thumbTip);
- rigs.set(root,{arm,palm,digits,thumb,thumbTip});animateHand(root,0,0);
+ if(fx||mitt>3){
+  for(let i=0;i<(fx===3?6:4);i++){
+   const glint=joint(palm),star=new Batch();
+   twinkle(star.at(0,0,0,0,1,-pi*.28),i%2?ivory:fx?shine:gold,fx===1?.0065:.011);
+   star.finish(glint);glint.children[0].material.emissive.setHex(i%2?0xffefda:fx?shine:gold);
+   glints.push(glint)
+  }
+ }
+ rigs.set(root,{arm,palm,digits,thumb,thumbTip,glints});animateHand(root,0,0);
  return root
 }
 export function animateHand(group,grip=0,time=0){
  const rig=rigs.get(group);if(!rig)return;
- const {arm,palm,digits,thumb,thumbTip}=rig,q=min(1,max(0,grip));
+ const {arm,palm,digits,thumb,thumbTip,glints}=rig,q=min(1,max(0,grip));
  const relax=sin(time*2.24)*.022*(1-q);
- arm.rotation.set(.26,.36,-.38,'YXZ');
- palm.rotation.set(.245-.225*q+relax,.22-.27*q,.41-1.35*q,'YXZ');
+ for(const [i,node] of glints.entries()){
+  const a=time*1.18+i*tau/glints.length;
+  node.position.set(.057*cos(a),.042+.012*sin(a*3),-.05+.079*sin(a));
+  node.rotation.y=a*.8;node.scale.setScalar(.16+.86*Math.pow(.5+.5*sin(time*4.6+i*7),2))
+ }
+ arm.rotation.set(.32,.36,-.31,'YXZ');
+ palm.rotation.set(.29-.27*q+relax,.22-.27*q,.29-1.33*q,'YXZ');
  for(const [i,{base,tip}] of digits.entries()){
   const f=min(1,max(0,q*1.13-i*.036));
   base.rotation.set(-.065-i*.045-f*(.38+i*.045)+relax,(1.5-i)*(.166-.138*f),0,'YXZ');
