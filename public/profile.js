@@ -83,7 +83,7 @@ export function resume(){
       ${start?'':pinBox('repeatPass','Nhập lại mật khẩu')}
       <p role="alert" class="warn"></p>
       <button type="submit" class="sun">${symbol(start?'enter':'lock')}${start?'Vào chơi':secure?'Lưu và vào chơi':migrate?'Chuyển và vào chơi':'Tạo tài khoản'} </button>
-      ${start&&!legacy?'<button type="button" id="createGame" class="sea">'+symbol('add')+' Tạo tài khoản mới</button><div class="gateLinks"><button type="button" id="playLocal">Chơi trên máy</button><button type="button" id="legacy">Dùng mã cũ</button><button type="button" id="migrate">Chuyển thẻ cũ</button>'+installButton+'</div>':'<button type="button" id="goBack">'+symbol('prev')+' Quay lại</button>'}
+      ${start&&!legacy?'<button type="button" id="createGame" class="sea">'+symbol('add')+' Tạo tài khoản mới</button><div class="gateLinks"><button type="button" id="playLocal">Chơi trên máy</button>'+installButton+'<details><summary>Tài khoản cũ</summary><div><button type="button" id="legacy">Dùng mã cũ</button><button type="button" id="migrate">Chuyển thẻ cũ</button></div></details></div>':'<button type="button" id="goBack">'+symbol('prev')+' Quay lại</button>'}
     </form></section>`;
    $('#mark').append(brand);
    if(start){trio($('.pair'));bindInstall(root);if(!legacy)$('#playLocal').onclick=()=>location.assign(location.pathname+'?may=1')}else portrait3d($('canvas'),draft?.hero||0,draft?.look||player().look);

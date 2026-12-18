@@ -101,7 +101,7 @@ async function openMaze(initial){
 }
 function showMenu(){
  resetMissions();
- $('#menu').innerHTML=['Nhân vật','Tủ đồ','Kho súng','Nhiệm vụ'].map((s,i)=>act(['characters','dress','guns','quests'][i],item(i)+s+(i===3&&missions.some(([k,,v])=>user.daily[k]>=v&&!user.daily.claimed.includes(k))?'<i class="badge">!</i>':''),'glass')).join('')+act('kitchen',kitchenButton+'<i id="inCafe" hidden></i>','glass kitchenDoor')+act('maze',mazeIcon+'Mê cung<i id="inGarden" hidden></i>','glass mazeDoor')+act('caro','<i class="xoboard">✕○<br>○✕</i>Cờ caro','glass')+act('diff',diffIcon+'Khác biệt','glass')+act('colorFind',colorIcon+'Tìm màu','glass')+act('ranks',ic('crown')+'Xếp hạng','glass');
+ $('#menu').innerHTML=['Tủ đồ','Kho súng','Nhiệm vụ'].map((s,i)=>act(['dress','guns','quests'][i],item(i+1)+s+(i===2&&missions.some(([k,,v])=>user.daily[k]>=v&&!user.daily.claimed.includes(k))?'<i class="badge">!</i>':''),'glass')).join('')+act('kitchen',kitchenButton+'<i id="inCafe" hidden></i>','glass kitchenDoor')+act('maze',mazeIcon+'Mê cung<i id="inGarden" hidden></i>','glass mazeDoor')+act('caro','<i class="xoboard">✕○<br>○✕</i>Cờ caro','glass')+act('diff',diffIcon+'Khác biệt','glass')+act('colorFind',colorIcon+'Tìm màu','glass');
 }
 function drawHeader(){
  $('#profile').innerHTML=face(user.hero)+'<span class="profile-data"><span>'+esc(playerName())+ic('edit')+'</span><small>Cấp '+level()+'<progress value="'+(user.xp%100)+'" max="100"></progress></small></span>';
@@ -110,7 +110,10 @@ function drawHeader(){
  drawFaces($('#profile'),{[user.hero]:user.look});
 }
 function drawStage(){
- $('#heroName').textContent=playerName();$('#heroName').classList.toggle('longName',playerName().length>8);drawHero($('#hero canvas'),user.hero,user.look,user.armed===true);
+ $('#heroName').textContent=playerName();$('#heroName').classList.toggle('longName',playerName().length>8);const look=JSON.stringify([user.hero,user.look,user.armed]);
+ if(look!==stageLook){
+  avatar.dress(user.hero,user.look,false,user.armed===true);stageLook=look
+ }
  $('#myOutfit').innerHTML=ic('edit')+' Phối đồ · ★ '+rank(user);
 }
 function playerRows(){
@@ -124,26 +127,39 @@ function groupFaces(root,members){
   if(row.dataset.appearance!==key){drawFaces(row,{[p.hero]:p.look});row.dataset.appearance=key}
  })
 }
+function updateFlag(el,count,text){
+ if(!el)return;
+ if(el.hidden===!!count)el.hidden=!count;
+ if(count&&el.textContent!==count+text)el.textContent=count+text
+}
 function party(){
  const room=$('#party'), members=people();
  const live=$('#inCafe'),cooks=members.filter(p=>p.cafe&&p.id!==me()).length;
- if(live){live.hidden=!cooks;live.textContent=cooks+' trong bếp'}
+ updateFlag(live,cooks,' trong bếp');
  const gardeners=members.filter(p=>p.maze&&p.id!==me()).length,flag=$('#inGarden');
- if(flag){flag.hidden=!gardeners;flag.textContent=gardeners+' đang chơi'}
+ updateFlag(flag,gardeners,' đang chơi');
  const activePhotos=members.filter(p=>p.id!==me()&&p.photo).length;
- const camera=$('#groupCamera i');camera.hidden=!activePhotos;camera.textContent=activePhotos+' đang tạo dáng';
+ updateFlag($('#groupCamera i'),activePhotos,' đang tạo dáng');
  if(offline){
-  room.innerHTML='<div class="offlineCard"><strong>Thành tích</strong>'+act('ranks','Cùng máy ›','offlineRank')+'</div><div class="statTiles">'+[['Trận thắng',user.wins],['Món đã bán',user.sales.pizza+user.sales.tea+(user.sales.cake||0)],['Thoát mê cung',user.exits]].map(([label,n])=>'<span><b>'+fmt(n||0)+'</b>'+label+'</span>').join('')+'</div>';
+  room.innerHTML='<div class="offlineCard"><strong>Thành tích</strong>'+act('ranks',ic('crown')+' Xếp hạng','offlineRank')+'</div><div class="statTiles">'+[['Trận thắng',user.wins],['Món đã bán',user.sales.pizza+user.sales.tea+(user.sales.cake||0)],['Thoát mê cung',user.exits]].map(([label,n])=>'<span><b>'+fmt(n||0)+'</b>'+label+'</span>').join('')+'</div>';
  }else{
   const maxSeats=connection?.race?.seats||4;
   const label=connection?'<button data-act="invite" class="code">'+connection.code+' '+ic('copy')+'</button>':'Phòng đấu';
-  const body='<div class="party-title">'+ic('users')+label+'<b>'+members.length+'/'+maxSeats+'</b></div>'+playerRows()+'<div class="actions">'+(connection?
+  const body='<div class="party-title">'+label+act('ranks',ic('crown')+' Hạng','roomRank')+'<b>'+members.length+'/'+maxSeats+'</b></div>'+playerRows()+'<div class="actions">'+(connection?
   act('invite',ic('copy')+' Mời bạn','blue')+act('leave',ic('door')+' Rời phòng'):
   act('create',ic('plus')+' Tạo phòng','blue')+act('join',ic('door')+' Vào phòng'))+'</div>';
-  if(room.dataset.body!==body){room.innerHTML=body;room.dataset.body=body}groupFaces(room,members);
+  const looks=members.map(p=>p.hero+':'+p.look).join('|');
+  if(room.dataset.body!==body||room.dataset.looks!==looks){
+   room.innerHTML=body;room.dataset.body=body;room.dataset.looks=looks;groupFaces(room,members)
+  }
  }
- $('#map').dataset.map=map;$('#map').innerHTML='<span><strong>Đấu súng 3D</strong><small>'+ic('pin')+arenaNames[map]+'</small></span>'+ic('swap');
- $('#play').innerHTML=ic('target')+(owner()?'BẮN SÚNG':'CHỜ CHỦ PHÒNG');$('#play').disabled=!owner()||busy;
+ if($('#map').dataset.map!==String(map)){
+  $('#map').dataset.map=map;$('#map').innerHTML='<span><strong>Đấu súng 3D</strong><small>'+ic('pin')+arenaNames[map]+'</small></span>'+ic('swap');
+ }
+ if($('#play').dataset.owner!==String(owner())){
+  $('#play').dataset.owner=owner();$('#play').innerHTML=ic('target')+(owner()?'BẮN SÚNG':'CHỜ CHỦ PHÒNG');
+ }
+ $('#play').disabled=!owner()||busy;
 }
 function refresh(){drawHeader();drawStage();showMenu();$('#party').dataset.body='';party();save()}
 function close(){modal.close();mode='';if(paused){paused=false;pauseGame(false)}}
@@ -208,9 +224,18 @@ async function groupPhoto(dish=kitchen.recent(),previous){
 }
 let pollTimer,inflight,serial=0,lastRound=-1,badSince=0,completed=false;
 async function call(op,extra={}){
- const photo=booth?.send(),cafe=kitchen.send();
- if(photo&&cafe)cafe.dish='';
- const body=JSON.stringify(op==='pantry'||op==='plaza'?{...info(),op,handStyle:wornHands(user),...extra}:{...info(),op,cafe,photo,maze:maze?.send(),code:connection?.code,me:me(),token:connection?.token,...extra});
+ const seat={code:connection?.code,me:me(),token:connection?.token};
+ let payload;
+ if(op==='join')payload={...info(),op,code:extra.code.trim().toUpperCase()};
+ else if(op==='leave')payload={op,...seat};
+ else if(op==='plaza')payload={op,name:playerName(),hero:user.hero,...extra};
+ else if(op==='pantry')payload={...info(),op,handStyle:wornHands(user),...extra};
+ else{
+  const photo=booth?.send(),cafe=kitchen.send();
+  if(photo&&cafe)cafe.dish='';
+  payload={...info(),op,cafe,photo,maze:maze?.send(),...seat,...extra}
+ }
+ const body=JSON.stringify(payload);
  const res=await fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json',...roomHeaders(op)},body,signal:AbortSignal.timeout(8500),keepalive:op==='leave'});
  const data=await res.json();if(!res.ok){const err=new Error(data.error);err.status=res.status;throw err}
  return data
@@ -249,14 +274,24 @@ async function sync(){
   toast('Đang kết nối lại…')
  }finally{inflight=null;if(!busy&&serial===id)schedule(badSince?1500:running?Math.max(10,85-(performance.now()-stamp)):booth?.active()?380:(kitchen.active()||inMaze())?Math.max(26,(connection?.race?110:210)-(performance.now()-stamp)):950)}
 }
+function releasePreviousRoom(){
+ // call() captures the old seat before we install the new one.
+ if(connection)call('leave').catch(()=>toast('Phòng cũ sẽ tự đóng sau khi hết thời gian chờ.'));
+ if(!$('#duels').hidden)duels.leave();
+ if(!$('#diffGame').hidden)diffGame.back();
+ if(connection||running||inMaze()||kitchen.active())dropRoom()
+}
 async function perform(op,extra={},forPhoto=false){
  if(busy)return;busy=true;clearTimeout(pollTimer);party();
  try{
   if(inflight)await inflight.catch(()=>{});
   if(!connection&&!['create','join'].includes(op))return;
   if(op==='leave'){try{await call('leave')}finally{dropRoom()}return}
-  if(op==='join'&&connection&&connection.code!==extra.code){try{await call('leave')}catch{}dropRoom()}
-  const r=await call(op,extra);close();setRoom(r);
+  if(op==='join'&&connection?.code===extra.code){close();toast('Bạn đang ở phòng này.');return}
+  if(op==='join'&&kitchen.pending()){toast('Đợi bếp lưu xong nhé…');return}
+  const r=await call(op,extra);
+  if(op==='join')releasePreviousRoom();
+  close();setRoom(r);
   if(op==='create'&&!r.race){if(forPhoto)groupPhoto(waitingDish);else if(!extra.silent)invite()}
   if(op==='join'){
    if(!r.race&&(forPhoto||linkedPhoto))groupPhoto(waitingDish||kitchen.recent());
@@ -267,7 +302,7 @@ async function perform(op,extra={},forPhoto=false){
   }
   if(op==='start'){lastRound=r.round;launch(r.players)}
   if(op==='reset')goHome()
- }catch(e){if(e.status===404&&connection)dropRoom();toast(e.status?e.message:'Kết nối chưa ổn định. Hãy thử lại.')}
+ }catch(e){if(e.status===404&&connection&&op!=='join')dropRoom();toast(e.status?e.message:'Kết nối chưa ổn định. Hãy thử lại.')}
  finally{busy=false;party();schedule()}
 }
 function dropRoom(){
@@ -371,8 +406,12 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('pagehide',()=>{if(connection)call('leave').catch(()=>{})});
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=ic(el.dataset.icon));
 await artLoaded;
-const portraitModule=import('./doll.js').then(m=>registerPortrait(m.portrait3d));
-await portraitModule;
+const {stage,portrait3d}=await import('./doll.js');
+registerPortrait(portrait3d);
+const heroCanvas=$('#hero canvas'),avatar=stage(heroCanvas);
+let stageLook='';
+const stageSize=new ResizeObserver(()=>{if(heroCanvas.clientWidth)avatar.resize()});
+stageSize.observe(heroCanvas);
 for(const k of ['pet','pose'])$('#hobbies [data-act='+k+'s]').insertAdjacentHTML('afterbegin',symbol(k));
 $('#lobby').hidden=false;
 refresh();
@@ -393,14 +432,18 @@ function joinInvitation(code,kind='arena'){
  const switchRoom=async()=>{
   if(busy)return;
   close();
-  if(kitchen.active()){kitchen.back();if(kitchen.active())return}
-  if(!$('#duels').hidden)duels.leave();
-  if(!$('#diffGame').hidden)diffGame.back();
-  if(connection)await perform('leave');
-  else if(running||inMaze()){stopGame();goHome()}
-  if(connection||busy)return;
-  if(kind==='caro')return duels.join(code);
-  if(kind==='kitchen')return kitchen.join(code);
+  if(kind==='caro'||kind==='kitchen'){
+   if(kitchen.pending()){toast('Đợi bếp lưu xong nhé…');return}
+   busy=true;clearTimeout(pollTimer);
+   try{
+    if(inflight)await inflight.catch(()=>{});
+    const enter=kind==='caro'?await duels.reserve(code):await kitchen.reserve(code);
+    releasePreviousRoom();
+    await enter()
+   }catch(e){toast(e.status?e.message:'Chưa vào được phòng. Thử lại nhé.')}
+   finally{busy=false;party();schedule()}
+   return
+  }
   linkedMaze=kind==='maze';linkedPhoto=kind==='photo';linkedKitchen=false;
   try{await perform('join',{code},linkedPhoto)}
   finally{linkedMaze=false;linkedPhoto=false}

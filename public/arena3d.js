@@ -330,9 +330,12 @@ export function createArena3D(canvas,{arena,W,H,blocks,local,mods}){
  function resize(w,h,sprint){
   const a=w/h,angle=Math.min(94,Math.max(65,2*Math.atan(.9/a)*180/pi))+(sprint&&!reduce?5:0);
   if(width===w&&height===h&&fov===angle)return;
+  const changed=width!==w||height!==h;
   width=w;height=h;fov=angle;
-  renderer.setPixelRatio(Math.min(1.75,window.devicePixelRatio||1,Math.sqrt(1600000/(w*h))));
-  renderer.setSize(w,h,false);
+  if(changed){
+   renderer.setPixelRatio(Math.min(1.75,window.devicePixelRatio||1,Math.sqrt(1600000/(w*h))));
+   renderer.setSize(w,h,false);
+  }
   camera.aspect=a;camera.fov=fov;camera.updateProjectionMatrix();
   const span=2*Math.tan(fov*pi/360);
   sky.scale.set(97*span*a,97*span,1)
@@ -364,7 +367,7 @@ export function createArena3D(canvas,{arena,W,H,blocks,local,mods}){
   const portrait=Math.min(1,w/h);
   gun.visible=!follow&&!local.dead;
   gun.position.set(.173*portrait+.014*Math.sin(walk*.5)*speed,-.149-(1-portrait)*.077+bob*.42-.046*reload,-.362+recoil*.042);
-  gun.scale.setScalar(.41);
+  gun.scale.setScalar(.41*(.6+.4*portrait));
   gun.rotation.set(.085+recoil*.15-reload*.16,.25*portrait,.06+reload*.76+Math.sin(walk*.5)*speed*.035);
   if(charm){
    charm.rotation.z=Math.sin(t*4.2+walk*.5)*(.12+speed*.2)+recoil*.35;

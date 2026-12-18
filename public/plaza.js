@@ -23,23 +23,18 @@ export function bootPlaza({offline,call,info,roomCode,currentRoom,joinRoom,invit
  }
 
  function renderOnline(){
-  if(offline){
-   onlineBar.innerHTML='<div class="onlineHead"><span class="dot off"></span><b>Chơi trên máy</b></div>'+
-    '<div class="onlineEmotes">'+['wave','heart','sparkle','cheer'].map(k=>'<button type="button" data-plaza-self="'+k+'" title="'+EMOTES[k][1]+'">'+EMOTES[k][0]+'</button>').join('')+'</div>';
-   return
-  }
+  if(offline){onlineBar.hidden=true;return}
   const others=users.filter(u=>u.id!==meId);
   const onlineCount=users.filter(u=>u.online).length||1;
   const totalCount=Math.max(1,users.length);
-  const preview=others.filter(u=>u.online).slice(0,4).map(u=>{
-   const bubble=u.emote&&Date.now()-(u.emoteAt||0)<9000?'<i class="pBubble">'+(EMOTES[u.emote]?.[0]||'✨')+'</i>':'';
-   return '<button type="button" class="onlineChip'+(selected===u.id?' active':'')+'" data-plaza-user="'+esc(u.id)+'">'+
-    '<span class="dot"></span><span>'+esc(u.name)+'</span>'+bubble+'</button>'
-  }).join('');
   onlineBar.classList.toggle('expanded',listOpen);
-  onlineBar.innerHTML='<button type="button" class="onlineHead" data-plaza-list aria-expanded="'+listOpen+'"><span class="dot"></span><b>Bạn bè · '+onlineCount+'/'+totalCount+'</b><i>'+(listOpen?'▾':'▸')+'</i></button>'+
-   '<div class="onlineList">'+(preview||'<span class="onlineEmpty">Chưa có bạn online</span>')+'</div>'+
+  const bar='<button type="button" class="onlineHead" data-plaza-list aria-expanded="'+listOpen+'"><span class="dot"></span><b>Bạn bè · '+onlineCount+'/'+totalCount+'</b><i>'+(listOpen?'▾':'▸')+'</i></button>'+
    (listOpen?renderFriendsDrawer(others):'');
+  if(onlineBar.dataset.content!==bar){
+   const y=onlineBar.querySelector('.fList')?.scrollTop||0;
+   onlineBar.innerHTML=bar;onlineBar.dataset.content=bar;
+   if(y&&listOpen)onlineBar.querySelector('.fList').scrollTop=y
+  }
   renderActionCard()
  }
 
@@ -48,7 +43,7 @@ export function bootPlaza({offline,call,info,roomCode,currentRoom,joinRoom,invit
   const rows=others.length?others.map(u=>{
    const status=u.online?(u.roomCode?'Phòng '+esc(u.roomCode):'Online'):'Offline';
    const emo=u.online&&u.emote&&Date.now()-(u.emoteAt||0)<9000?' '+(EMOTES[u.emote]?.[0]||''):'';
-   const action=u.online?(u.roomCode?'<button type="button" class="yellow" data-plaza-join="'+esc(u.roomCode)+'">Vào '+esc(u.roomCode)+'</button>':
+   const action=u.online?(myRoom&&u.roomCode===myRoom?'<span class="offTag">Cùng phòng</span>':u.roomCode?'<button type="button" class="yellow" data-plaza-join="'+esc(u.roomCode)+'">Vào '+esc(u.roomCode)+'</button>':
     '<button type="button" class="blue" data-plaza-invite="'+esc(u.id)+'">'+(myRoom?'Mời '+esc(myRoom):'Mời phòng')+'</button>'):
     '<span class="offTag">Offline</span>';
    return '<div class="fRow'+(u.online?' on':' off')+'" data-plaza-user="'+esc(u.id)+'">'+
@@ -84,7 +79,7 @@ export function bootPlaza({offline,call,info,roomCode,currentRoom,joinRoom,invit
   if(badge){badge.hidden=!unread||chatOpen;badge.textContent=unread>9?'9+':String(unread)}
   chatBox.classList.toggle('open',chatOpen);
   const feed=chatBox.querySelector('.plazaFeed');
-  if(!feed)return;
+  if(!feed||!chatOpen)return;
   if(!chat.length){
    feed.innerHTML='<p class="plazaHint">'+(offline?'Chế độ ngoại tuyến. Dùng các nút cảm xúc bên dưới nhé!':'Chưa có tin nhắn. Nhắn chào bạn bè 3 Anh Em nhé!')+'</p>';
    return
@@ -123,8 +118,6 @@ export function bootPlaza({offline,call,info,roomCode,currentRoom,joinRoom,invit
  }
 
  onlineBar.onclick=e=>{
-  const selfBtn=e.target.closest('[data-plaza-self]');
-  if(selfBtn){tone(680,.08,980);spawnFloat(heroStage,EMOTES[selfBtn.dataset.plazaSelf][0]);return}
   if(e.target.closest('[data-plaza-list]')){listOpen=!listOpen;selected=null;if(listOpen){chatOpen=false;renderChat()}tone();renderOnline();return}
   if(e.target.closest('[data-plaza-close]')){selected=null;renderOnline();return}
   const j=e.target.closest('[data-plaza-join]');
@@ -138,10 +131,10 @@ export function bootPlaza({offline,call,info,roomCode,currentRoom,joinRoom,invit
    send({emote:actBtn.dataset.plazaAct,target:selected});
    selected=null;renderOnline();return
   }
-  const chip=e.target.closest('.onlineChip[data-plaza-user]');
+  const chip=e.target.closest('.fRow.on[data-plaza-user]');
   if(chip){
    const uid=chip.dataset.plazaUser;
-   selected=selected===uid?null:uid;
+   listOpen=false;selected=selected===uid?null:uid;
    tone();renderOnline()
   }
  };
@@ -163,7 +156,7 @@ export function bootPlaza({offline,call,info,roomCode,currentRoom,joinRoom,invit
   const id=++request;
   inflight++;
   try{
-   const data=await call('plaza',{...info(),roomCode:roomCode()||'',...payload});
+   const data=await call('plaza',{roomCode:roomCode()||'',...payload});
    const raw=Array.isArray(data.chat)?data.chat:[];
    const nextChat=visibleChat(raw,data.me||meId);
    const fresh=accept(nextChat,id);

@@ -295,7 +295,7 @@ function radar(){
  const key=innerWidth+'x'+innerHeight;
  if(!radarBox||radarKey!==key){
   const b=$('#health').getBoundingClientRect();
-  radarBox={left:b.left||12,bottom:b.bottom||52};radarKey=key
+  radarBox={left:b.left||12,bottom:Math.max(b.bottom,innerHeight>innerWidth?58:42)};radarKey=key
  }
  const width=clamp(innerWidth*.126,95,167),height=width*H/W;
  const x=radarBox.left+3,y=radarBox.bottom+13,s=width/W;
@@ -344,7 +344,8 @@ function overlay3D({w,h,dt,now,dpr}){
  for(const e of fx){e.life-=dt;e.x+=e.dx*dt;e.y+=e.dy*dt}fx=fx.filter(e=>e.life>0)
 }
 function paint(dt,now){
- const dpr=Math.min(2,window.devicePixelRatio||1),w=innerWidth,h=innerHeight;
+ hud('#health','♥  '+local.health+' / '+maxHealth);
+ const w=innerWidth,h=innerHeight,dpr=Math.min(2,window.devicePixelRatio||1,Math.sqrt(2100000/(w*h)));
  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
  if(arena3d){
   try{overlay3D({w,h,dt,now,dpr})}catch(e){fallback(e)}
@@ -355,7 +356,6 @@ function paint(dt,now){
  const txt=game.time>90?Math.ceil(game.time-90):local.dead?'Hồi sinh sau '+Math.ceil(local.dead):'';
  hud('#count',txt);
  hud('#time',Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')+' · '+local.k+'/10');
- hud('#health','♥  '+local.health+' / '+maxHealth);
  hud('#boost span',local.sprint>0?local.sprint.toFixed(1)+'s':local.boosts+'/2');
  $('#boost').disabled=!!(local.dead||!local.boosts||local.sprint||game.time>90);
  $('#boost').classList.toggle('sprinting',!!local.sprint);
@@ -417,7 +417,7 @@ function loop(now){
  lastPaint=now
 }
 function resetInput(){aimTap=tap=false;pressed={};mouse={};keyFire=false;Object.values(sticks).forEach(s=>{s.active=false;s.el.firstElementChild.style.transform=''})}
-export function stopGame(){beat?.stop();beat=null;clearInterval(timer);cancelAnimationFrame(anim);game=null;unmount3D();resetInput()}
+export function stopGame(){radarKey='';beat?.stop();beat=null;clearInterval(timer);cancelAnimationFrame(anim);game=null;unmount3D();resetInput()}
 export function pauseGame(value){paused=value;if(value)beat?.hush();prev=performance.now();resetInput()}
 export function startGame(config){
  stopGame();boostId=0;opts=config;if(opts.audio)beat=nightScore(opts.audio,true);const list=[...config.members];

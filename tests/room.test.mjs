@@ -12,9 +12,12 @@ db.exec(readFileSync('drizzle/0002_game_codes.sql','utf8'));
 db.exec(readFileSync('drizzle/0004_password.sql','utf8'));
 const request=(op,pin,session='',rev=0,data={hero:1,gun:[],look:[],coins:100,xp:0},ip='local')=>profile(new Request('https://test.invalid/api/profile',{method:'POST',headers:{'Content-Type':'application/json','x-player-key':pin,'x-game-session':session},body:JSON.stringify({op,data,rev,password:'Sample-Only-44'})}),DB,ip);
 const {session}=await (await request('new','007654')).json();
-async function send(op,client={},extra={}){
+db.exec(readFileSync('drizzle/0005_ranked.sql','utf8'));
+const guests=await Promise.all(Array.from({length:6},async(_,i)=>(await (await request('new',String(400000+i),'',0,undefined,'guest-'+i)).json()).session));
+let guest=0;
+async function send(op,client={},extra={},identity=op==='join'?guests[guest++%guests.length]:session){
  const {me,token,code}=client;
- const response=await room(new Request('https://test.invalid/api/room',{method:'POST',headers:{'Content-Type':'application/json','X-Game-Session':session},body:JSON.stringify({op,me,token,code,...extra})}),DB);
+ const response=await room(new Request('https://test.invalid/api/room',{method:'POST',headers:{'Content-Type':'application/json','X-Game-Session':identity},body:JSON.stringify({op,me,token,code,...extra})}),DB);
  return response.json()
 }
 test('The server keeps the hero from the authenticated PIN on creation, join and sync',async()=>{
@@ -293,4 +296,12 @@ test('Credentials never appear in a profile, wrong passwords and duplicate regis
  const r=await (await attempt('load','example90')).json();
  assert.ok(r.session);assert.equal(r.data.xp,10);
  assert.doesNotMatch(JSON.stringify(r),/verifier|example90/);
+});
+
+test('Host and concurrent duplicate joins cannot consume another seat',async()=>{
+ const host=await send('create');
+ assert.match((await send('join',host,{},session)).error,/đã ở/);
+ const joins=await Promise.all([1,2].map(()=>send('join',host,{},guests[0])));
+ assert.equal(joins.filter(r=>r.me===1).length,1);
+ assert.equal((await send('sync',host)).players.length,2)
 });

@@ -192,6 +192,16 @@ export function bootDuels({user,save,panel,close,tone,toast,kitchen,esc,inviteOn
  });
  return {room,rank,back:ask,leave,
   roomInfo:()=>round&&!round.local?{kind:'caro',code:round.code,full:!!round.players[1],locked:!!round.start}:null,
-  join(code){room('caro',code);if($('#modal .duelMenu'))return send('join',{code})}
+  async reserve(code){
+   const data=await request({op:'join',kind:'caro',code});
+   if(data.kind!=='caro'){
+    request({op:'leave',code,mid:data.mid}).catch(()=>{});
+    throw Object.assign(new Error('Mã này không phải phòng Caro.'),{status:400})
+   }
+   return ()=>{
+    clearTimeout(timer);kind=data.kind;shift=data.now-Date.now();joined=true;searching=false;
+    close();lobby.hidden=true;round=data;redraw();timer=setTimeout(()=>send('poll'),720)
+   }
+  }
  }
 }

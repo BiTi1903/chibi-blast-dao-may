@@ -1,6 +1,6 @@
 // Keep GitHub Pages at the project path. Only game API calls leave this origin.
 const api='https://game-3anhem-646790841215.asia-south1.run.app';
-const revision='island3d7';
+const revision='island3d8';
 import {cp,writeFile,readFile,mkdir,rm,readdir} from 'node:fs/promises';
 import {basename} from 'node:path';
 const out='dist/github/';

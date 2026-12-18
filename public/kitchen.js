@@ -42,13 +42,13 @@ export function bootKitchen({earn,offline,copy,inviteOnline,request,user,save,to
   if(r.state)state=r.state;code=r.code;rev=r.rev;me=r.me;players=r.players;delta=r.now-Date.now();
   if($('.code3'))$('.code3').textContent=code+' · '+players.length+'/4'
  }
- async function enter(key){
+ async function enter(key,reserved){
   if(loading)return;
   if(key&&!/^B[A-Z0-9]{5}$/.test(key)){toast('Nhập mã bếp gồm 6 ký tự, bắt đầu bằng B.');return}
   loading=true;const id=++epoch;
   try{
    const [r,lib]=await Promise.all([
-    offline?null:request({action:key?'join':'create',code:key,mode}),
+    offline?null:reserved||request({action:key?'join':'create',code:key,mode}),
     import('./restaurant.js')
    ]);
    if(id!==epoch||!m('.pan3')||!modal.open)return;
@@ -321,7 +321,12 @@ export function bootKitchen({earn,offline,copy,inviteOnline,request,user,save,to
   if(held())apply(view.pick(),t<220?undefined:Math.round(t*.1))
  });
  window.addEventListener('pagehide',()=>{if(visible&&!offline)request({action:'leave',code}).catch(()=>{})});
- return {menu,join(key){menu(key);return enter(key)},
+ return {menu,pending:()=>loading||queue.length>0,
+  async reserve(key){
+   await import('./restaurant.js');
+   const room=await request({action:'join',code:key,mode});
+   return ()=>{menu(key);return enter(key,room)}
+  },
   roomInfo:()=>visible&&!offline?{kind:'kitchen',code,full:players.length>=4,members:players.filter(p=>p.id!==me).map(p=>p.name)}:null,
   active:()=>visible,back,hide,send:()=>undefined,recent:()=>user.latestDish}
 }
