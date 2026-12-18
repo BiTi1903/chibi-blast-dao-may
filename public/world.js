@@ -57,12 +57,13 @@ function character(v,h,mini=false){
  const hair=palette[v[8]]?.[1]||['','#ffa7b3','#4db1fa','#f6eadd'][v[0]]||['#ff6294','#419bf9','#ae79fa','#ffad32'][h];
  const fabric=palette[v[9]]?.[1]||['','#58dffc','#ffc52f','#8650da'][v[4]]||['#f94879','#3779ee','#8754e9','#16ae89'][h];
  const flesh=skin[v[14]]||skin[0],shoes=[white,'#38dfa3','#ff4f36',gold][v[5]||0];
- const hd=group(p,0,2.77,0);
- if(!mini)hd.rotation.x=-.018;
+ const hd=group(p,0,2.82,0);
+ hd.scale.setScalar(mini?1.04:1.07);
+ if(!mini)hd.rotation.x=-.015;
  const c=document.createElement('canvas');c.width=720;c.height=740;
  drawDoll(c.getContext('2d'),h,v,'texture');
  const decal=new T.MeshBasicMaterial({map:tex(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
- ball(hd,flesh,0,0,0,1.31,1.175,1.17);
+ ball(hd,flesh,0,0,0,1.34,1.2,1.18);
  mesh(hd,front,decal,0,0,0,1.318,1.184,1.178);
  ball(hd,hair,0,.15,-.36,1.422,1.24,1.17);
  mesh(hd,cap,hair,0,.018,0,1.432,1.379,1.346);
@@ -278,6 +279,11 @@ export function theater(){
   if(document.hidden)return;
   const s=calm?0:t*.001;
   actors.forEach((p,i)=>{
+   if(mode==='dish'){
+    p.rotation.y=angle+.38*s;
+    p.position.y=Math.sin(s*2.2)*.06;
+    return;
+   }
    p.userData.head.rotation.y=.071*Math.sin(1.72*s+i);
    p.userData.head.rotation.z=.052*Math.sin(1.49*s+i+.63);
    if(mode!=='shop'){
@@ -287,6 +293,73 @@ export function theater(){
    }
   });
   renderer.render(scene,camera)
+ }
+ function dishModel(data){
+  const g=new T.Group();
+  const src=document.getElementById('platter');
+  if(data.kind==='pizza'){
+   const sc=[0.86,1,1.08][data.dish?.size??1]||1;
+   g.scale.setScalar(sc);
+   cyl(g,'#c6783b',0,0,0,2.35,.16);
+   cyl(g,'#f2be7a',0,.09,0,2.2,.08);
+   const rimCol=data.dish?.base==='charcoal'?'#4a4454':data.dish?.base==='green'?'#7ab849':'#e09138';
+   ring(g,rimCol,0,.22,0,1.88,.22).rotation.x=pi/2;
+   if(src){
+    const flat=document.createElement('canvas');flat.width=flat.height=512;
+    flat.getContext('2d').drawImage(src,90,90,720,720,0,0,512,512);
+    const topMat=new T.MeshLambertMaterial({map:tex(flat),transparent:true});
+    const disc=mesh(g,new T.CylinderGeometry(1.86,1.86,.12,48),topMat,0,.22,0);
+    disc.rotation.y=-pi/2;
+   }
+   shadow(g,0,0,5.2,5.2);
+  }else{
+   const sc=[0.84,0.96,1.05,1.12][data.dish?.cupSize??1]||0.96;
+   g.scale.setScalar(sc);
+   const shape=data.dish?.cupShape||0;
+   const rTop=shape===1?1.18:shape===2?.88:1.05;
+   const rBot=shape===1?.86:shape===2?.72:.76;
+   const hCup=shape===2?2.85:2.35;
+   cyl(g,'#eef8fc',0,-.05,0,1.32,.09);
+   const drinkCols={
+    black:'#d4955c',browntea:'#a35a2a',taro:'#b484f0',cocoa:'#8e533c',berry:'#f584a8',galaxy:'#9577ff',
+    matcha:'#84c454',matchaBean:'#72b548',matchaGold:'#b7db50',coffee:'#8f5939',bacxiu:'#e3c9a4',latte:'#c98f56',
+    mocha:'#6f3e28',peach:'#ff9f54',lychee:'#ffbed0',melon:'#a8df65',blue:'#8a7cf0',honey:'#f7b334',coconut:'#f6efe0',
+    orange:'#ff9624',watermelon:'#ff4d6d',mangoJuice:'#ffc11c',grape:'#984cd9'
+   };
+   const col=drinkCols[data.dish?.flavor]||'#d4955c';
+   const cupGeo=new T.CylinderGeometry(rTop,rBot,hCup,36,1,false);
+   mesh(g,cupGeo,new T.MeshPhongMaterial({color:col,shininess:60,transparent:true,opacity:.92}),0,hCup/2,0);
+   const glassGeo=new T.CylinderGeometry(rTop+.06,rBot+.05,hCup+.08,36,1,true);
+   mesh(g,glassGeo,new T.MeshPhongMaterial({color:'#ffffff',shininess:120,transparent:true,opacity:.24,side:T.DoubleSide}),0,hCup/2,0);
+   // Pearls / toppings at bottom
+   if(data.dish?.extras?.length){
+    for(let i=0;i<14;i++){
+     const a=i*2.39,rr=.18+(i%4)*.15;
+     ball(g,'#3b222c',Math.cos(a)*rr,.24+(i%3)*.16,Math.sin(a)*rr,.14);
+    }
+   }
+   // Cream / foam
+   if(data.dish?.foam>0||data.dish?.extras?.includes('cream')||data.dish?.extras?.includes('cheeseFoam')){
+    const fc=data.dish?.foam===2||data.dish?.extras?.includes('cheeseFoam')?'#fff0b5':data.dish?.foam===3?'#9ad964':'#fff8ea';
+    ball(g,fc,0,hCup+.14,0,rTop*.84,.36,rTop*.84);
+    ball(g,fc,0,hCup+.42,0,rTop*.55,.32,rTop*.55);
+   }
+   // Lid
+   if((data.dish?.lid||0)!==1){
+    const dome=new T.SphereGeometry(rTop+.04,28,16,0,pi*2,0,pi/2);
+    mesh(g,dome,new T.MeshPhongMaterial({color:'#eefcff',shininess:110,transparent:true,opacity:.35}),0,hCup+.02,0);
+    if(data.dish?.lid===2){
+     for(const s of [-1,1])ball(g,'#eefcff',s*.62,hCup+.78,0,.28);
+    }
+   }
+   ring(g,'#e8f8ff',0,hCup+.04,0,rTop+.06,.07).rotation.x=pi/2;
+   // Straw
+   const stCols=['#1ac6cf','#ff538d','#9659ed','#f58e10','#3ec96d','#26345e'];
+   const straw=cyl(g,stCols[data.dish?.straw||0]||'#1ac6cf',.3,hCup+.65,0,.11,1.65);
+   straw.rotation.z=-.24;
+   shadow(g,0,0,3.2,3.2);
+  }
+  return g;
  }
  function render(el,type,data){
   if(!el||!el.isConnected||!el.clientWidth||!el.clientHeight){if(owner)clear();return}
@@ -299,6 +372,12 @@ export function theater(){
   renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);
   if(type==='shop'){
    view=restaurant(scene,w,h,data);camera=view.camera;actors=view.actors
+  }else if(type==='dish'){
+   const model=dishModel(data);scene.add(model);actors=[model];
+   const size=5.2;
+   camera=new T.OrthographicCamera(-size*w/h/2,size*w/h/2,size/2,-size/2,.01,60);
+   camera.position.set(0,data.kind==='pizza'?6.2:3.2,9.5);
+   camera.lookAt(0,data.kind==='pizza'?.2:1.25,0);
   }else{
    const actor=character(data.look,data.hero);scene.add(actor);actors=[actor];
    const size=Math.max(4.76,4.37*h/w)*(type==='editor'?1.11:1);

@@ -27,7 +27,7 @@ export function keyLabel(code) {
   if (code === 'ShiftRight') return 'Shift P';
   return code.replace(/^(Key|Digit)/,'');
 }
-export const initialRules = {duration:90,goal:10,difficulty:1,bots:3};
+export const initialRules = {duration:90,goal:10,difficulty:1,bots:0};
 export const settingsDefaults = {
   effects:true, shake:false, numbers:true, aimLine:true, lefty:false,
   volume:70, stickSize:100, touch:'auto', autoFire:false

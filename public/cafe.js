@@ -62,7 +62,8 @@ export function setupCafe({root,user,me,people,roomCode,playerName,esc,guestArt,
   local={x:[33,67,17,83][soloId],y:[79,79,70,70][soloId],dir:soloId%2?-1:1};
   root.insertAdjacentHTML('beforeend','<div id="cafe"><div class="tiles"></div>'+stations.map(station).join('')+
    '<div id="walkHere" aria-label="Chạm trên sàn để đi lại"><div id="aimSpot" hidden></div><div class="walker local"></div></div>'+
-   '<div class="cafeFoot"><div class="cooks glass"></div><div id="walkTip"><button class="yellow" data-shop="floor">Mở quán</button><button class="light" data-shop="free">Bếp tự do · 12 món</button></div>'+
+   '<div id="fpvHands" aria-hidden="true"><span></span><span></span></div>'+
+   '<div class="cafeFoot"><div class="cooks glass"></div><div id="walkTip"><button class="light" disabled title="Tính năng mở quán tạm đóng">Quán Mây · Tạm đóng</button><button class="yellow" data-shop="free">Bếp tự do · 12 món</button></div>'+
    '<button class="blue" data-act="invite" id="kInvite"></button></div></div>');
   $('#walkHere').addEventListener('pointerdown',e=>{
    if(!canMove()||!e.isPrimary||e.button!==0)return;
@@ -205,7 +206,6 @@ export function setupCafe({root,user,me,people,roomCode,playerName,esc,guestArt,
    if(previews.get(p.id)?.raw!==raw)previews.set(p.id,{raw,d:unpack(raw)});
    return {...p,x:x/10,y:y/10,dir,stage,d:previews.get(p.id)?.d}
   });
-  if(!others.length&&people().length===1)others=[assistant(performance.now()-began,user)];
   for(const p of others){
    const same=people().filter(w=>w.name===p.name).length>1;
    p.safe=esc(p.name)+(same?' #'+(p.id+1):'');

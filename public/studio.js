@@ -22,6 +22,8 @@ export function studio({user, panel, close, save, refresh, chime, toast, tone, e
     document.body.classList.toggle('calm', !user.effects);
     $('#battle').classList.toggle('lefty',user.lefty);
     $('#battle').dataset.touch=user.touch;
+    $('#battle').dataset.pov=user.pov||'3rd';
+    const bp=$('#battlePov');if(bp)bp.textContent=user.pov==='1st'?'👁 1P':'👁 3P';
     $('#battle').style.setProperty('--stickScale',user.stickSize/100);
   }
   function showStyle(index=0) {
@@ -128,11 +130,12 @@ export function studio({user, panel, close, save, refresh, chime, toast, tone, e
     const controls = Object.keys(bindings).map(key=>`<div class="setting">${keyTitles[key]}${button('bind',keyLabel(user.keys[key]),'key',key)}</div>`).join('');
     const toggleAim = toggle('assist','Tự ngắm khi bắn bằng phím');
     const content = [
+      group('Góc nhìn',['3rd','1st'].map((v,i)=>pick('pov',['Thứ 3 (Toàn cảnh)','Thứ 1 (Nhập vai)'][i],v,user.pov||'3rd')).join(''))+
       toggle('sound','Âm thanh')+range('volume','Âm lượng',0,100,5)+
-      toggle('threeD','Mô hình 3D ở sảnh và trong quán')+toggle('effects','Cánh hoa và hiệu ứng phép thuật')+toggle('shake','Rung màn hình khi trúng đạn')+
+      toggle('threeD','Mô hình 3D ở sảnh và trong bếp')+toggle('effects','Cánh hoa và hiệu ứng phép thuật')+toggle('shake','Rung màn hình khi trúng đạn')+
       toggle('numbers','Số sát thương và hồi máu')+toggle('aimLine','Đường ngắm')+toggleAim+
       toggle('autoFire','Tự bắn khi thấy đối thủ')+
-      '<p class="note">Thiết lập và tiến độ được lưu trên trình duyệt này.</p>',
+      '<p class="note">Thiết lập và tiến độ được lưu theo tài khoản trên thiết bị này.</p>',
       '<div class="keyGrid">'+controls+'</div><p class="note" id="bindingHint">Chọn hành động rồi nhấn phím mới. Phím mũi tên luôn dùng được để đi.</p>'+
       button('resetKeys','Khôi phục phím mặc định','light primary'),
       group('Hiển thị cần điều khiển',['auto','on','off'].map((v,i)=>pick('touch',['Tự động','Luôn hiện','Ẩn'][i],v,user.touch)).join(''))+
@@ -160,7 +163,7 @@ export function studio({user, panel, close, save, refresh, chime, toast, tone, e
       <fieldset class="matchOptions" ${editable?'':'disabled'}>
         ${group('Thời gian',choices('duration',[60,90,120],['60 giây','90 giây','120 giây']))}
         ${group('Mốc hạ gục',choices('goal',[5,10,15]))}
-        ${group('Số bot khi chơi một mình',choices('bots',[1,2,3]))}
+        ${group('Chế độ đấu / Bot tập luyện',choices('bots',[0,1,2,3],['0 (PvP thuần)','1 máy','2 máy','3 máy']))}
         ${group('Độ khó của bot',choices('difficulty',[0,1,2],difficulties))}
       </fieldset>
       ${editable?'<div class="studioFoot">'+button('resetRules','Mặc định','light')+button('useRules','Áp dụng','yellow')+'</div>':'<p class="note">Chủ phòng chọn bản đồ và luật đấu.</p>'}`,'maps',true);
@@ -212,6 +215,7 @@ export function studio({user, panel, close, save, refresh, chime, toast, tone, e
       $('#bindingHint').textContent='Nhấn phím mới cho “'+keyTitles[value]+'” hoặc Esc để hủy.';
       return;
     }
+    if(tool==='pov'){user.pov=value;applySettings();save();prefs(0);tone();return}
     if(tool==='useRules'){if(owner())setMatch(match);return}
     if(tool==='resetRules'){match={arena:3,rules:{...initialRules}};showRules();return}
     if(tool==='map'||Object.hasOwn(initialRules,tool)){

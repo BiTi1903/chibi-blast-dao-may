@@ -7,25 +7,37 @@ import {bootKitchen,kitchenButton} from './kitchen.js';
 import {matchReward,foods} from './recipes.js';
 import {names,defaults,colors,categories,outfits,ic,item,face,artLoaded,sprite,drawFaces,drawHero} from './art.js';
 import {startGame,localInput,receiveFrame,gameFrame,stopGame,pauseGame,reload,dash,burst,gunStats,arenaNames} from './play.js';
+import {createFreshUser,getActiveSession,setActiveSession,loadAccountData,saveAccountData,registerAccount,loginAccount,listAccounts} from './account.js';
 const $=s=>document.querySelector(s),modal=$('#modal');
-const key='chibiblast.user2', today=()=>new Date().toLocaleDateString('sv');
-let saved={};try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
-const user={name:'Tân Binh',hero:0,xp:0,coins:1250,gems:30,gun:[[0,0,0],[0,0,0],[0,0,0],[0,0,0]],look:[0,0,0,0,0,0,0],owned:[0,0,0,0,0,0,0],sound:true,assist:true,rounds:0,kills:0,wins:0,...settingsDefaults,effects:!matchMedia('(prefers-reduced-motion: reduce)').matches,...saved};
-user.keys={...bindings,...user.keys};
-user.rules={...initialRules,...user.rules};
-initCloset(user,names.length);
+const today=()=>new Date().toLocaleDateString('sv');
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let activeAccount=getActiveSession(localStorage);
+let saved=activeAccount?loadAccountData(localStorage,activeAccount):null;
+const user=createFreshUser('Tân Binh',0,reducedMotion);
+function applyUserData(next){
+ const {look:_ignored,...rest}=next||{};
+ const fresh=createFreshUser(rest.name||'Tân Binh',rest.hero||0,reducedMotion);
+ Object.keys(user).forEach(k=>{if(k!=='look'&&k!=='styles')delete user[k]});
+ Object.assign(user,fresh,rest);
+ user.keys={...bindings,...user.keys};
+ user.rules={...initialRules,...user.rules};
+ user.pov??='3rd';
+ user.missionsDone??=0;
+ initCloset(user,names.length);
+ for(const i of names.keys())names[i]=cleanName(user.heroNames?.[i]||'')||defaults[i];
+ user.heroNames=names;
+ user.followName??=user.name==='Tân Binh';
+}
+const cleanName=s=>String(s).trim().replace(/[<>]/g,'').slice(0,14);
+applyUserData(saved);
 Object.defineProperty(user,'look',{
  get(){return user.styles[user.hero]},
  set(value){user.styles[user.hero]=value}
 });
 sky();
-const cleanName=s=>String(s).trim().replace(/[<>]/g,'').slice(0,14);
-for(const i of names.keys())names[i]=cleanName(user.heroNames?.[i]||'')||defaults[i];
-user.heroNames=names;
-user.followName??=user.name==='Tân Binh';
 const playerName=()=>user.followName?names[user.hero]:user.name;
 function resetMissions(){if(user.daily?.date!==today())user.daily={date:today(),play:0,kills:0,upgrade:0,served:0,claimed:[]};user.daily.served??=0}
-function save(){try{localStorage.setItem(key,JSON.stringify(user))}catch{toast('Không thể lưu tiến độ trên thiết bị này.')}}
+function save(){try{if(activeAccount)saveAccountData(localStorage,activeAccount,user)}catch{toast('Không thể lưu tiến độ trên thiết bị này.')}}
 const level=()=>levelOf(user);
 function giveXP(amount){
  const past=level();user.xp+=amount;
@@ -99,7 +111,7 @@ function party(){
  act('create',ic('plus')+' Tạo phòng','blue')+act('join',ic('door')+' Vào phòng'))+'</div>';
  if(room.dataset.body!==body||room.dataset.looks!==JSON.stringify(members.map(p=>p.look))){room.innerHTML=body;room.dataset.body=body;room.dataset.looks=JSON.stringify(members.map(p=>p.look));drawRows(room,members)}
  $('#map').dataset.map=map;
- $('#map').innerHTML='<span><small>'+ic('pin')+arenaNames[map]+'</small><strong>Đấu tự do</strong><em>'+rules().duration+' giây · '+rules().goal+' hạ gục</em></span>'+ic('swap');
+ $('#map').innerHTML='<span><small>'+ic('pin')+arenaNames[map]+'</small><strong>'+(rules().bots===0?'Đấu PvP':'Đấu tự do')+'</strong><em>'+rules().duration+' giây · '+rules().goal+' hạ gục'+(rules().bots===0?' · Không máy':' · '+rules().bots+' máy')+'</em></span>'+ic('swap');
  $('#play').innerHTML=ic('play')+(owner()?'BẮT ĐẦU':'ĐỢI CHỦ PHÒNG');$('#play').disabled=!owner()||busy;
 }
 function drawRows(root,members){
@@ -112,9 +124,30 @@ function refresh(){drawHeader();drawStage();showMenu();$('#party').dataset.body=
 function close(){modal.close();mode='';if(paused){paused=false;pauseGame(false)}}
 function panel(title,body,kind='',wide=false){
  mode=kind;modal.className=wide?'wide':'';
- modal.innerHTML='<div class="modal-head"><h2>'+title+'</h2>'+([ 'result' ].includes(kind)?'':act('close',ic('close'),'exit').replace('<button','<button aria-label="Đóng"'))+'</div><div class="body">'+body+'</div>';
+ modal.innerHTML='<div class="modal-head"><h2>'+title+'</h2>'+([ 'result','authRequired' ].includes(kind)?'':act('close',ic('close'),'exit').replace('<button','<button aria-label="Đóng"'))+'</div><div class="body">'+body+'</div>';
  if(!modal.open){modal.showModal();modal.scrollTop=0}
  drawFaces(modal,user.styles);
+}
+let authTab='register',authHero=0;
+function openAuth(tab=authTab,required=false){
+ authTab=tab;
+ const accounts=listAccounts(localStorage);
+ const accList=accounts.length?'<div class="savedAccList"><small>Tài khoản đã lưu trên thiết bị:</small>'+accounts.map(a=>'<div class="savedAccItem"><div><b>'+esc(a.displayName)+'</b> <small>@'+esc(a.username)+' · Cấp '+(1+Math.floor((a.xp||0)/100))+'</small></div>'+act('fillUser','Chọn','light',a.username)+'</div>').join('')+'</div>':'';
+ const form=tab==='register'?
+  '<div class="authForm"><div class="mini">'+names.map((_,i)=>portrait(i,authHero,'authHero')).join('')+'</div>'+
+  '<label>Tên nhân vật hiển thị<input id="authDisplay" maxlength="14" autocomplete="off" placeholder="VD: Bé Mây"></label>'+
+  '<label>Tên tài khoản (viết liền, không dấu)<input id="authUser" maxlength="18" autocomplete="username" placeholder="VD: bemay01"></label>'+
+  '<label>Mật khẩu (tối thiểu 4 ký tự)<input id="authPass" type="password" maxlength="24" autocomplete="new-password" placeholder="••••"></label>'+
+  act('doRegister','Tạo nhân vật & Bắt đầu','yellow primary')+'</div>':
+  '<div class="authForm">'+accList+
+  '<label>Tên tài khoản<input id="authUser" maxlength="18" autocomplete="username" placeholder="Nhập tên tài khoản"></label>'+
+  '<label>Mật khẩu<input id="authPass" type="password" maxlength="24" autocomplete="current-password" placeholder="Nhập mật khẩu"></label>'+
+  act('doLogin','Đăng nhập','yellow primary')+'</div>';
+ panel('Hóa thân Chibi · Tài khoản',
+  '<div class="authTabs">'+act('authTab','Đăng ký mới',tab==='register'?'on':'light',0)+act('authTab','Đăng nhập',tab==='login'?'on':'light',1)+'</div>'+
+  form+'<p class="note">Mỗi tài khoản lưu riêng cấp độ, trang phục, súng, thành tích bắn súng PvP và Nhật ký món ăn trên thiết bị này.</p>',
+  required?'authRequired':'auth');
+ modal.querySelectorAll('[data-act=authHero]').forEach(b=>drawFaces(b,{[+b.dataset.id]:user.styles[+b.dataset.id]}));
 }
 function choose(h){user.hero=h;refresh();decorate($('#hero'));if(mode==='characters')characters();if(mode==='guns')guns();if(mode==='dress')wardrobe(0,user.look[0])}
 function characters(){
@@ -150,7 +183,7 @@ function quests(){
 }
 function wallet(){panel('Ví của bạn','<div class="balance">'+ic('coin')+fmt(user.coins)+ic('gem')+fmt(user.gems)+'</div><p>Nhận xu sau mỗi trận và kiếm thêm kim cương từ nhiệm vụ hằng ngày.</p>'+act('exchange',ic('gem')+'10 đổi lấy 300 xu','yellow primary','',user.gems<10)+act('quests','Xem nhiệm vụ','blue primary'),'wallet')}
 function profile(){
- panel('Hồ sơ xạ thủ','<div class="identity">'+face(user.hero)+'<div><h3>'+esc(names[user.hero])+'</h3>Cấp '+level()+' · '+(user.xp%100)+'/100 XP</div></div><label>Tên hiển thị<input id="nickname" value="'+esc(playerName())+'" maxlength="14" autocomplete="off"></label><label class="linkName"><input type="checkbox" id="followName" '+(user.followName?'checked':'')+'>Dùng tên nhân vật đang chọn</label><div class="summary"><span>Trận đấu<b>'+user.rounds+'</b></span><span>Hạ gục<b>'+user.kills+'</b></span><span>Thắng<b>'+user.wins+'</b></span></div>'+act('rename','Lưu tên','yellow primary')+act('journey',ic('star')+' Hành trình lên cấp','light primary'),'profile');$('#nickname').oninput=()=>$('#followName').checked=false
+ panel('Hồ sơ xạ thủ','<div class="identity">'+face(user.hero)+'<div><h3>'+esc(names[user.hero])+'</h3>Cấp '+level()+' · '+(user.xp%100)+'/100 XP'+(activeAccount?' · <b>@'+esc(activeAccount)+'</b>':'')+'</div></div><label>Tên hiển thị<input id="nickname" value="'+esc(playerName())+'" maxlength="14" autocomplete="off"></label><label class="linkName"><input type="checkbox" id="followName" '+(user.followName?'checked':'')+'>Dùng tên nhân vật đang chọn</label><div class="summary"><span>Trận đấu<b>'+user.rounds+'</b></span><span>Hạ gục<b>'+user.kills+'</b></span><span>Thắng<b>'+user.wins+'</b></span></div>'+act('rename','Lưu tên','yellow primary')+act('journey',ic('star')+' Hành trình lên cấp','light primary')+act('openAuth',activeAccount?'Đổi tài khoản / Đăng xuất':'Đăng nhập / Đăng ký','blue primary'),'profile');$('#nickname').oninput=()=>$('#followName').checked=false
 }
 function settings(){tools.prefs()}
 function help(){panel('Hướng dẫn chơi','<div class="guide"><p><b>Góc nhìn 3D</b> Vuốt ngang trên nhân vật để xoay, chạm để sửa. Trên máy yếu, tắt chế độ 3D trong Cài đặt.</p><p><b>Quán Mây</b> Vào Bếp Chibi, chọn Mở quán. Khách tự vào bàn gọi món: chạm bàn để nhận đơn, bấm liên tục để nấu nhanh trên băng chuyền, bưng món ra và thu xu dọn bàn (hoặc chọn Tự nấu x2 để xếp món thủ công nhận gấp đôi xu). Dùng Xu và 💡 Ý tưởng để nghiên cứu thêm món trong Thực đơn, nâng sao món, tuyển và đào tạo 4 nhân viên tự động (Lễ tân, Đầu bếp, Phục vụ, Thu ngân), nâng cấp Cơ sở vật chất và tích đủ 3 chỉ số để Thăng hạng quán từ Đồng đến Kim Cương. Phục vụ liên tiếp để kích hoạt Giờ Cao Điểm x1.5 xu!</p><p><b>Bếp tự do</b> Cả 12 món đều có thể trang trí và lưu vào Sổ món của quán. Ghim nguyên liệu lên kệ sao để dùng nhanh. Trong phòng, bấm Chat để nhắn tin. Mọi người cùng phòng đều đọc được, kể cả khi bạn chọn tên một người.</p><p><b>Bếp Chibi</b> Chạm vào sàn hoặc dùng phím di chuyển. Chọn quầy hoặc nhấn '+keyLabel(user.keys.burst)+' để làm món ở quầy gần nhất. Chọn một miếng rồi nhấn R để xoay, Delete để gỡ, Ctrl+Z để hoàn tác. Chọn Đi lại để đổi chỗ. Nhấn Mời bạn để chia sẻ bếp với tối đa 3 người khác. Chạm vào đầu bếp hoặc món của bạn ấy để xem trực tiếp. Chọn người nhận sau khi nấu xong, lưu công thức rồi mời nhân vật. Thắng 1, 3 và 5 trận để mở nguyên liệu hiếm. Thắng một trận với bạn bè để mở vương miện và ngọc pha lê.</p><p><b>Đấu tự do</b> Đạt mốc hạ gục hoặc dẫn điểm khi hết giờ. Chạm thẻ bản đồ để thay đổi luật và độ khó. Nhặt hộp cứu thương để hồi 35 máu.</p><p><b>Máy tính</b> Dùng phím mũi tên hoặc phím di chuyển đã chọn. Ngắm và bắn bằng chuột trái hoặc giữ '+keyLabel(user.keys.shoot)+'. Nhấn '+keyLabel(user.keys.reload)+' để nạp, '+keyLabel(user.keys.dash)+' để lướt né, '+keyLabel(user.keys.burst)+' để dùng kỹ năng. Esc mở tùy chọn. Đổi phím trong Cài đặt.</p><p><b>Kỹ năng của '+esc(names[user.hero])+'</b>'+powers[user.hero][1]+' Hồi sau '+powers[user.hero][3]+' giây.</p><p><b>Điện thoại</b> Kéo cần xanh để di chuyển, cần vàng để vừa ngắm vừa bắn. Đổi bên và kích thước cần trong Cài đặt.</p><p><b>Chơi cùng bạn bè</b> Tạo phòng và gửi mã cho tối đa 3 người bạn. Chủ phòng chọn bản đồ rồi bắt đầu. Khi chơi một mình, bạn có thể chọn từ 1 đến 3 đối thủ máy.</p><p><b>Lên cấp</b> Kiếm XP và xu sau trận. Mở phụ kiện ở cấp 2, 3 và 4. Phục vụ mỗi món được 15 XP. Xem các mốc trong Phong cách. Nâng súng trong Kho súng.</p></div>'+act('close','Đã hiểu','yellow primary'),'help')}
@@ -289,8 +322,32 @@ const handlers={
  buy(){if(user.owned[category]+1!==trial||level()<tierLevels[trial])return;spend([0,250,500,850][trial],()=>{user.owned[category]=trial;handlers.equip()})},
  upgrade(i){const u=user.gun[user.hero];if(u[i]>=4)return;spend((u[i]+1)*300,()=>{u[i]++;resetMissions();user.daily.upgrade++;guns();toast('Đã nâng cấp '+gunNames[user.hero]+'!')})},
  exchange(){if(user.gems<10)return;user.gems-=10;user.coins+=300;refresh();wallet();chime()},
- reward(i){const [k,,n,c,g]=missions[i];if(user.daily[k]<n||user.daily.claimed.includes(k))return;user.coins+=c;user.gems+=g;user.daily.claimed.push(k);refresh();quests();chime()},
+ reward(i){const [k,,n,c,g]=missions[i];if(user.daily[k]<n||user.daily.claimed.includes(k))return;user.coins+=c;user.gems+=g;user.missionsDone=(user.missionsDone||0)+1;user.daily.claimed.push(k);refresh();quests();chime()},
  rename(){let s=$('#nickname').value.trim().replace(/[<>]/g,'');if(!s){toast('Nhập tên xạ thủ của bạn.');return}user.name=s;user.followName=$('#followName').checked;close();refresh()},
+ openAuth(){openAuth(listAccounts(localStorage).length?'login':'register',false)},
+ authTab(i){openAuth(i?'login':'register',mode==='authRequired')},
+ authHero(i){authHero=i;modal.querySelectorAll('[data-act=authHero]').forEach(b=>b.classList.toggle('chosen',+b.dataset.id===i))},
+ fillUser(_,el){const u=el?.dataset?.id||'';const inp=$('#authUser');if(inp){inp.value=u;$('#authPass')?.focus()}},
+ doRegister(){
+  const res=registerAccount(localStorage,{username:$('#authUser')?.value,password:$('#authPass')?.value,displayName:$('#authDisplay')?.value,hero:authHero,reducedMotion});
+  if(!res.ok){toast(res.error);return}
+  activeAccount=res.username;applyUserData(res.data);close();refresh();chime();
+  toast('Chào mừng '+playerName()+' đến với Đảo Mây!');
+  if(pendingRoom){const code=pendingRoom;pendingRoom='';join(code)}
+ },
+ doLogin(){
+  const res=loginAccount(localStorage,{username:$('#authUser')?.value,password:$('#authPass')?.value});
+  if(!res.ok){toast(res.error);return}
+  activeAccount=res.username;applyUserData(res.data);close();refresh();chime();
+  toast('Chào mừng trở lại, '+playerName()+'!');
+  if(pendingRoom){const code=pendingRoom;pendingRoom='';join(code)}
+ },
+ pov(){
+  user.pov=user.pov==='1st'?'3rd':'1st';
+  $('#battle').dataset.pov=user.pov;
+  const bp=$('#battlePov');if(bp)bp.textContent=user.pov==='1st'?'👁 1P':'👁 3P';
+  save();toast(user.pov==='1st'?'Góc nhìn thứ nhất (3D)!':'Góc nhìn thứ ba!');
+ },
  sound(){user.sound=!user.sound;drawHeader();save();if(mode==='settings')settings();if(mode==='pause')pause()},
  create:()=>perform('create'),join:()=>{linkedKitchen=false;join()},enter,share,
  joinAs(i){
@@ -299,22 +356,38 @@ const handlers={
   modal.querySelectorAll('[data-act=joinAs]').forEach(b=>b.classList.toggle('chosen',+b.dataset.id===i));
  },
  copycode:()=>copy(connection.code),copylink:()=>copy(invitation()),
- confirmLeave:()=>perform('leave'),play:()=>{if(!owner()||running||busy)return;if(connection)perform('start');else launch(people())},
+ confirmLeave:()=>perform('leave'),
+ play(){
+  if(!owner()||running||busy)return;
+  if(connection){
+   if(people().length<2&&rules().bots===0){toast('Chế độ PvP cần ít nhất 2 người chơi trong phòng! Hãy mời bạn hoặc bật Bot tập luyện trong thẻ Bản đồ.');invite();return}
+   perform('start');
+  }else{
+   if(rules().bots===0){toast('Mặc định game là PvP (không có máy)! Hãy Tạo phòng mời bạn, hoặc chọn thêm Bot trong thẻ Bản đồ.');invite();return}
+   launch(people());
+  }
+ },
  quit(){if(connection)leave();else{stopGame();goHome()}}
 };
 document.addEventListener('click',e=>{
- if(e.target===modal&&mode!=='result'&&(!e.target.closest('.body'))){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();return}
+ if(e.target===modal&&!['result','authRequired'].includes(mode)&&(!e.target.closest('.body'))){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();return}
  const b=e.target.closest('button[data-act]');if(!b||b.disabled)return;
- const a=b.dataset.act;if(a!=='sound'||!user.sound)tone();handlers[a]?.(Number(b.dataset.id))
+ const a=b.dataset.act;if(a!=='sound'||!user.sound)tone();handlers[a]?.(Number(b.dataset.id),b)
 });
-modal.addEventListener('cancel',e=>{e.preventDefault();if(mode!=='result')close()});
+modal.addEventListener('cancel',e=>{e.preventDefault();if(!['result','authRequired'].includes(mode))close()});
 document.addEventListener('keydown',e=>{
  if(!modal.open&&!$('#lobby').hidden&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
   if(e.code==='ArrowLeft')handlers.prev();
   if(e.code==='ArrowRight')handlers.next();
   if(e.code==='Enter'&&!e.target.closest('button'))handlers.play()
  }
- if(e.key==='Enter'&&e.target.tagName==='INPUT'){if(mode==='join')handlers.enter();if(mode==='profile')handlers.rename();if(mode==='characters')handlers.saveHero()}
+ if(e.key==='Enter'&&e.target.tagName==='INPUT'){
+  if(mode==='join')handlers.enter();
+  if(mode==='profile')handlers.rename();
+  if(mode==='characters')handlers.saveHero();
+  if(mode==='auth'||mode==='authRequired'){authTab==='register'?handlers.doRegister():handlers.doLogin()}
+ }
+ if(e.code==='KeyV'&&running&&!modal.open&&!e.repeat)handlers.pov();
  if(e.key==='Escape'&&!modal.open&&!$('#kitchen').hidden){kitchen.back();return}
  if(e.key==='Escape'&&running&&!modal.open){e.preventDefault();pause()}
 });
@@ -322,4 +395,11 @@ window.addEventListener('pagehide',()=>{if(connection)call('leave').catch(()=>{}
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=ic(el.dataset.icon));
 await artLoaded;setup3D(user);refresh();
 let linkedKitchen=new URL(location.href).searchParams.get('bep')==='1';
-const linked=new URL(location.href).searchParams.get('phong');if(linked)join(linked.slice(0,6));
+const linked=new URL(location.href).searchParams.get('phong');
+let pendingRoom='';
+if(!activeAccount){
+ pendingRoom=linked?linked.slice(0,6):'';
+ openAuth(listAccounts(localStorage).length?'login':'register',true);
+}else if(linked){
+ join(linked.slice(0,6));
+}

@@ -480,8 +480,13 @@ function aimLine(){
 function paint(dt,now){
  const dpr=Math.min(2,window.devicePixelRatio||1),w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;
  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
- ctx.imageSmoothingQuality="low";const zoom=w/h<1.08?Math.min(w/645,h/800):Math.min(w/1355,h/814);
- const ax=w/zoom>W?(w/zoom-W)/2:-clamp(local.x-w/(zoom*2),-16,W-w/zoom+16),ay=(h/zoom-H)/2+15;
+ ctx.imageSmoothingQuality="low";
+ const fpv=opts.user?.pov==='1st';
+ const baseZoom=w/h<1.08?Math.min(w/645,h/800):Math.min(w/1355,h/814);
+ const zoom=fpv?baseZoom*1.45:baseZoom;
+ const lookX=fpv?local.x+(local.dir||1)*85:local.x;
+ const ax=fpv?(w/(zoom*2)-lookX):(w/zoom>W?(w/zoom-W)/2:-clamp(local.x-w/(zoom*2),-16,W-w/zoom+16));
+ const ay=fpv?(h/(zoom*2)-local.y):(h/zoom-H)/2+15;
  view={ax,ay,zoom};ctx.setTransform(dpr*zoom,0,0,dpr*zoom,dpr*zoom*ax,dpr*zoom*ay);
  rect(-ax,-ay,w/zoom,h/zoom,opts.arena===3?'#93ceff':'#24bdde');
  if(shake>0){ctx.translate(Math.sin(now)*shake*32,Math.cos(now)*shake*31);shake-=dt}
@@ -494,7 +499,7 @@ function paint(dt,now){
  aimLine();
  for(const b of game.b)drawShot(b);
  for(const p of game.p){
-  renderPlayer(p,now);
+  if(!fpv||p!==local)renderPlayer(p,now);
   if(!p.dead&&p!==local&&(p.x+ax<0||p.x+ax>w/zoom)){
    const edge=p.x+ax<0?1:-1;
    const x=(edge>0?18:w/zoom-18)-ax;
@@ -502,6 +507,17 @@ function paint(dt,now){
   }
  }
  particles(dt);
+ if(typeof window!=='undefined'&&window.WebGLRenderingContext){
+  if(fpv&&!arena3d&&!arena3dLoading){
+   arena3dLoading=true;
+   import('./arena3d.js').then(m=>{arena3d=m.createArena3D()}).catch(()=>{});
+  }
+  arena3d?.sync({
+   show:fpv,arena:opts.arena,blocks,W,H,game,local,
+   aimAngle:Math.atan2(ctrl[3]||0,ctrl[2]||1),
+   dt,now,fired:!!(ctrl[4]||tap)
+  });
+ }
  const secs=Math.min(rules.duration,Math.ceil(game.time));
  const txt=game.time>rules.duration?Math.ceil(game.time-rules.duration):local.dead?'Hồi sinh sau '+Math.ceil(local.dead):'';
  $('#entry').hidden=game.time<=rules.duration;
@@ -514,6 +530,7 @@ function paint(dt,now){
  hud('#ammo',local.hero===1&&local.active>0?'∞ Bão điện':local.reload>0?'Đang nạp…':local.ammo+' / '+gunStats(local.gun).mag);
  report=report.filter(r=>now-r.t<3000);hud('#feed',report.slice(-3).map(r=>r.s).join('\n'))
 }
+let arena3d=null,arena3dLoading=false;
 // Advance combat independently of screen redraws, including slow or hidden tabs.
 function tick(){
  if(!game||paused)return;
@@ -533,7 +550,7 @@ function loop(now){
  lastPaint=now
 }
 function resetInput(){tap=false;pressed={};mouse={};keyFire=false;Object.values(sticks).forEach(s=>{s.active=false;s.el.firstElementChild.style.transform=''})}
-export function stopGame(){clearInterval(timer);cancelAnimationFrame(anim);game=null;resetInput()}
+export function stopGame(){clearInterval(timer);cancelAnimationFrame(anim);game=null;arena3d?.dispose();resetInput()}
 export function pauseGame(value){paused=value;prev=performance.now();resetInput()}
 export function startGame(config){
  stopGame();opts=config;const list=[...config.members];

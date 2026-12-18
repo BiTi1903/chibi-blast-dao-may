@@ -126,37 +126,44 @@ export function drawDoll(g,hero,v,headOnly=false){
   g.resetTransform();g.clearRect(0,0,720,740)
  }
  pair(side=>{
-  at(98,337,1,0,()=>{
-   line('M-35 -64Q-9 -79 22 -68',hairInk,7);
+  at(98,336,1,0,()=>{
+   line('M-34 -68Q-8 -83 24 -72',hairInk,6.5);
    if(eye===2||eye===1&&side===1){
-    line('M-35 12Q-2 -28 35 4',ink,14);
-    line('M28 -3L41 -10',ink,7);
+    line('M-36 10Q-2 -30 36 4',ink,14);
+    line('M28 -3L42 -11',ink,7);
+    line('M31 4L43 -1',ink,5);
    }else if(eye===4){
     line('M-32 2Q4 23 36 -3',ink,11);
    }else{
-    const rx=eye===3?47:43,ry=eye===3?49:54;
-    ball(1,1,rx+7,ry+2,white);
-    ball(-2,-2,rx-3,ry,grad(-51,47,ink,mix(eyeColor,ink,.57),eyeColor),ink,6);
-    ball(-5,-9,24,35,ink);
-    draw('M-48 -16Q-35 -59 2 -58Q35 -59 54 -41L63 -46Q58 -35 47 -31L53 -12Q19 -77 -48 -16Z',ink,ink,5);
-    line('M-26 24Q-7 52 20 26',mix(eyeColor,white,.48),8);
-    ball(-13*side,-25,15,17,white);
-    ball(15*side,15,8,9,white);
-    ball(24*side,-7,5,5,white)
+    const rx=eye===3?50:46,ry=eye===3?53:58;
+    ball(1,2,rx+7,ry+3,white);
+    ball(-2,-1,rx-2,ry,grad(-54,50,mix(eyeColor,ink,.72),eyeColor,mix(eyeColor,white,.42)),ink,5.5);
+    ball(-4,-8,23,32,mix(eyeColor,ink,.86));
+    // Soft luminous lower iris crescent for sparkling chibi look
+    ball(-2,25,27,15,mix(eyeColor,white,.64));
+    draw('M-50 -16Q-36 -63 3 -62Q38 -62 56 -42L66 -48Q60 -35 49 -31L55 -11Q20 -80 -50 -16Z',ink,ink,5);
+    line('M42 -36L56 -43',ink,5.5);
+    line('M-26 26Q-5 54 22 27',mix(eyeColor,white,.78),7);
+    ball(-15*side,-27,17,19,white);
+    ball(16*side,17,9,10,white);
+    ball(25*side,-8,5.5,5.5,white);
+    star(-15*side,-27,8,white,null);
    }
   });
-  const blush=g.createRadialGradient(132,397,2,132,397,42);
-  blush.addColorStop(0,cheek===1?'#ff487adc':'#ff678598');blush.addColorStop(1,'#ff477000');
-  g.save();g.translate(132,397);g.scale(1,.58);g.translate(-132,-397);ball(132,397,46,46,blush);g.restore();
-  if(cheek===2)star(133,397,18,gold,white);
-  else if(cheek===3)heart(132,398,16,pink,white);
-  else for(let dx of [-13,0,13])at(132+dx,397,side,0,()=>line('M-2 4L2 -5','#fff5ddca',4))
+  const blush=g.createRadialGradient(132,400,2,132,400,46);
+  blush.addColorStop(0,cheek===1?'#ff4078e0':'#ff6d92aa');blush.addColorStop(1,'#ff477000');
+  g.save();g.translate(132,400);g.scale(1,.58);g.translate(-132,-400);ball(132,400,48,48,blush);g.restore();
+  if(cheek===2)star(133,400,18,gold,white);
+  else if(cheek===3)heart(132,401,16,pink,white);
+  else for(let dx of [-13,0,13])at(132+dx,400,side,0,()=>line('M-2 4L2 -5','#fff7e2d8',4.2))
  });
+ // Tiny cute nose highlight
+ ball(360,377,5,3.2,'#ffffff90');
  if(lip===1){
-  draw('M327 400Q357 409 392 400Q391 437 361 438Q331 437 327 400Z','#93234b',ink,6);
-  paint('M338 421Q359 408 383 421Q363 450 338 421Z','#ff8191')
- }else if(lip===4)ball(360,411,12,15,'#ab3450',ink,6);
- else line(['M339 405Q360 424 381 405','','M352 396Q380 399 358 409Q380 418 352 420','M328 404Q343 425 360 401Q375 425 392 404'][lip||0],ink,7);
+  draw('M327 401Q357 410 392 401Q391 438 361 439Q331 438 327 401Z','#9c264f',ink,5.5);
+  paint('M338 422Q359 409 383 422Q363 451 338 422Z','#ff8899')
+ }else if(lip===4)ball(360,412,12,15,'#b53755',ink,5.5);
+ else line(['M339 406Q360 426 381 406','','M352 397Q380 400 358 410Q380 419 352 421','M328 405Q343 426 360 402Q375 426 392 405'][lip||0],ink,6.5);
  if(specs){
   const rim=specs===3?'#d72763':'#543251';
   line('M318 335Q360 311 402 335',rim,9);

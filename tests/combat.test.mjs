@@ -19,7 +19,7 @@ const options={me:0,owner:true,user:{assist:true},tone(){},getPlayers:()=>people
 function advance(ms,step=25){while(ms>0){const d=Math.min(ms,step);now+=d;ms-=d;tick();if(!gameFrame())return}}
 test('Timer, pause and full solo battle with auto aim on all three maps',()=>{
  for(let arena=0;arena<3;arena++){
-  let result;startGame({...options,arena,members:people.slice(0,1),end:f=>result=f});
+  let result;startGame({...options,arena,rules:{bots:3},members:people.slice(0,1),end:f=>result=f});
   pauseGame(true);advance(3000);assert.equal(gameFrame().time,93);pauseGame(false);
   handlers.keydown({code:'Space',preventDefault(){}});
   advance(5000,250);assert.equal(gameFrame().time,88);
