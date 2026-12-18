@@ -1,7 +1,7 @@
-import {cleanLook} from './closet.js?v=island3d6';
-import {offer,options} from './closet.js?v=island3d6';
-import {pack} from './cafe-net.js?v=island3d6';
-import {boothArt,freshStyle,stamp,themes,filters,stickerNames} from './booth-art.js?v=island3d6';
+import {cleanLook} from './closet.js?v=island3d7';
+import {offer,options} from './closet.js?v=island3d7';
+import {pack} from './cafe-net.js?v=island3d7';
+import {boothArt,freshStyle,stamp,themes,filters,stickerNames} from './booth-art.js?v=island3d7';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const nonce=()=>crypto.randomUUID().replaceAll('-','').slice(0,16);
 const icons={
@@ -16,11 +16,11 @@ const slider=(field,name,min,max,step=1)=>'<label>'+name+'<input type="range" ar
 const buttons=(group,choices)=>choices.map((v,i)=>'<button data-'+group+'="'+i+'" style="--chip:'+v[1]+'">'+v[0]+'</button>').join('');
 const tabs=['Nhân vật','Góc máy','Màu ảnh','Sticker'];
 const faces=options[37-7],poses=options[38-7];
-export function enterBooth({user,dish,room,info,people,me,panel,copyInvite,toast,nudge,shoot,chime,tone,reopen,previous}){
+export function enterBooth({user,dish,room,info,people,me,panel,inviteOnline,toast,nudge,shoot,chime,tone,reopen,previous}){
  const modal=document.querySelector('#modal');
  const safeRoom=String(room||'').replace(/[^A-Z0-9]/gi,'').slice(0,12);
  panel('Phòng ảnh 3 Anh Em','<div id="booth">'+
- '<section class="boothPreview"><div class="boothInfo"><b id="bpCount"></b>'+button('invite','Sao chép liên kết mời',icon('link')+' Mời bạn · '+safeRoom)+'</div>'+
+ '<section class="boothPreview"><div class="boothInfo"><b id="bpCount"></b>'+button('invite','Mời bạn online hoặc chép liên kết',icon('link')+' Mời bạn · '+safeRoom)+'</div>'+
  '<div id="paper"><canvas width="672" height="504" aria-label="Xem trước ảnh nhóm 3D"></canvas><div id="focusSticker" hidden></div><div id="bpCountdown" role="status" hidden></div></div>'+
  '<div id="bpPeople"></div></section>'+
  '<section class="boothEdit"><div id="bpTabs">'+tabs.map((s,i)=>'<button data-tab="'+i+'">'+s+'</button>').join('')+'</div>'+
@@ -156,7 +156,7 @@ export function enterBooth({user,dish,room,info,people,me,panel,copyInvite,toast
   if('filter' in d)o.filter=Number(d.filter);
   if(d.b==='remove'&&chosen!==-1){o.stickers.splice(chosen,1);chosen=-1}
   if(d.b==='reset')Object.assign(o,{yaw:0,pitch:6,zoom:100});
-  if(d.b==='invite'){copyInvite();return}
+  if(d.b==='invite'){inviteOnline();return}
   if(d.b==='ready'){my.ready=!my.ready;change();return}
   if(d.b==='snap'&&allSet){
    requesting=true;refresh();

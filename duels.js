@@ -1,7 +1,7 @@
-import {card,review} from './service.js?v=island3d6';
-import {unpack} from './cafe-net.js?v=island3d6';
-import {roomHeaders,offline} from './profile.js?v=island3d6';
-import {side,winningLine} from './caro.js?v=island3d6';
+import {card,review} from './service.js?v=island3d7';
+import {unpack} from './cafe-net.js?v=island3d7';
+import {roomHeaders,offline} from './profile.js?v=island3d7';
+import {side,winningLine} from './caro.js?v=island3d7';
 const title={tea:'Trà sữa',pizza:'Pizza',caro:'Cờ caro',maze:'Đua mê cung',arena:'Đấu súng 3D',bep:'Bếp',diff:'Khác biệt',color:'Tìm màu',mazeSolo:'Mê cung (Ải)',all:'Tất cả'};
 const $=s=>document.querySelector(s);
 const button=(k,t,cl='light',v='')=>'<button class="'+cl+'" data-pvp="'+k+'" data-val="'+v+'">'+t+'</button>';
@@ -12,7 +12,7 @@ async function request(data){
  if(!r.ok)throw Object.assign(new Error(ans.error),{status:r.status});
  return ans
 }
-export function bootDuels({user,save,panel,close,tone,toast,kitchen,esc,copy,busy}){
+export function bootDuels({user,save,panel,close,tone,toast,kitchen,esc,inviteOnline,busy}){
  const stage=$('#duels'),clock=$('#duelClock'),lobby=$('#lobby');
  let round,kind='caro',timer,cooking=false,joined=false,shift=0,previous='',working=false,pending,searching=false;
  function room(which='caro',code=''){
@@ -32,7 +32,7 @@ export function bootDuels({user,save,panel,close,tone,toast,kitchen,esc,copy,bus
    const st=user.colorBest||0,tm=user.colorBestTime||0;
    return st?[{rank:1,name:user.name||'Bạn',stages:st,time:tm,me:true}]:[]
   }
-  const solos=[1,2,3].map(n=>user.gardenTimes?.['solo'+n]).filter(v=>Number.isFinite(v)&&v>0);
+  const solos=Object.entries(user.gardenTimes||{}).filter(([k])=>/^solo\d+$/.test(k)).map(([,v])=>v).filter(v=>Number.isFinite(v)&&v>0);
   const st=user.mazeStages||solos.length;
   const tm=user.mazeBestTime||(solos.length?Math.round((solos.reduce((a,b)=>a+b,0)/1000)*10)/10:0);
   return st?[{rank:1,name:user.name||'Bạn',stages:st,time:tm,me:true}]:[]
@@ -186,9 +186,12 @@ export function bootDuels({user,save,panel,close,tone,toast,kitchen,esc,copy,bus
   if(op==='back')return ask();
   if(op==='exit')return leave();
   if(op==='stay')return close();
-  if(op==='copy')return copy(location.origin+location.pathname+'?dau='+round.code);
+  if(op==='copy')return inviteOnline();
   if(op==='join')return send('join',{code:$('#duelPin').value.trim().toUpperCase()});
   send(op)
  });
- return {room,rank,back:ask}
+ return {room,rank,back:ask,leave,
+  roomInfo:()=>round&&!round.local?{kind:'caro',code:round.code,full:!!round.players[1],locked:!!round.start}:null,
+  join(code){room('caro',code);if($('#modal .duelMenu'))return send('join',{code})}
+ }
 }

@@ -1,10 +1,10 @@
 // The camera, chibis, cover and ricochets all share play.js's X/Z simulation.
 // Keep the original arena's 28 px scale and a single flat line of fire for PvP.
-import * as T from './three.module.min.js?v=island3d6';
-import {studio, group} from './models.js?v=island3d6';
-import {rendererFor} from './render.js?v=island3d6';
-import {initialLook} from './player.js?v=island3d6';
-import {lookFor, skinOf} from './closet.js?v=island3d6';
+import * as T from './three.module.min.js?v=island3d7';
+import {studio, group} from './models.js?v=island3d7';
+import {rendererFor} from './render.js?v=island3d7';
+import {initialLook} from './player.js?v=island3d7';
+import {lookFor, skinOf} from './closet.js?v=island3d7';
 
 const unit=1/28, pi=Math.PI, shotY=1.63;
 const cream=0xfff5d8, navy=0x183259, gold=0xffbc30, cyan=0x5bffff;

@@ -1,5 +1,5 @@
-import {fresh,put} from './recipes.js?v=island3d6';
-import {title,leaves} from './shop.js?v=island3d6';
+import {fresh,put} from './recipes.js?v=island3d7';
+import {title,leaves} from './shop.js?v=island3d7';
 // Reference dishes are built separately from the empty work in progress.
 const pizzas=[
  ['Xúc xích mặt trời','tomato','pepperoni'],

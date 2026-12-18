@@ -68,3 +68,55 @@
  #maze #mFriends span{font-size:11px;padding:.3em .6em}
  #mPaint form{gap:.6em;padding:.8em}
 }
+
+/* Keep the selected stage and play button visible as the list grows. */
+#modal:has(.mazeMenu) .body{padding:12px 16px}
+.mazeMenu{display:grid;gap:10px;min-width:0}
+.mazeTabs{display:flex;gap:7px}
+.mazeTabs button,.mazeMenu .raceBtns button{flex:1;min-height:42px;border-radius:14px;margin:0}
+.mazeMenu .gardenGrid{
+ grid-template-columns:repeat(3,minmax(0,1fr));margin:0;gap:7px;
+ padding:2px 2px 6px;overflow-y:auto;overscroll-behavior:contain;
+ max-height:calc(90dvh - 219px);min-height:82px;scrollbar-width:thin;font-size:15px
+}
+.mazeMenu .gardenChoice{padding:4px;min-height:91px;gap:2px}
+.mazeMenu .gardenChoice .hedge10{width:100%;height:46px}
+.mazeMenu .gardenChoice em{position:absolute;z-index:1;inset:3px auto auto 3px;min-width:22px;padding:2px 4px;font:13px Nunito;background:#10294bda;color:white;border-radius:9px}
+.mazeMenu .gardenChoice.selected em{background:#ffe56f;color:#443603}
+.mazeMenu .gardenChoice.selected{background:#cdfdef;border-color:#068778}
+.mazeMenu .gardenChoice small{font-size:12px}
+.mazeMenu .raceBtns{position:static}
+.raceRandom{display:flex;justify-content:center;gap:12px;align-items:center;border-radius:16px;padding:14px;background:linear-gradient(135deg,#25436e,#482868);color:#ffe877}
+.raceRandom svg{width:60px;height:60px}
+.mazeMenu .gardenJoin{margin-top:0;min-height:33px}
+@media(min-width:640px){
+ .mazeMenu .gardenGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:410px){
+ #modal:has(.mazeMenu) .body{padding:10px 7px}
+ .mazeMenu .gardenGrid{gap:5px;font-size:13px}
+}
+@media(orientation:landscape) and (max-height:510px){
+ #modal:has(.mazeMenu) .modal-head{padding:6px 16px}
+ #modal:has(.mazeMenu) .body{padding:7px 12px}
+ .mazeMenu{gap:7px}
+ .mazeMenu .gardenGrid{max-height:calc(90dvh - 166px);font-size:14px}
+ .mazeMenu .gardenChoice{min-height:75px}
+ .mazeMenu .gardenChoice .hedge10{height:33px}
+ .mazeMenu .raceRandom{padding:5px}
+ .mazeMenu .raceRandom svg{width:42px;height:42px}
+ .mazeMenu .seatPicker{margin:2px 0}
+ .mazeMenu .raceBtns button,.mazeTabs button{min-height:37px}
+}
+
+@media(orientation:landscape) and (min-width:640px) and (max-height:445px){
+ .mazeMenu .gardenGrid{gap:5px;max-height:calc(90dvh - 157px)}
+ .mazeMenu .gardenChoice{
+  display:grid;grid-template-columns:34px 1fr;grid-template-rows:1fr 1fr;
+  min-height:54px;gap:1px 4px;text-align:left;font-size:14px
+ }
+ .mazeMenu .gardenChoice .hedge10{grid-row:span 2;height:100%}
+ .mazeMenu .gardenChoice .hedge10 em{inset:50% auto auto 50%;translate:-50% -50%;text-align:center}
+ .mazeMenu .gardenChoice b{align-self:end}
+ .mazeMenu .gardenChoice small{align-self:start}
+}

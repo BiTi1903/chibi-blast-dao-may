@@ -1,0 +1,146 @@
+/* The launcher belongs to each game's own toolbar, away from the two thumb zones. */
+#gameChatToggle{
+ position:relative;flex:0 0 43px;height:42px;min-height:40px;padding:0;pointer-events:auto;
+ border-radius:15px;color:#12375c;border:2px solid #12375c;
+ background:linear-gradient(155deg,#a1fff2,#49dced 60%,#40aaff);
+ box-shadow:inset 0 2px 0 #ffffffa3,0 2px 0 #11284c,0 3px 8px #12285336
+}
+#gameChatToggle svg{width:27px;height:27px}
+#gameChatToggle[aria-expanded=true]{background:linear-gradient(#fff68d,#ffc33c)}
+#gameChatToggle i{
+ position:absolute;right:-5px;top:-5px;min-width:19px;padding:1px 3px;border-radius:12px;
+ background:#e41c54;border:1.5px solid white;color:white;font:12px/1.15 Nunito
+}
+#hud #gameChatToggle{margin-left:auto;margin-right:8px}
+#kitchen #gameChatToggle{height:38px;min-height:36px}
+#kitchen #gameChatToggle i{top:-1px}
+#diffGame .diffBar{position:static;height:auto;flex-shrink:0}
+#diffGame #gameChatToggle{height:38px;min-height:36px}
+#duels .duelSide header{gap:5px}
+#duels .duelSide header b{min-width:0}
+#gameChat,#gameChatPop{
+ position:fixed;z-index:80;box-sizing:border-box;color:white;
+ background:linear-gradient(145deg,#174679fa,#102852fa 60%,#152044fa);
+ border:2px solid #95e8ff;border-radius:22px;
+ box-shadow:0 3px 0 #091738,0 9px 25px #07163555,inset 0 1px 0 #ffffff38;
+ font:15px/1.25 Nunito,sans-serif
+}
+#gameChat{
+ --edge-top:max(7px,var(--notch));--edge-bottom:max(9px,var(--home));
+ top:calc(var(--gc-top,0px) + var(--edge-top));right:max(9px,var(--safe-r));
+ width:min(346px,calc(100vw - max(9px,var(--safe-l)) - max(9px,var(--safe-r))));
+ height:min(355px,calc(var(--gc-height,100dvh) - var(--edge-top) - var(--edge-bottom)));
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;gap:7px;
+ padding:6px 10px 10px;overflow:hidden;touch-action:manipulation
+}
+#gameChat :is(.gcHead,.gcPhrases,.gcEmotes,form){display:flex;align-items:center;gap:5px}
+#gameChat button{border-radius:12px;min-height:38px;background:#ffffff16;color:white;font:inherit}
+#gameChat button:active{transform:scale(.94);background:#357b9f}
+#gameChat :focus-visible,#gameChatToggle:focus-visible{outline:3px solid #ffd84e;outline-offset:-2px}
+#gameChat .gcHead b{flex:1;padding-left:4px;color:#d9ffff;font-size:17px}
+#gameChat .gcHead button{width:38px;border-radius:50%}
+#gameChat .gcMute[aria-pressed=false] .quietLine{display:none}
+#gameChat .gcMute[aria-pressed=true]{color:#ffdf73;background:#764937}
+#gameChat .gcFeed{
+ display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ gap:5px;padding:7px;background:#071c3f8f;border-radius:13px;color:#c0e6ff;
+ font:14px/1.35 Text,Nunito,sans-serif;overflow-wrap:anywhere
+}
+#gameChat .gcFeed div{
+ flex:none;align-self:flex-start;display:flex;align-items:baseline;gap:6px;max-width:96%;
+ padding:5px 9px;border-radius:12px 12px 12px 4px;background:#284977;color:white
+}
+#gameChat .gcFeed b{font:13px Nunito;max-width:98px;flex:none;color:#ffdc75}
+#gameChat .gcFeed .mine{align-self:flex-end;background:#076874;border-radius:12px 12px 4px 12px}
+#gameChat .mine b{color:#a8fff5}
+#gameChat .gcFeed span{min-width:0;white-space:pre-wrap}
+#gameChat .gcPhrases button{flex:1;min-height:36px;padding:2px;background:#205078;color:#c0faff;font-size:13px}
+#gameChat .gcEmotes button{flex:1;min-width:0;font:23px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;min-height:42px}
+#gameChat form input{
+ flex:1;min-width:0;min-height:42px;background:#f3fbff;color:#13345b;
+ padding:6px 10px;border-radius:13px;font:16px Text,sans-serif;user-select:text
+}
+#gameChat form button{background:linear-gradient(#ffed7f,#ffbd47);color:#663903;width:46px;min-height:42px}
+#gameChat[aria-busy] :is(form,.gcEmotes,.gcPhrases) button{opacity:.55;pointer-events:none}
+#gameChat.compact{grid-template-rows:auto minmax(0,1fr) auto;gap:3px;padding:4px 8px}
+#gameChat.compact :is(.gcPhrases,.gcEmotes){display:none}
+#gameChatPop{
+ top:calc(max(7px,var(--notch)) + 56px);left:50%;translate:-50% 0;
+ display:flex;gap:8px;align-items:center;pointer-events:none;padding:6px 12px;
+ max-width:min(64vw,360px);width:max-content;font-size:14px;border-radius:16px
+}
+#gameChatPop b{color:#ffdc75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42%;flex-shrink:0}
+#gameChatPop span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#gameChatPop.gcReaction span{font-size:26px}
+@media(prefers-reduced-motion:no-preference){
+ #gameChat{animation:gcIn .16s ease-out}
+ #gameChatPop{animation:gcIn .2s ease-out, gcOut .24s ease-in 2.65s forwards}
+ @keyframes gcIn{from{opacity:0;transform:translateY(-6px) scale(.96)}}
+ @keyframes gcOut{to{opacity:0;transform:translateY(-7px)}}
+}
+@media(max-width:650px){
+ #duels .duelSide header button:first-child{padding-inline:5px;white-space:nowrap}
+ #duels .duelSide header b{font-size:13px}
+ #diffGame .diffBar{gap:4px;padding:4px 6px}
+ #diffGame .diffTitle{min-width:0;flex-basis:46%}
+ #diffGame .diffTitle b{font-size:13px}
+ @media(orientation:portrait){
+  #diffGame .diffBoard{grid-template-rows:repeat(2,minmax(0,1fr))}
+  #diffGame .diffBoard canvas{max-height:calc(43dvh - 54px)}
+ }
+ #diffGame .colorGrid{width:min(88vw,67dvh,500px)}
+}
+@media(max-width:400px){
+ #maze .mHeader button:not(#gameChatToggle){padding-inline:7px}
+ #maze .mHeader #mTime{min-width:0;padding-inline:8px}
+ #hud .glass:not(#goPov){padding:.68em .52em;font-size:13px}
+ #hud #gameChatToggle{margin-right:5px}
+ #gameChat .gcPhrases button{font-size:12px}
+}
+@media(max-height:355px){
+ #gameChat{gap:4px;padding:4px 8px 7px}
+ #gameChat .gcPhrases button{min-height:31px}
+}
+#gameChat .gcFeed button{min-height:31px;padding:0 10px;color:#1e3054;background:#ffdc75}
+#friendPicker{width:min(410px,94vw)}
+#friendPicker .modal-head{padding:10px 16px}
+#friendPicker h2{font-size:1.15em}
+#friendPicker .body{padding:14px}
+[data-invite-list]{margin:10px 0;padding:9px;background:#cde8fa;border-radius:16px;color:#16476d;margin-top:0}
+[data-invite-list]>b{display:flex;align-items:center;gap:7px;margin-left:4px;font-size:15px}
+[data-invite-list]>b:before{content:"";width:10px;height:10px;border-radius:50%;background:#14bb89;box-shadow:0 0 0 2px white}
+[data-invite-list] p{font-size:14px;margin:6px 4px 0}
+.friendRows{max-height:min(31dvh,210px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.friendRows>div,.friendCopy{display:flex;align-items:center;gap:7px}
+.friendRows>div{margin-top:6px;border-radius:12px;background:#f7fdff;padding:4px 5px 4px 12px}
+.friendRows span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.friendRows button,.friendCopy button{min-width:75px;padding:4px 10px;min-height:39px;font-size:14px;border-radius:12px}
+.friendRows button:disabled{opacity:.78;box-shadow:none;border-color:#478c92;background:#126d69}
+.friendCopy button{flex:1}
+#roomNotice{
+ position:fixed;z-index:82;top:calc(max(8px,var(--notch)) + 52px);left:50%;translate:-50% 0;
+ display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;
+ width:max-content;max-width:min(95vw,398px);border-radius:18px;
+ background:#162e5dfc;box-shadow:0 4px 0 #0b183d,0 8px 20px #08153f54;
+ color:white;border:2px solid #8af6e0;font:14px/1.2 Nunito
+}
+#roomNotice span{overflow-wrap:anywhere}
+#roomNotice button{flex:none;min-height:38px;border-radius:12px;padding:4px 12px}
+#roomNotice button:last-child{background:#ffffff21;font-size:20px}
+body:has(dialog[open]) #roomNotice,body:has(#gameChat:not([hidden])) #roomNotice{display:none}
+
+@media(orientation:landscape){
+ #gameChat[data-game=duels]{
+  right:auto;left:max(8px,var(--safe-l));width:min(346px,calc(50vw - 55px))
+ }
+ #gameChat[data-game=duels] .gcPhrases button{font-size:12px}
+}
+@media(max-width:470px){
+ #kitchen .panTop .panInvite+.code3{display:none}
+ #kitchen .panTop button{padding-inline:5px}
+ #kitchen .panTop{justify-content:space-between;gap:3px}
+ #kitchen #gameChatToggle{margin:0;flex-basis:39px}
+}
+@media(max-width:359px){
+ #kitchen .panTop button{font-size:12px;padding-inline:3px}
+}
