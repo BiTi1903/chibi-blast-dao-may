@@ -2,11 +2,8 @@
 // profile. Never forward browser cookies or the new site's session headers.
 export async function readOriginal(pin,p){
  const payload={op:p.op,password:p.password};
- if(p.op==='new'){
-  if(p.card){payload.card=p.card;payload.source=p.source}
-  else payload.data=p.data
- }
- const response=await fetch('https://game3anhem.netlify.app/api/profile',{
+ if(!['load','secure'].includes(p.op))throw Error('Chỉ nhập hồ sơ cũ đã xác thực.');
+ const response=await fetch('https://anh-3-pixel-biti.thi-n-l-1697.chatgpt.site/api/profile',{
   method:'POST',redirect:'error',signal:AbortSignal.timeout(11000),
   headers:{'Content-Type':'application/json','X-Player-Key':pin},body:JSON.stringify(payload)
  });

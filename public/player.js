@@ -1,4 +1,4 @@
-import {cleanLook} from './closet.js';
+import {cleanLook,lookFor} from './closet.js';
 export const genders=['Nữ','Nam'];
 export const choices=[1,0];
 export function initialLook(hero){
@@ -6,9 +6,9 @@ export function initialLook(hero){
  look[29]=1;look[30]=2;look[31]=2;
  // Basic outfits only. The third person on the welcome banner is decorative.
  if(hero===1){
-  look[8]=1;look[19]=1;look[15]=8;look[21]=2;look[22]=2;look[47]=4;look[48]=2
+  look[8]=1;look[15]=8;look[21]=2;look[22]=2;look[47]=2;look[48]=2
  }else{
-  look[7]=2;look[8]=2;look[20]=2;look[22]=8;look[23]=1;look[24]=2;
+  look[7]=2;look[8]=2;look[9]=1;look[21]=1;look[22]=8;look[23]=1;look[24]=2;
   look[46]=1;look[47]=1;look[48]=1
  }
  return look
@@ -22,7 +22,7 @@ export function player(data={}){
   u.gun[u.hero]=u.gun[u.hero].map((n,i)=>Math.max(n,u.gun[old]?.[i]||0));
   if(u.heroNames?.[old])u.heroNames[u.hero]=u.heroNames[old]
  }
- u.look=Array.isArray(u.look)?cleanLook(u.look):initialLook(u.hero);
+ u.look=Array.isArray(u.look)?lookFor(u.hero,u.look):initialLook(u.hero);
  u.looks={[u.hero]:u.look};
  return u
 }

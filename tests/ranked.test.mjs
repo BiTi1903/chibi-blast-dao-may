@@ -8,8 +8,8 @@ import {duelApi} from '../worker/ranked.js';
 import {card} from '../public/service.js';
 import {pack} from '../public/cafe-net.js';
 import {side,winningLine} from '../public/caro.js';
-import {couture,sets,recover,remix} from '../public/collection.js';
-import {options,cleanLook} from '../public/closet.js';
+import {recover,remix} from '../public/collection.js';
+import {options,lookFor,cleanLook} from '../public/closet.js';
 import {player} from '../public/player.js';
 import {items,selected,access} from '../public/wardrobe.js';
 import {begin,route,progress} from '../public/shop.js';
@@ -77,10 +77,12 @@ test('Arena results bind to the original room accounts and do not duplicate on s
  await call(0,'sync',id,200,room);
  assert.deepEqual((await call(1,'rank',{kind:'arena'})).rows.map(q=>q.pts),[3,0])
 });
-test('Couture, saved sets and surprise outfits preserve skin, body, level and unlocks',()=>{
+test('Retired outfits, saved sets and surprise outfits preserve skin, body, level and unlocks',()=>{
  const u=player({hero:0});u.look[50]=2;u.look[15]=10;
- for(let i=0;i<sets.length;i++){
-  const l=couture(u.look,i);
+ for(let i=0;i<4;i++){
+  const legacy=u.look.slice();legacy[21]=7+i;legacy[23]=6+i;legacy[28]=5+i;legacy[43]=7+i;
+  const l=lookFor(0,legacy);
+  assert.notEqual(l[21],legacy[21]);assert.equal(l[28],0);assert.equal(l[43],0);
   assert.deepEqual(cleanLook(l),l);assert.deepEqual(recover(u,u.look,l),l);
   for(const look of [l,remix(u,l)]){
    assert.equal(look[15],10);assert.equal(look[50],2);

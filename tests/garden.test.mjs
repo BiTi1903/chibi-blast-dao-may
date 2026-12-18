@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {garden,timeCode} from '../public/garden.js';
+import {garden,timeCode,runner} from '../public/garden.js';
 test('Every garden can be finished by walking to the gate without keys',()=>{
  for(let i=0;i<26;i++)for(let level=1;level<=3;level++){
   const w=garden('ROOM'+i,level),p={...w.start};
@@ -26,3 +26,51 @@ test('Long frames cannot tunnel through the starting walls',()=>{
  assert.ok(p.x>.66&&p.z>.66);
  assert.equal(timeCode(67000),'1:07')
 })
+
+test('One fixed outward exit and many short intersecting routes on each map',()=>{
+ for(let i=0;i<30;i++)for(let level=1;level<=3;level++){
+  const {cells,n,free,gate,gateYaw}=garden(i,level);
+  const edges=cells.filter(({x,z})=>!x||!z||x===n-1||z===n-1);
+  assert.deepEqual(edges,[gate]);
+  const dx=Math.round(Math.sin(gateYaw)),dz=Math.round(Math.cos(gateYaw));
+  assert.ok(free(gate.x+dx,gate.z+dz));
+  assert.ok(!free(gate.x-dx,gate.z-dz));
+  let links=0;
+  for(const {x,z} of cells)for(const [dx,dz] of [[1,0],[0,1]]){
+   if(free(x+dx,z+dz))links++;
+   let length=1;
+   while(free(x+dx*length,z+dz*length))length++;
+   assert.ok(length<=8)
+  }
+  // Each extra connection beyond a spanning tree makes an independent loop.
+  assert.equal(links-cells.length+1,Math.ceil(n/2))
+ }
+});
+
+test('A spray addresses the first wall facing the camera and a jab has limited reach',()=>{
+ const w=garden('SPRAY',1);
+ assert.deepEqual(w.wall({x:1,z:1,yaw:0}),{x:1,z:0,side:0});
+ assert.deepEqual(w.wall({x:1,z:1,yaw:Math.PI/2}),{x:0,z:1,side:1});
+ const dx=w.free(2,1)?1:0,dz=1-dx;
+ const jab={x:100,z:100,yaw:dx?-90:180},other={x:1+dx*.72,z:1+dz*.72};
+ assert.ok(w.hit(jab,other));
+ assert.ok(!w.hit({...jab,yaw:jab.yaw+180},other));
+ assert.ok(!w.hit(jab,{x:1+dx*1.5,z:1+dz*1.5}));
+ assert.ok(!w.hit({...jab,yaw:0},{x:1,z:.35}))
+});
+
+test('The runner packet limits paint and expires a repeated hide action at 5 seconds',()=>{
+ const now=1_700_000_000_000;
+ const packet={x:110,z:99,vanish:now,jab:{x:110,z:99,yaw:90,at:now},paint:Array(6).fill({
+   text:'  Xin chào<>\u0000\u202ehẹn gặp lại ♥ ở đây nhé!',ink:22,x:400,z:-8,side:99,at:now
+ })};
+ const normalized=runner(packet,now+200);
+ assert.equal(normalized.paint.length,4);
+ assert.deepEqual(normalized.paint[0],{text:'Xin chàohẹn gặp lại ♥ ở',ink:4,x:18,z:0,side:3,at:now});
+ assert.deepEqual(normalized.jab,packet.jab);
+ assert.equal(runner({...packet,x:1555},now+200).jab,undefined);
+ assert.equal(runner(packet,now+900).jab,undefined);
+ assert.equal(runner(packet,now+4999).vanish,now);
+ assert.equal(runner(packet,now+5000).vanish,undefined);
+ assert.equal(runner(packet,now-60000).vanish,undefined)
+});

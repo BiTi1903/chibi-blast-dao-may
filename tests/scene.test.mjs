@@ -66,8 +66,8 @@ test('Faces, fantasy ears, gem sets, costumes and poses keep valid limb transfor
  const T=await import('../public/three.module.min.js');
  assert.equal(options.length,43);
  assert.equal(options.find(o=>o.slot===15).free,16);
- assert.ok(offer({unlocked:{22:2}},22,15).owned);
- assert.equal(offer({unlocked:{21:2}},21,5).left,2);const scene=new T.Scene(),s=studio();
+ assert.equal(offer({hero:1,unlocked:{22:2}},22,15).owned,false);
+ assert.equal(offer({hero:1,unlocked:{21:2}},21,5).left,2);const scene=new T.Scene(),s=studio();
  for(let i=0;i<10;i++){
   const l=Array(7).fill(0).concat(options.map(o=>i%o.list.length));
   const actor=s.chef(scene,i%4,l,'',true);

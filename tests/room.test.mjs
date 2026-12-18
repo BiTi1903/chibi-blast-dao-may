@@ -188,7 +188,7 @@ test('Room creation and join require a session. New outfit options survive room 
   assert.equal(r.status,401)
  }
  const look=Array(51).fill(0);look[50]=2;
- look[15]=15;look[22]=14;look[46]=13;look[47]=12;look[48]=6;look[49]=8;
+ look[15]=15;look[22]=14;look[46]=13;look[47]=12;look[48]=7;look[49]=8;
  const a=await send('create',{},{hero:1,look});
  assert.deepEqual(a.players[0].look,look);assert.ok(!JSON.stringify(a).includes(session))
 });

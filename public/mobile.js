@@ -14,7 +14,7 @@ function showInstall(){
  const d=document.createElement('dialog');d.id='installGuide';d.setAttribute('aria-labelledby','installHeading');
  d.innerHTML='<div class="installTop">'+logo+'<div><small>ĐẢO 3ANHEM</small><h2 id="installHeading">Cài Anh 3</h2></div><button aria-label="Đóng" class="exit">×</button></div>'+
  '<div class="installBody"><div class="devices"><button data-device="ios">iPhone / iPad</button><button data-device="android">Android</button></div>'+
- '<div id="mobileHow"></div><p class="phoneNote">Bản web cần mạng. APK Pixel lưu tiến độ riêng trên máy.</p><button class="playNow">Vào màn hình chơi '+symbol('next')+'</button></div>';
+ '<div id="mobileHow"></div><p class="phoneNote">Bản web cần mạng. APK 3D cần kết nối mạng.</p><button class="playNow">Vào màn hình chơi '+symbol('next')+'</button></div>';
  document.body.append(d);
  function select(device){
   for(const b of d.querySelectorAll('[data-device]'))b.setAttribute('aria-pressed',String(b.dataset.device===device));
@@ -24,9 +24,9 @@ function showInstall(){
   if(device==='android'){
    // Only offer a native APK that is actually published on this server.
    const target=d.querySelector('#androidApk');
-   fetch('/anh-3.apk',{method:'HEAD',cache:'no-store'}).then(r=>{
+   fetch('/anh-3-3d.apk',{method:'HEAD',cache:'no-store'}).then(r=>{
     if(r.ok && /application\/vnd\.android\.package-archive/i.test(r.headers.get('content-type')||'') && target.isConnected){
-     target.innerHTML='<a class="apkGet" href="/anh-3.apk" download="Anh-3.apk">'+down+' Tải APK Pixel · Chơi trên máy</a>';
+     target.innerHTML='<a class="apkGet" href="/anh-3-3d.apk" download="Anh-3-3D.apk">'+down+' Tải APK 3D · Chơi online</a>';
     }
    }).catch(()=>{})
   }

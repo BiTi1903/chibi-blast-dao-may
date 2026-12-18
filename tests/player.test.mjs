@@ -17,8 +17,8 @@ test('A simple free starter, sixteen skin tones and independent outfit colors',(
   for(const slot of [15,22,46,47,49]){
    const o=options[slot-7];
    assert.equal(o.colors.length,16);
-   assert.equal(o.free,16);
-   for(let v=0;v<16;v++)assert.ok(offer({unlocked:{[slot]:1}},slot,v).owned)
+   assert.equal(o.free,slot===15?16:5);
+   for(let v=0;v<16;v++)assert.equal(offer(u,slot,v).owned,slot===15||[0,1,2,3,8].includes(v))
   }
   assert.equal(u.hero,hero);assert.deepEqual(Object.keys(u.looks),[String(hero)])
  }

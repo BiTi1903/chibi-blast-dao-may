@@ -1,7 +1,7 @@
 // Keep GitHub Pages at the project path. Only game API calls leave this origin.
-const api='https://anh-3-pixel-biti.thi-n-l-1697.chatgpt.site';
-const revision='pixel3';
-import {cp,writeFile,readFile,mkdir,rm} from 'node:fs/promises';
+const api='https://anh3-dao-may-3d.thi-n-l-1697.chatgpt.site';
+const revision='island3d1';
+import {cp,writeFile,readFile,mkdir,rm,readdir} from 'node:fs/promises';
 import {basename} from 'node:path';
 const out='dist/github/';
 await rm(out,{recursive:true,force:true});
@@ -24,7 +24,7 @@ for(const [file,path] of [['profile.js','api/profile'],['main.js','/api/room'],[
 }
 await edit('index.html',s=>s.replaceAll('href="/','href="./').replace('src="main.js"','src="main.js?v='+revision+'"'));
 await edit('manifest.webmanifest',s=>s.replaceAll('"/','"./'));
-await edit('mobile.js',s=>s.replaceAll('/anh-3.apk','./anh-3.apk').replace("register('/sw.js'","register('./sw.js'"));
+await edit('mobile.js',s=>s.replaceAll('/anh-3-3d.apk','./anh-3-3d.apk').replace("register('/sw.js'","register('./sw.js'"));
 await edit('app/offline.html',s=>s.replace('src="/app/','src="./app/'));
 await edit('sw.js',s=>"const base=new URL(self.registration.scope).pathname;\n"+s
  .replace("prefix='anh3-art-'","prefix='anh3-art-'+base+'-'")
@@ -32,5 +32,12 @@ await edit('sw.js',s=>"const base=new URL(self.registration.scope).pathname;\n"+
  .replace("u.pathname.startsWith('/api/')","!u.pathname.startsWith(base)||u.pathname.startsWith(base+'api/')")
  .replace(".includes(u.pathname)",".includes(u.pathname.slice(base.length-1))")
  .replace(".test(u.pathname)",".test(u.pathname.slice(base.length-1))"));
+// Version nested imports as well as the entrypoint so an earlier cached UI cannot mix with this release.
+for(const f of await readdir(out)){
+ if(!f.endsWith('.js')||f==='three.module.min.js')continue;
+ const src=await readFile(out+f,'utf8');
+ await writeFile(out+f,src.replace(/(['"])(\.\/[a-z0-9.-]+\.js)\1/g,(_,quote,path)=>quote+path+'?v='+revision+quote))
+}
+await edit('index.html',src=>src.replace(/(href="[^"]+\.css)"/g,'$1?v='+revision+'"'));
 await writeFile(out+'.nojekyll','');
 console.log('Đã đóng gói bản GitHub Pages, có chơi online và chơi trên máy.');

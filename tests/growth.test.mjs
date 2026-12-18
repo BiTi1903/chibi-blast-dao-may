@@ -8,11 +8,11 @@ import {earned,rewards} from '../public/recipes.js';
 test('Both starters are tiny, freely editable and have different clothes and accessories',()=>{
  const [male,female]=choices.map(hero=>player({hero}));
  assert.equal(heightOf(male.look),.82);assert.equal(heightOf(female.look),.82);
- for(const slot of [7,19,20,21,23,24])assert.notEqual(male.look[slot],female.look[slot]);
+ for(const slot of [7,9,21,23,24])assert.notEqual(male.look[slot],female.look[slot]);
  for(const u of [male,female]){
   assert.equal(rank(u),1);assert.equal(offer(u,32,1).owned,false);
   assert.equal(offer(u,19,4).owned,false);
-  assert.equal(offer(u,28,1).owned,false)
+  assert.equal(offer(u,28,2).owned,false)
  }
 });
 test('Completing objectives counts once, even before collecting coins, and growth survives a new day',()=>{
@@ -21,7 +21,7 @@ test('Completing objectives counts once, even before collecting coins, and growt
  tick({cook:1});tick({cook:2});
  assert.equal(u.tasksDone,1);assert.ok(offer(u,32,1).owned);
  assert.ok(earned(rewards[0],u));assert.equal(earned(rewards[1],u),false);
- tick({garden:1});assert.ok(offer(u,28,1).owned);
+ tick({garden:1});assert.ok(offer(u,28,2).owned);
  assert.equal(tick({upgrade:1}).grew,true);assert.equal(rank(u),2);assert.equal(u.look[50],1);assert.ok(offer(u,19,4).owned);
  tick({pizza:1,tea:1,play:1});assert.equal(rank(u),3);assert.equal(u.look[50],2);
  tick(Object.fromEntries(missions.map(([k,,n])=>[k,n])));

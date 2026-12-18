@@ -1,38 +1,63 @@
-// A seeded garden lets every member of a room use the same paths and exit.
+// A room code and level uniquely determine the paths and the opening in the boundary.
 export function garden(seed,level=1){
  let state=0x5137ef;
  for(const c of String(seed)+'-'+level)state=Math.imul(state^c.charCodeAt(0),16777619)>>>0;
  const rand=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
  const n=11+4*Math.min(2,Math.max(0,level-1)),grid=Array.from({length:n},()=>Array(n).fill(1));
- const start={x:1,z:1},stack=[start],steps=[[1,0],[0,1],[-1,0],[0,-1]];
+ const start={x:1,z:1},steps=[[1,0],[0,1],[-1,0],[0,-1]];
  const free=(x,z)=>grid[z]?.[x]===0;
- grid[1][1]=0;
- while(stack.length){
-  const {x,z}=stack.at(-1);
-  const options=steps.filter(([dx,dz])=>grid[z+2*dz]?.[x+2*dx]===1);
-  if(!options.length){stack.pop();continue}
-  const [dx,dz]=options[Math.floor(rand()*options.length)];
-  grid[z+dz][x+dx]=grid[z+2*dz][x+2*dx]=0;
-  stack.push({x:x+2*dx,z:z+2*dz})
+ // Resulting length of an aisle if this wall is removed.
+ function span(x,z,dx,dz){
+  let length=1;
+  for(const s of [1,-1]){
+   for(let d=1;free(x+dx*d*s,z+dz*d*s);d++)length++
+  }
+  return length
  }
- // Open a few loops to give runners shortcuts.
- for(let i=0;i<Math.ceil(n/(level+1));i++){
-  const x=1+Math.floor(rand()*(n-2)),z=1+Math.floor(rand()*(n-2));
-  if(!free(x,z)&&((free(x-1,z)&&free(x+1,z))!==(free(x,z-1)&&free(x,z+1))))grid[z][x]=0
+ // Randomized Kruskal tree. Connect the odd-coordinate squares, allowing
+ // progressively longer aisles only if shorter ones leave disconnected areas.
+ const edgesToCut=[],parents=Array.from({length:n*n},(_,i)=>i);
+ for(let z=1;z<n-1;z++)for(let x=1;x<n-1;x++){
+  if(x%2&&z%2)grid[z][x]=0;
+  if((x+z)%2)edgesToCut.push({x,z,dx:z%2,dz:x%2})
+ }
+ for(let i=edgesToCut.length-1;i>0;i--){
+  const j=Math.floor(rand()*(i+1));
+  [edgesToCut[i],edgesToCut[j]]=[edgesToCut[j],edgesToCut[i]]
+ }
+ function component(k){
+  while(parents[k]!==k)k=parents[k];return k
+ }
+ let remaining=((n-1)/2)**2-1;
+ for(let max=3;max<=n&&remaining;max+=2)for(const {x,z,dx,dz} of edgesToCut){
+  if(free(x,z))continue;
+  const a=component((z-dz)*n+x-dx),b=component((z+dz)*n+x+dx);
+  if(a===b||span(x,z,dx,dz)>max)continue;
+  parents[b]=a;grid[z][x]=0;remaining--
+ }
+ // Add loops, again favouring short paths.
+ let count=Math.ceil(n/2);
+ for(let max=3;max<=n&&count;max+=2)for(const {x,z,dx,dz} of edgesToCut){
+  if(!count)break;
+  if(free(x,z)||span(x,z,dx,dz)>max)continue;
+  grid[z][x]=0;count--
  }
  const cells=[];
  for(let z=0;z<n;z++)for(let x=0;x<n;x++)if(free(x,z))cells.push({x,z});
- const id=p=>Math.round(p.z)*n+Math.round(p.x);
- function distances(p){
-  const q=[{x:Math.round(p.x),z:Math.round(p.z)}],dist={[id(p)]:0};
-  for(const at of q)for(const [dx,dz] of steps){
-   const t={x:at.x+dx,z:at.z+dz};
-   if(free(t.x,t.z)&&!(id(t) in dist)){q.push(t);dist[id(t)]=dist[id(at)]+1}
-  }
-  return dist
+ const id=p=>p.z*n+p.x;
+ const q=[start],dist={[id(start)]:0};
+ for(const at of q)for(const [dx,dz] of steps){
+  const t={x:at.x+dx,z:at.z+dz};
+  if(free(t.x,t.z)&&!(id(t) in dist)){q.push(t);dist[id(t)]=dist[id(at)]+1}
  }
- const dist=distances(start);
- const gate=cells.reduce((a,b)=>dist[id(a)]>dist[id(b)]?a:b);
+ // Cut one doorway through the perimeter at a distant junction. Its orientation
+ // never depends on the camera. The finish line is inside this passage.
+ const edges=cells.filter(({x,z})=>x===1||x===n-2||z===1||z===n-2);
+ const end=edges.reduce((a,b)=>dist[id(a)]>dist[id(b)]?a:b);
+ const [dx,dz]=steps.find(([dx,dz])=>[0,n-1].includes(end.x+dx)||[0,n-1].includes(end.z+dz));
+ const gate={x:end.x+dx,z:end.z+dz};
+ const gateYaw=Math.atan2(-dx,-dz);
+ grid[gate.z][gate.x]=0;cells.push(gate);
  // Substeps prevent slipping straight through a hedge on slow devices.
  function walk(p,dx,dz){
   const valid=(x,z)=>[-.174,.174].every(u=>[-.174,.174].every(v=>free(Math.round(x+u),Math.round(z+v))));
@@ -42,7 +67,52 @@ export function garden(seed,level=1){
    if(valid(p.x,p.z+dz/count))p.z+=dz/count
   }
  }
- const near=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)<.434;
- return {start,gate,n,grid,cells,free,walk,escaped:p=>near(p,gate),rand}
+ // Trace the horizontal centre of the view to the first solid face. A face is
+ // addressed by its wall tile plus the direction back to the open path.
+ function wall(p){
+  let x=Math.round(p.x),z=Math.round(p.z);
+  const dx=-Math.sin(p.yaw),dz=-Math.cos(p.yaw),sx=Math.sign(dx),sz=Math.sign(dz);
+  let tx=dx?(x+.5*sx-p.x)/dx:Infinity,tz=dz?(z+.5*sz-p.z)/dz:Infinity;
+  while(Math.min(tx,tz)<=3){
+   const alongX=tx<tz;
+   if(alongX){x+=sx;tx+=Math.abs(1/dx)}
+   else{z+=sz;tz+=Math.abs(1/dz)}
+   if(!free(x,z)){
+    if(grid[z]?.[x]!==1)return;
+    return {x,z,side:alongX?(sx>0?3:1):(sz>0?2:0)}
+   }
+  }
+ }
+ function hit(jab,target){
+  const x=jab.x/100,z=jab.z/100,dx=target.x-x,dz=target.z-z,r=Math.hypot(dx,dz),yaw=jab.yaw*Math.PI/180;
+  if(r>1||(-Math.sin(yaw)*dx-Math.cos(yaw)*dz)<r*.4)return false;
+  for(let i=0;i<=10;i++)if(!free(Math.round(x+dx*i/10),Math.round(z+dz*i/10)))return false;
+  return true
+ }
+ return {start,gate,gateYaw,n,grid,cells,free,walk,wall,hit,escaped:p=>Math.hypot(p.x-gate.x,p.z-gate.z)<.44,rand}
 }
 export const timeCode=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
+export const vanishMs=5000;
+export const cleanPaint=text=>typeof text==='string'?
+ [...text.normalize('NFC').replace(/[<>\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g,'').trim()].slice(0,24).join('').trimEnd():'';
+
+// Coordinates on the wire are hundredths of a tile. Action times use the
+// race clock, so retries don't restart the five-second disappearance.
+export function runner(m,t=Date.now()){
+ if(!m||typeof m!=='object')return;
+ const limit=(v,n)=>Math.max(0,Math.min(n,Number(v)|0));
+ const position=o=>({x:limit(o.x,1800),z:limit(o.z,1800),yaw:(Number(o.yaw)|0)%360});
+ const out={...position(m),ready:m.ready===true,level:Math.max(1,limit(m.level,3)),time:limit(m.time,86400000)};
+ const fresh=(at,duration)=>Number.isSafeInteger(at)&&at<=t+250&&at>t-duration;
+ if(fresh(m.vanish,vanishMs))out.vanish=Math.min(t,m.vanish);
+ if(fresh(m.jab?.at,900)){
+  const jab={...position(m.jab),at:Math.min(t,m.jab.at)};
+  // A moving runner may have taken a step since throwing the punch.
+  if(Math.hypot(out.x-jab.x,out.z-jab.z)<=30+(t-jab.at)*.2)out.jab=jab
+ }
+ if(Array.isArray(m.paint))out.paint=m.paint.slice(-4).map(o=>({
+  text:cleanPaint(o?.text),ink:limit(o?.ink,4),x:limit(o?.x,18),z:limit(o?.z,18),side:limit(o?.side,3),
+  at:Number.isSafeInteger(o?.at)?Math.min(t,o.at):0
+ })).filter(o=>o.text);
+ return out
+}

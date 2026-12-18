@@ -1,0 +1,155 @@
+#gate input[hidden]{display:none}
+#gate #legacy{color:#174678;font:14px Text;min-height:32px;padding:4px}
+#gate .gateLinks{display:grid;grid-template-columns:1fr 1fr;margin:12px auto 0}
+#gate .gateLinks button{width:100%;min-height:32px!important}
+#gate .faceImport{font:13px Text;display:flex;align-items:center;gap:9px;margin-top:7px;flex:none}
+#gate .faceImport small{font-size:12px;line-height:1.2}
+#gate #faceAI{flex:none;border:1px solid var(--accent);padding:5px 10px;background:white;color:var(--deep);font:14px Nunito;border-radius:12px;min-height:34px}
+#firstFit .fitView canvas{inset:0;max-height:100%;width:100%;height:100%;transform:none}
+#gate #firstFit .firstTabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+#gate .firstTabs button{flex-direction:row;font:14px Nunito;min-height:34px;gap:3px}
+#gate .firstTabs button span{display:block}
+#gate .firstTabs button svg{width:19px;height:19px}
+#gate #firstFit .cuts:not(:has(:nth-child(3))){grid-template-columns:repeat(2,1fr)}
+#gate #firstFit .sheet{min-width:0}
+#gate .nameRow{flex-shrink:0}
+#modal #swatch10 .emptyFit{grid-column:1/-1;font:16px Text;padding:10px}
+#modal.storeView #categories10{display:none}
+#modal.storeView #types10{grid-template-columns:repeat(3,minmax(0,1fr))}
+#modal.storeView #swatch10{grid-template-columns:repeat(2,minmax(0,1fr))}
+#modal.storeView #swatch10 button{background:linear-gradient(#e6d6ff,#fff);height:clamp(104px,26dvh,212px)}
+#modal .mirror canvas{object-fit:contain}
+#modal .mirror [data-room=play]{top:auto;bottom:4%}
+#modal .wardBuy svg{width:1.3em;height:1.3em}
+#lobby #hero canvas{transform:none}
+#lobby #heroes{display:flex;gap:7px;justify-content:center;width:100%;align-items:center}
+#lobby #shopGold,#lobby #myOutfit{font:clamp(12px,1.3vw,17px) Nunito;border-radius:20px;padding:4px 10px;min-height:33px;white-space:nowrap}
+#shopGold svg{height:1.2em;width:1.2em}
+#shopGold span{display:flex}
+@media(orientation:portrait){
+ #lobby #heroes{bottom:6%;width:auto}
+ #lobby #myOutfit{display:none}
+ #lobby #hero{height:81%;bottom:21%}
+ #lobby #shopGold{min-height:27px;padding:3px 12px}
+ #lobby #switcher{bottom:-3%}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #gate .welcome{grid-template-columns:minmax(0,1fr) min(55%,385px)}
+ #gate .intro{min-width:0}
+ #gate #firstFit{min-height:283px}
+ #gate #firstFit .sheet{padding:7px 9px 12px}
+ #gate #firstFit .firstTabs button{min-height:26px;padding:2px;font-size:12px}
+ #gate .firstTabs button svg,#gender svg{display:none}
+ #gate .faceImport{margin-top:4px}
+ #gate #faceAI{min-height:28px;padding-block:2px}
+ #gate #firstFit #choosePin{min-height:36px;padding:4px;font-size:15px;margin-top:5px}
+ #lobby #heroes{bottom:3%}
+ #lobby #myOutfit{display:none}
+ #lobby #switcher{bottom:13%}
+ #lobby #shopGold{min-height:26px;padding:3px 10px}
+}
+@media(max-width:390px){#gate .firstTabs button svg{display:none}}
+
+/* Bếp */
+#kitchen{--edge:max(9px,env(safe-area-inset-left));--top:max(10px,env(safe-area-inset-top));--low:max(12px,env(safe-area-inset-bottom));font:clamp(14px,1.4vw,17px) Nunito;color:#173745}
+#kitchen.serving3{font-size:clamp(13px,1.24vw,16px)}
+.panorama,.people3{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.people3{pointer-events:none}
+.people3 button{position:absolute;top:0;left:0;pointer-events:auto;flex-direction:column;gap:0;background:#fffaf0;border:2px solid #77482a;padding:3px 6px;min-width:54px;min-height:42px;box-shadow:0 3px 0 #692d22;border-radius:17px;color:#683622;font-size:13px;transition:none}
+.people3 button::after{content:"";position:absolute;bottom:-7px;border:6px solid transparent;border-top-color:#fffaf0;border-bottom:none}
+.people3 button[data-status=paid]{background:#ffe56c}
+.people3 canvas{height:39px;width:46px}
+.panTop,.panBar,.panKeys,.panOrders{position:absolute;display:flex;gap:6px;align-items:center}
+.panTop{top:var(--top);left:var(--edge);right:max(9px,env(safe-area-inset-right))}
+.panTop button:nth-child(3){margin-left:auto}
+.panBar{bottom:var(--low);left:50%;transform:translateX(-50%)}
+.panKeys{right:max(12px,env(safe-area-inset-right));bottom:calc(45px + var(--low));align-items:end;flex-direction:column}
+.panTop button,.panBar button,.panKeys button,.panOrders button,.panTip button{white-space:nowrap;font:inherit;background:#fff9eefa;border:1px solid #fff9e9;border-radius:13px;padding:6px 10px;box-shadow:0 2px 0 #633a2a66,0 3px 8px #35141133;min-height:39px}
+.panTop [data-pan=copy],.panBar [data-pan=stock]{background:#0d6563;color:white;border-color:#91e9dc}
+.panKeys .on{min-width:66px;height:58px;border-radius:22px;background:#ffce53;font-size:1.14em;color:#562d25}
+.panOrders{left:var(--edge);top:calc(var(--top) + 47px);gap:4px;max-width:75%;overflow:auto;padding-bottom:6px}
+.panOrders button{gap:2px;min-height:33px;padding:3px 6px;border-radius:11px;font-size:13px}
+.panOrders canvas{width:30px}
+.panTip{position:absolute;right:var(--edge);top:calc(var(--top) + 48px);padding:7px 10px;border-radius:15px;background:#fff9e9ef;max-width:min(42vw,244px);font:14px Text;color:#553a2b}
+.panTip button{padding:4px;background:none;box-shadow:none;font:14px Nunito;min-height:25px;border:0}
+.panTip [data-pan=unpin]{float:right}
+.panTip [data-pan=hint]{width:29px;font-size:18px}
+.pad3d{position:absolute;bottom:calc(42px + var(--low));left:calc(10px + var(--edge));width:clamp(86px,18vmin,132px);aspect-ratio:1;border-radius:50%;background:#0a33495c;border:3px solid #ffffffb0;display:grid;place-items:center;touch-action:none}
+.pad3d i{width:45%;aspect-ratio:1;background:#fff7ebd9;box-shadow:0 2px 6px #1e43394a;border-radius:50%;pointer-events:none}
+.carry3,.info3{position:absolute;bottom:calc(var(--low) + 51px);left:50%;translate:-50% 0;max-width:48vw;background:#123844d9;color:white;font:14px Nunito;padding:6px 11px;text-align:center;border-radius:14px;pointer-events:none}
+.carry3:empty{display:none}
+.info3{bottom:28%;background:#fff7e4;color:#5a2824;font:15px Nunito;box-shadow:0 4px 12px #59332c45;z-index:1}
+.panDot{position:absolute;left:50%;top:50%;translate:-50% -50%;width:9px;height:9px;background:#ffffff;border:2px solid #403843;border-radius:50%;pointer-events:none}
+#modal:has(.pan3){background:#fff9ec;border-color:#563833;max-height:95dvh}
+#modal.wide:has(.pan3){width:min(96vw,870px)}
+#modal:has(.pan3) .modal-head{background:#126560;font-size:16px}
+#modal:has(.pan3) .body{padding:clamp(10px,2.1vw,23px)}
+.pan3{display:grid;gap:12px;color:#402e2a;font:16px/1.4 Text;touch-action:pan-y}
+.pan3 h3,.pan3 summary{font:17px Nunito}
+.pan3 .panNote,.pan3 p{font:15px/1.4 Text}
+.pan3 ol{margin:2px;padding-left:24px}
+.pan3 li{padding:4px}
+.pan3 button{background:#fffdf9;color:#364542;font:15px Nunito;border-radius:13px;min-height:42px;padding:6px 10px;border:1px solid #dbc3aa;box-shadow:0 2px 0 #98654842}
+.pan3 button.on,.pan3 button:hover{background:#10756d;color:white;border-color:#07514b}
+.pan3 .chooseShop button{flex-direction:column;gap:3px}
+#modal .pan3 .chooseShop button.on{outline:3px solid #10887c;outline-offset:2px}
+#modal .pan3 .chooseShop button:before{background:center/contain no-repeat url(art/cook.webp);background-size:200% 200%;background-position:0 0}
+#modal .pan3 .chooseShop button+button:before{background-position:100% 0}
+.panTabs,.joinPan,.dyes3{display:flex;gap:6px;flex-wrap:wrap}
+.panTabs button,.joinPan input,.dyes3 button{flex:1 0 auto}
+.joinPan input#panCode{width:1px;min-width:100px;text-transform:uppercase;margin:0}
+.dyes3 button{border-radius:50%;padding:4px;min-height:30px;max-width:40px}
+.dyes3 i{display:block;border-radius:50%;width:100%;aspect-ratio:1}
+.customDish,.design3{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);align-items:center}
+.customDish>div{display:grid;gap:10px}
+.customDish canvas{width:100%;background:radial-gradient(#fff,#ffdfaf);border-radius:22px}
+.customDish label{font:16px Nunito}
+.customDish input{width:100%;accent-color:#118b81;padding:0;margin:6px 0;height:30px}
+.shelf3{display:grid;grid-template-columns:repeat(auto-fit,minmax(114px,1fr));gap:8px}
+.shelf3 button{flex-direction:column;font-size:14px;min-height:80px}
+.shelf3 i{width:39px;height:33px;box-shadow:inset 5px 4px 0 #fff4,inset -4px -4px 0 #52270c25;background:var(--ink);border-radius:8px 8px 14px 14px;border:2px solid #78432444}
+.meals3 canvas{width:100%;max-width:136px}
+.design3{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+.board3{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px;align-self:start;background:#805547;padding:4px;border-radius:10px}
+.board3 button{aspect-ratio:1;min-height:0;min-width:0;border:0;padding:0;font-size:clamp(10px,1.55vw,14px);background:#b7e5d8;box-shadow:none;border-radius:4px;line-height:1.05;overflow-wrap:anywhere}
+.board3 [data-kind="."]{background:#ffefc9}
+.board3 [data-kind="."]:nth-child(odd){background:#edd69f}
+.board3 [data-kind=table]{background:#ff9c74}
+.board3 .on{outline:3px solid #0468ff;z-index:2}
+@media(max-width:590px){
+ .panTop,.panBar{gap:4px}
+ .panTop button,.panBar button{font-size:13px;padding:4px 6px;min-height:35px;border-radius:10px}
+ .panTop button:first-child span{display:none}
+ .panOrders{max-width:50%;top:calc(var(--top) + 41px)}
+ .panOrders button{padding:2px}
+ .panOrders canvas{width:25px}
+ .pad3d{left:var(--edge)}
+ .carry3{max-width:43vw;font-size:12px}
+ .info3{max-width:80vw;width:max-content}
+ .panTip{font-size:13px;top:calc(var(--top) + 42px)}
+ .customDish,.design3{grid-template-columns:100%;gap:8px}
+ .customDish canvas{max-width:155px;justify-self:center}
+ .pan3 button{font-size:14px}
+ .pan3 .board3 button{font-size:11px}
+ .design3 .panTabs button{min-height:32px;padding:5px}
+ .shelf3{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .shelf3 button{padding:4px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .panTop button,.panBar button,.panOrders button{min-height:32px;font-size:13px}
+ .panKeys button{min-height:34px}
+ .panKeys .on{height:46px}
+ .panTip{font-size:12px}
+ .panTip button{min-height:22px}
+ .design3{grid-template-columns:min(47vw,71dvh) 1fr}
+ .design3 .panTabs button{min-height:29px;font-size:13px;padding:3px 6px}
+ .board3 button{font-size:10px}
+}
+
+
+#gate #firstFit .sheet{overflow:auto;overscroll-behavior:contain}
+#firstFit .fitView{min-height:0;min-width:0}
+#modal .pan3 .chooseShop button{justify-content:center}
+#modal .pan3 .chooseShop button small{font:13px Text}
+#modal .pan3 .chooseShop button:not(.on){text-shadow:none}
+#islandTour section{max-height:94dvh;overflow:auto}

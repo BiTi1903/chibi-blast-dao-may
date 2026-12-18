@@ -1,25 +1,28 @@
 # Anh 3 · Đảo 3anhem
 
-[Chơi web trên GitHub Pages](https://biti1903.github.io/chibi-blast-dao-may/) · [Tải Anh 3 Pixel cho Android](https://github.com/BiTi1903/chibi-blast-dao-may/raw/refs/heads/main/public/anh-3.apk)
+[Chơi trên GitHub Pages](https://biti1903.github.io/chibi-blast-dao-may/) · [Tải APK Anh 3 3D](https://github.com/BiTi1903/chibi-blast-dao-may/raw/refs/heads/main/public/anh-3-3d.apk) · [Bản Pixel cũ ngoại tuyến](https://github.com/BiTi1903/chibi-blast-dao-may/raw/refs/heads/main/public/anh-3.apk)
 
-APK 2.0 cài riêng dưới tên Anh 3 Pixel. Game chạy trên thiết bị, không cần đăng nhập hoặc kết nối mạng. Dữ liệu sẽ mất khi xóa ứng dụng. Dùng Android 8 trở lên có Android System WebView được cập nhật. Bản APK này dùng khóa thử nghiệm riêng. Để cập nhật đè, cần cùng tên gói và khóa ký.
+Bản Android 3.0 dùng Internet và Android System WebView từ Android 8. Cài song song với Anh 3 Pixel 2.0. Dữ liệu chơi trên máy của hai ứng dụng tách riêng. Bản 3D dùng khóa ký riêng, cần giữ đúng khóa để cập nhật ứng dụng.
 
 ## Chơi
 
-* Chọn một trong bốn bộ ở màn hình tạo nhân vật. Tủ đồ cho phép thay từng lớp, chỉnh màu, hoàn tác và lưu bốn bộ gần nhất. Chạm nhân vật ở sảnh để mở tủ.
-* Bắn súng 2D có tám bản đồ. Giữ cần phải để tự nhắm, kéo cần để chỉnh hướng. Có thể đổi âm lượng trong Cài đặt.
-* Kéo hoặc chạm để làm bánh và pha trà. Ở chế độ theo đơn, kệ đầu ưu tiên nguyên liệu cần dùng nếu bạn chưa tự xếp kệ.
-* Hai người có thể chơi Caro hoặc thay phiên làm cùng một đơn trên một máy. Caro cần năm quân liền nhau. Đấu bếp so số sao rồi so thời gian nếu bằng sao.
+* Đăng ký bằng tên tài khoản và mật khẩu 6 chữ số. Chọn **Dùng mã cũ** để xác thực mã và mật khẩu trên máy chủ Pixel, rồi sao chép hồ sơ một lần. Không chia sẻ mật khẩu hoặc mã cá nhân.
+* Chọn nam hoặc nữ, đổi ngoại hình rồi mở thêm đồ qua nhiệm vụ. **Chibi từ ảnh AI** phân tích một chân dung trên thiết bị, gợi ý vài đặc điểm gần giống từ các tùy chọn có sẵn. Game chỉ lưu mã lựa chọn. Vào **Cửa hàng** để thử và mua đồ hiệu ứng bằng vàng.
+* Đấu súng 3D có tám bản đồ. Di chuyển bằng WASD hoặc cần trái, vuốt để quay, giữ nút bắn, V để đổi góc nhìn. Đua mê cung có đấm (F), tàng hình 5 giây (Q) và sơn chữ (G).
+* **Bếp** có **Làm tự do** và **Mở quán**. Tạo phòng hoặc vào lại mã bắt đầu bằng B. Một quán online có tối đa bốn người, tự lưu độc lập với sảnh đấu. Mã bếp ngoại tuyến chỉ dùng được trên máy. Ai biết mã bếp đều có thể vào và thay đổi bố trí.
+* Kéo để nhìn hoặc dùng các phím mũi tên. Chạm vào chỗ muốn đặt, nhấn E để dùng tâm ngắm. Chọn nguyên liệu, chạm để rót hết hoặc giữ Rót để đong. Chạm vết đổ để lau. Đổi vị trí nguyên liệu trên kệ hoặc xếp quán trên lưới 9×8. Đổi góc nhìn bằng **Góc 1 / Góc 3**.
+* **Sổ món** cho phép ghim từng bước gợi ý. Bếp có sẵn trà đã ủ, bột đã ủ và cốt bánh đã nướng. Chọn **Dụng cụ** để khuấy, đóng nắp, nướng, cắt hoặc lưu món. Trong quán, xem đơn trên đầu khách, mang món tới gần bàn và chạm vào khách. Khách ăn xong mới để lại đánh giá và vàng nếu đạt yêu cầu.
+* Có thể chơi Caro trên cùng máy hoặc qua mạng. Chế độ thi nấu ăn đã được bỏ khỏi giao diện.
 
 ## Chạy web và máy chủ
 
 Dùng Node.js 24 và chạy `npm run dev`. Mở http://localhost:3000 để tạo tài khoản hoặc chọn chơi trên máy. Bản web sử dụng bộ nhớ cục bộ riêng khi mở `/?may=1`. Chạy `npm test` và `npm run build` trước khi phát hành.
 
-Web có API phòng, hồ sơ và đấu hạng. Đăng nhập hai tài khoản khác nhau để thử. Bắn súng và đua mê cung dùng mã phòng ở sảnh. Caro và đấu bếp có tìm đối thủ và mã riêng. Xếp hạng PvP cộng 3 điểm khi thắng, 1 khi hòa và 0 khi thua. Trận với máy và điểm cùng thiết bị được tách riêng. Bảng online dành cho nhóm bạn. Máy chủ kiểm tra lượt Caro và chấm món, nhưng vẫn dùng dữ liệu trận bắn súng từ chủ phòng và vị trí mê cung do thiết bị gửi.
+Dùng hai tài khoản khác nhau để thử chơi chung. Cơ sở dữ liệu SQLite của máy thử nằm ngoài Git. Điểm PvP từ đấu súng, đua mê cung và Caro tính 3 điểm khi thắng, 1 điểm hòa. Tài khoản, vàng và XP dùng cho nhóm bạn. Số dư và kết quả một số trò vẫn phụ thuộc dữ liệu từ thiết bị.
 
 ## Link miễn phí trên GitHub Pages
 
-Thư mục gốc của nhánh `gh-pages` chứa đầu ra của `npm run build:github`. Script chỉnh lại đường dẫn cho trang dự án. Người chơi mở liên kết GitHub để chơi và mời bạn. Các chức năng trực tuyến dùng máy chủ chung của Anh 3 Pixel trên ChatGPT Sites. Bản chơi trên máy cũng mở được bằng [liên kết chơi cục bộ](https://biti1903.github.io/chibi-blast-dao-may/?may=1).
+Thư mục gốc của nhánh `gh-pages` chứa đầu ra của `npm run build:github`. Script chỉnh lại đường dẫn cho trang dự án. Người chơi mở liên kết GitHub để chơi và mời bạn. Các chức năng trực tuyến dùng [máy chủ Anh 3 3D](https://anh3-dao-may-3d.thi-n-l-1697.chatgpt.site/). Bản chơi trên máy cũng mở được bằng [liên kết chơi cục bộ](https://biti1903.github.io/chibi-blast-dao-may/?may=1).
 
 Để cập nhật trang web sau khi sửa mã, kiểm tra bản dựng rồi xuất bản đúng nội dung của `dist/github/` lên nhánh `gh-pages`. Nếu đổi máy chủ, cập nhật biến `api` trong `scripts/build-github.mjs`. Máy chủ phải cho phép yêu cầu từ `https://biti1903.github.io`.
 
@@ -42,10 +45,10 @@ npx wrangler pages deploy public --project-name game3anhem --config wrangler.pag
 Dùng JDK 17 trở lên, Android SDK Platform 35, Build Tools 35.0.0. Đặt `ANDROID_HOME`, `ANH3_KEYSTORE` (đường dẫn tuyệt đối đến PKCS12, alias anh3) và `ANH3_STORE_PASS` ở môi trường build riêng. Không lưu chúng trong kho. Lệnh sau tạo APK ngoại tuyến, đóng gói trực tiếp thư mục game và không yêu cầu quyền Internet.
 
 ```sh
-ANH3_HOST=appassets.androidplatform.net bash android/build.sh
+ANH3_HOST=appassets.androidplatform.net APK_OUT="$PWD/android/build/local.apk" bash android/build.sh
 ```
 
-Để tạo bản kết nối máy chủ, đặt `ANH3_HOST` thành tên miền HTTPS của bản web đã triển khai, không kèm giao thức hoặc đường dẫn. Chạy lại `bash android/build.sh`. Bản online có tên gói khác và cần dùng khóa phát hành tương ứng. Có thể đặt `APK_OUT` thành đường dẫn tuyệt đối để lưu bản build riêng.
+Để tạo bản kết nối máy chủ, đặt `ANH3_HOST` thành tên miền HTTPS của bản web đã triển khai, không kèm giao thức hoặc đường dẫn. Chạy lại `bash android/build.sh`. Bản online có tên gói khác và cần dùng khóa phát hành tương ứng. Đầu ra mặc định là `public/anh-3-3d.apk`. Có thể đặt `APK_OUT` thành đường dẫn tuyệt đối để lưu bản build riêng.
 
 ## GitHub
 
@@ -54,3 +57,8 @@ Nhánh chính là `main`. Để tự push sau mỗi commit đã qua kiểm tra t
 ## Đồ họa và tài liệu
 
 Nhân vật, phụ kiện mới, bối cảnh pixel và âm thanh được tạo trong mã nguồn. Giữ giấy phép Three.js và phông chữ tại `public/three-LICENSE.txt` và `public/art/*LICENSE.txt`. Ý tưởng lưu trọn bộ và phối thử được tham khảo từ [Fashion Templates](https://www.guildwars2.com/en/news/coming-soon-fashion-templates/). [Tiny Battle](https://kenney-assets.itch.io/tiny-battle) là tài liệu tham khảo về pixel art. Không dùng sprite hoặc mã nguồn của hai trò chơi này.
+
+
+AI nhận diện bằng [face-api.js 0.22.2](https://github.com/justadudewhohacks/face-api.js), Tiny Face Detector và Face Landmark 68 Tiny. Thư viện và trọng số chỉ tải khi chọn ảnh. Giấy phép trong `public/vision/LICENSE.txt`.
+
+Các công thức mô phỏng trong game được điều chỉnh từ [thực đơn Gong cha](https://www.gong-cha.com/usa/us-en), [Pizza 4P’s](https://pizza4ps.com/vn/menu/), [Good Food](https://www.bbcgoodfood.com/recipes/bubble-tea), [Ooni](https://ooni.com/blogs/recipes/margherita-pizza) và [Hungry Huy](https://www.hungryhuy.com/taro-milk-tea/). Lượng nước, thể tích topping và độ nướng được đơn giản hóa cho trò chơi.

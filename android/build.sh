@@ -10,7 +10,7 @@ if [[ ! "$ANH3_HOST" =~ ^[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?$ || "$ANH3_HOST
 fi
 : "${ANH3_KEYSTORE:?Use the same private PKCS12 keystore for updates}"
 : "${ANH3_STORE_PASS:?Set the keystore password in the environment}"
-output=${APK_OUT:-"$PWD/../public/anh-3.apk"}
+output=${APK_OUT:-"$PWD/../public/anh-3-3d.apk"}
 mkdir -p build
 b=$(mktemp -d "$PWD/build/anh3.XXXXXX")
 mkdir "$b/classes" "$b/dex"
@@ -19,9 +19,9 @@ assets=()
 manifest=AndroidManifest.xml
 if [[ "$ANH3_HOST" = appassets.androidplatform.net ]]; then
   mkdir "$b/www"
-  cp -R ../public/art ../public/app ../public/*.js ../public/*.css ../public/*.html ../public/*.webmanifest ../public/*.txt "$b/www/"
+  cp -R ../public/vision ../public/art ../public/app ../public/*.js ../public/*.css ../public/*.html ../public/*.webmanifest ../public/*.txt "$b/www/"
   rm -f "$b/www/check-local.html"
-  sed -e 's/package="vn.game3anhem.anh3"/package="vn.game3anhem.anh3.local"/' -e 's/android:label="Anh 3"/android:label="Anh 3 Pixel"/' -e '/android.permission.INTERNET/d' AndroidManifest.xml > "$b/AndroidManifest.xml"
+  sed -e 's/package="vn.game3anhem.anh3"/package="vn.game3anhem.anh3.local"/' -e 's/android:label="Anh 3 3D"/android:label="Anh 3 Pixel"/' -e '/android.permission.INTERNET/d' AndroidManifest.xml > "$b/AndroidManifest.xml"
   manifest="$b/AndroidManifest.xml"
   assets=(-A "$b/www")
 fi

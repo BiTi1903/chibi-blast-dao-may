@@ -1,3 +1,4 @@
+import {createArena3D} from './arena3d.js';
 import {nightScore} from './score.js';
 import {pixelHero,pixelFloor} from './pixel.js';
 import {colors,defaults as names} from './art.js';
@@ -27,7 +28,47 @@ const maps=[
 ];
 const spawns=[[98,114],[1222,646],[1222,114],[98,646]];
 let opts,game,blocks,anim,paused,prev,view,elapsed,fx=[],pressed={},mouse={},ctrl=[],local,latest,timer,lastPaint,report=[],sounds={},keyFire=false,tap=false,aimTap=false;
-let beat;
+let beat,arena3d,angle=0,third=false;
+function pov(){
+ if(!arena3d)return;
+ third=!third;
+ opts.user.pov=third?'3rd':'1st';
+ updateView()
+}
+function updateView(){
+ const b=arena3d.toggle;
+ b.lastChild.textContent=third?'Góc 3':'Góc 1';
+ b.title=third?'Góc nhìn thứ ba · V để đổi':'Góc nhìn thứ nhất · V để đổi';
+ b.setAttribute('aria-label',third?'Chuyển sang góc nhìn thứ nhất':'Chuyển sang góc nhìn thứ ba')
+}
+function mount3D(){
+ if(!canvas.isConnected)return;
+ const screen=document.createElement('canvas'),toggle=document.createElement('button');
+ screen.id='arena3d';screen.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+ screen.setAttribute('aria-hidden','true');
+ canvas.before(screen);canvas.style.position='relative';
+ toggle.type='button';toggle.className='glass';toggle.id='goPov';
+ toggle.style.cssText='gap:5px;font-size:14px;padding:0 9px;min-height:39px;position:absolute;right:0;top:calc(100% + 9px)';
+ toggle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M2 12 Q12 -3 22 12 Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span></span>';
+ toggle.onclick=()=>{pov();toggle.blur()};
+ $('#hud').append(toggle);
+ $('#feed').style.top='calc(var(--notch,0px) + 106px)';
+ try{
+  const renderer=createArena3D(screen,{arena:opts.arena,W,H,blocks,local});
+  arena3d={...renderer,screen,toggle};
+  updateView();
+  screen.addEventListener('webglcontextlost',()=>{if(arena3d?.screen===screen)fallback()},{once:true})
+ }catch(e){screen.remove();toggle.remove();fallback(e)}
+}
+function unmount3D(){
+ const old=arena3d;arena3d=null;
+ if(old){old.toggle.remove();old.screen.remove();old.dispose()}
+ if(canvas.isConnected){canvas.style.position='';$('#feed').style.top=''}
+}
+function fallback(error){
+ if(error)console.warn('Không thể dựng đấu trường 3D',error);
+ unmount3D();makeFloor();resetInput()
+}
 let boostId=0;
 export function boost(){
  if(game&&!paused&&game.time<=90&&!local.dead&&!local.sprint&&local.boosts>0&&local.used===boostId)boostId++
@@ -53,6 +94,7 @@ function createPlayer(data,i){
 function spawn(p){
  const others=game.p.filter(q=>q!==p&&!q.dead);
  const s=spawns.map(([x,y])=>({x,y})).sort((a,b)=>Math.min(...others.map(q=>distance(b,q)))-Math.min(...others.map(q=>distance(a,q))));
+ if(p===local&&arena3d)angle=s[0].x<W/2?0:Math.PI;
  Object.assign(p,s[0],{inv:1.4,health:maxHealth,boosts:2,sprint:0,vx:0,vy:0,ammo:gunStats(p.gun).mag,dead:0,reload:0,hurt:0,wait:0})
 }
 function target(p,visible=true){
@@ -79,13 +121,38 @@ function decide(p){
  const shot=a+(Math.random()-.5)*(.39-opts.arena*.022);
  return [dx,dy,Math.cos(shot),Math.sin(shot),+(open&&dist<675),0]
 }
-function controls(){
- let dx=(+!!(pressed.KeyD||pressed.ArrowRight))-(+!!(pressed.KeyA||pressed.ArrowLeft)),dy=(+!!(pressed.KeyS||pressed.ArrowDown))-(+!!(pressed.KeyW||pressed.ArrowUp));
+// yaw=0 looks along +X. Positive stick Y is backwards, right is +Z.
+export function relativeMove(x,y,yaw){
+ const c=Math.cos(yaw),s=Math.sin(yaw);
+ return [-y*c-x*s,x*c-y*s]
+}
+function walkAndAim(dt,dx,dy,fire,thumb,centered){
+ const steering=thumb&&!centered?sticks.aim.x:0;
+ const keys=(+!!pressed.ArrowRight)-(+!!pressed.ArrowLeft);
+ angle+=clamp(dt,0,.1)*(steering*3.16+keys*2.6);
+ if(fire&&opts.user.assist!==false&&!steering&&!keys&&mouse.drag==null){
+  // Only assist a visible opponent near the reticle. Never spin the player
+  // towards an enemy behind them or through a crate.
+  let best=.61,offset=0;
+  for(const q of game.p){
+   if(q===local||q.dead||!clear(local,q))continue;
+   const lead=Math.min(.38,distance(q,local)/bulletSpeed);
+   const aim=Math.atan2(q.y-local.y+(q.vy||0)*lead,q.x-local.x+(q.vx||0)*lead);
+   const delta=Math.atan2(Math.sin(aim-angle),Math.cos(aim-angle));
+   if(Math.abs(delta)<best){best=Math.abs(delta);offset=delta}
+  }
+  angle+=offset*(1-Math.exp(-Math.min(dt,.12)*17))
+ }
+ return [...relativeMove(dx,dy,angle),Math.cos(angle),Math.sin(angle),+!!fire,+(!!pressed.KeyR||keyFire),boostId]
+}
+function controls(dt=0){
+ let dx=(+!!(pressed.KeyD||!arena3d&&pressed.ArrowRight))-(+!!(pressed.KeyA||!arena3d&&pressed.ArrowLeft)),dy=(+!!(pressed.KeyS||pressed.ArrowDown))-(+!!(pressed.KeyW||pressed.ArrowUp));
  if(sticks.move.active){dx=sticks.move.x;dy=sticks.move.y;if(Math.hypot(dx,dy)<.08)dx=dy=0}
  if(!local||local.dead||$('dialog').open)return [0,0,0,0,0,0];
  let aim=mouse.x!=null?[mouse.x-local.x,mouse.y-local.y]:[local.dir,0],fire=mouse.down||pressed.Space||tap;
  const thumb=sticks.aim.active||aimTap;
  const centered=thumb&&Math.hypot(sticks.aim.x,sticks.aim.y)<.44;
+ if(arena3d)return walkAndAim(dt,dx,dy,fire||thumb,thumb,centered);
  if(thumb){
   aim=centered?[local.aimX||local.dir,local.aimY||0]:[sticks.aim.x,sticks.aim.y];
   fire=true
@@ -177,9 +244,12 @@ export function gameFrame(){
 }
 export function receiveFrame(f){
  if(!opts||!game||opts.owner||!Array.isArray(f?.p)||!Array.isArray(f.b)||!Array.isArray(f.med)||!f.p.find(p=>p?.id===opts.me))return;
- if(f.p.length>4||!Number.isFinite(f.time)||!f.p.every(p=>p&&Number.isInteger(p.hero)&&p.hero>=0&&p.hero<4&&Number.isInteger(p.id)&&typeof p.name==='string'&&p.name.length<=32&&Array.isArray(p.look)&&Array.isArray(p.gun)&&['x','y','health','ammo','k','d','dead','dir'].every(key=>Number.isFinite(p[key]))))return;
+ if(f.b.length>96||!f.b.every(b=>b&&[b.x,b.y,b.dx,b.dy,b.life].every(Number.isFinite)&&Math.hypot(b.dx,b.dy)<bulletSpeed+1))return;
+ if(f.med.length>8||!f.med.every(m=>m&&[m.x,m.y,m.cd].every(Number.isFinite)))return;
+ if(f.p.length>4||!Number.isFinite(f.time)||!f.p.every(p=>p&&Number.isInteger(p.hero)&&p.hero>=0&&p.hero<4&&Number.isInteger(p.id)&&p.id>=0&&p.id<4&&p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H&&typeof p.name==='string'&&p.name.length<=32&&Array.isArray(p.look)&&Array.isArray(p.gun)&&['x','y','health','ammo','k','d','dead','dir'].every(key=>Number.isFinite(p[key]))))return;
  for(const p of f.p){
   const old=game.p.find(q=>p.id===q.id);
+  if(old?.dead&&!p.dead&&p.id===opts.me&&arena3d)angle=p.x<W/2?0:Math.PI;
   if(old&&old.health>p.health)emit(p,'#ffd950');
   if(old&&p.id===opts.me&&old.ammo>p.ammo)shotSound();
   if(old&&!old.dead&&!p.dead&&distance(old,p)<90){p.tx=p.x;p.ty=p.y;p.x=old.x;p.y=old.y}
@@ -219,9 +289,73 @@ function renderPlayer(p){
 function hud(selector,value){
  const el=$(selector);if(el.textContent!==value)el.textContent=value
 }
+function radar(){
+ const bounds=$('#health').getBoundingClientRect(),width=clamp(innerWidth*.126,95,167),height=width*H/W;
+ const x=bounds.left+3,y=bounds.bottom+13,s=width/W;
+ box(x-3,y-3,width+6,height+6,9,'#0e2856cd','#fdfffece',2);
+ for(const [l,t,w,h] of blocks)rect(x+l*s,y+t*s,w*s,h*s,'#a2c0db');
+ for(const m of game.med)if(m.cd<=0)dot(x+m.x*s,y+m.y*s,2.5,'#62f79c');
+ for(const p of game.p)if(!p.dead&&p!==local){
+  dot(x+p.x*s,y+p.y*s,3.8,'#561837');
+  dot(x+p.x*s,y+p.y*s,2.9,'#ff647d')
+ }
+ ctx.save();ctx.translate(x+local.x*s,y+local.y*s);ctx.rotate(angle);
+ ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(-5,-5);ctx.lineTo(-3,0);ctx.lineTo(-5,5);ctx.closePath();
+ ctx.lineWidth=2;ctx.strokeStyle='#142349';ctx.stroke();ctx.fillStyle='#ffe35a';ctx.fill();ctx.restore()
+}
+function overlay3D({w,h,dt,now,dpr}){
+ const hit=arena3d.sync({w,h,dt,now,game,local,third,angle,fx});
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ let aimed=false;
+ for(const p of game.p){
+  if(p===local||p.dead||!clear(local,p))continue;
+  const mark=arena3d.marker(p);
+  if(!mark)continue;
+  const {x,y}=mark;
+  const d=distance(local,p),size=clamp(140-d*.18,43,95);
+  if(Math.abs((p.x-local.x)*Math.sin(angle)-(p.y-local.y)*Math.cos(angle))<R+7)aimed=true;
+  label(p.name,x,y-11,clamp(size*.19,12,17));
+  box(x-size*.5,y,size,7,4,'#19274d','#19274d',3);
+  box(x-size*.5,y,size*clamp(p.health/maxHealth,0,1),7,4,p.inv?'#63faff':p.hurt?'#ffd334':'#ff5075')
+ }
+ if(!local.dead&&hit&&game.time<=90){
+  ctx.save();ctx.translate(hit.x,hit.y);
+  for(let i=0;i<4;i++){
+   ctx.rotate(Math.PI/2);
+   box(-1.4,7,2.8,7,1.4,aimed?'#ffca41':'#fff','#16254bcc',1.6)
+  }
+  dot(0,0,3,'#16254b');dot(0,0,2,aimed?'#ff6059':'#fff');ctx.restore()
+ }
+ radar();
+ if(game.time>90){
+  const touch=getComputedStyle(sticks.move.el).display!=='none';
+  label(arenaNames[opts.arena],w*.5,h*.325,clamp(w*.038,20,30),'#ffe678');
+  label(touch?'Vuốt để ngắm':'WASD đi · Kéo ngắm',w*.5,h*.62,16);
+  label(touch?'Giữ nút đỏ để bắn':'Giữ chuột trái để bắn',w*.5,h*.62+22,16)
+ }
+ if(local.hurt){ctx.strokeStyle='#ff2c5cab';ctx.lineWidth=23;ctx.strokeRect(0,0,w,h)}
+ for(const e of fx){e.life-=dt;e.x+=e.dx*dt;e.y+=e.dy*dt}fx=fx.filter(e=>e.life>0)
+}
 function paint(dt,now){
  const dpr=Math.min(2,window.devicePixelRatio||1),w=innerWidth,h=innerHeight;
  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
+ if(arena3d){
+  try{overlay3D({w,h,dt,now,dpr})}catch(e){fallback(e)}
+ }
+ if(!arena3d)pixelView(dpr,w,h,dt,now);
+ const secs=Math.min(90,Math.ceil(game.time));
+ beat?.pulse(!paused&&opts.user.sound&&game.time>0,2,Math.min(local.health,secs/3));
+ const txt=game.time>90?Math.ceil(game.time-90):local.dead?'Hồi sinh sau '+Math.ceil(local.dead):'';
+ hud('#count',txt);
+ hud('#time',Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')+' · '+local.k+'/10');
+ hud('#health','♥  '+local.health+' / '+maxHealth);
+ hud('#boost span',local.sprint>0?local.sprint.toFixed(1)+'s':local.boosts+'/2');
+ $('#boost').disabled=!!(local.dead||!local.boosts||local.sprint||game.time>90);
+ $('#boost').classList.toggle('sprinting',!!local.sprint);
+ hud('#ammo',local.reload>0?'Đang nạp…':local.ammo+' / '+gunStats(local.gun).mag);
+ report=report.filter(r=>now-r.t<3000);hud('#feed',report.slice(-3).map(r=>r.s).join('\n'))
+}
+function pixelView(dpr,w,h,dt,now){
  ctx.imageSmoothingQuality="low";const portrait=w/h<1.08;
  const zoom=portrait?Math.min(w/560,(h-Math.min(315,h*.36))/H):Math.min(w/1355,h/814);
  const ax=w/zoom>W?(w/zoom-W)/2:-clamp(local.x-w/(zoom*2),-16,W-w/zoom+16),ay=portrait?Math.max(68/zoom,((h-Math.min(h*.14,130))/zoom-H)/2):(h/zoom-H)/2+15;
@@ -255,24 +389,13 @@ function paint(dt,now){
   }
  }
  for(let e of fx){e.life-=dt;e.x+=e.dx*dt;e.y+=e.dy*dt;rect(e.x,e.y,7,7,e.color)}fx=fx.filter(e=>e.life>0);
- const secs=Math.min(90,Math.ceil(game.time));
- beat?.pulse(!paused&&opts.user.sound&&game.time>0,2,Math.min(local.health,secs/3));
  if(local.hurt){ctx.strokeStyle='#ff2c5cab';ctx.lineWidth=22;ctx.strokeRect(-ax,-ay,w/zoom,h/zoom)}
- const txt=game.time>90?Math.ceil(game.time-90):local.dead?'Hồi sinh sau '+Math.ceil(local.dead):'';
- hud('#count',txt);
- hud('#time',Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')+' · '+local.k+'/10');
- hud('#health','♥  '+local.health+' / '+maxHealth);
- hud('#boost span',local.sprint>0?local.sprint.toFixed(1)+'s':local.boosts+'/2');
- $('#boost').disabled=!!(local.dead||!local.boosts||local.sprint||game.time>90);
- $('#boost').classList.toggle('sprinting',!!local.sprint);
- hud('#ammo',local.reload>0?'Đang nạp…':local.ammo+' / '+gunStats(local.gun).mag);
- report=report.filter(r=>now-r.t<3000);hud('#feed',report.slice(-3).map(r=>r.s).join('\n'))
 }
 // Advance combat independently of screen redraws, including slow or hidden tabs.
 function tick(){
  if(!game||paused)return;
  const now=performance.now(),dt=Math.max(0,(now-prev)/1000);prev=now;
- ctrl=controls();
+ ctrl=controls(dt);
  if(opts.owner){
   elapsed+=Math.min(dt,2);
   if(dt>2)game.time=Math.max(0,game.time-(dt-2));
@@ -287,13 +410,15 @@ function loop(now){
  lastPaint=now
 }
 function resetInput(){aimTap=tap=false;pressed={};mouse={};keyFire=false;Object.values(sticks).forEach(s=>{s.active=false;s.el.firstElementChild.style.transform=''})}
-export function stopGame(){beat?.stop();beat=null;clearInterval(timer);cancelAnimationFrame(anim);game=null;resetInput()}
+export function stopGame(){beat?.stop();beat=null;clearInterval(timer);cancelAnimationFrame(anim);game=null;unmount3D();resetInput()}
 export function pauseGame(value){paused=value;if(value)beat?.hush();prev=performance.now();resetInput()}
 export function startGame(config){
  stopGame();boostId=0;opts=config;if(opts.audio)beat=nightScore(opts.audio,true);const list=[...config.members];
  if(list.length===1)for(let i=1;i<4;i++){const h=(list[0].hero+i)%4;list.push({id:i,bot:true,name:names[h]+' BOT',hero:h,look:[],gun:[0,0,0]})}
- blocks=maps[config.arena];makeFloor();game={p:list.map(createPlayer),time:93,b:[],med:[{x:287,y:345,cd:0},{x:1033,y:415,cd:0}]};
- local=game.p.find(q=>q.id===opts.me);elapsed=0;lastPaint=prev=latest=performance.now();timer=setInterval(tick,16);fx=[];report=[];paused=false;anim=requestAnimationFrame(loop)
+ blocks=maps[config.arena];game={p:list.map(createPlayer),time:93,b:[],med:[{x:287,y:345,cd:0},{x:1033,y:415,cd:0}]};
+ local=game.p.find(q=>q.id===opts.me);angle=local.dir>0?0:Math.PI;third=opts.user.pov==='3rd';
+ floor=view=null;mount3D();if(!arena3d&&!floor)makeFloor();
+ elapsed=0;lastPaint=prev=latest=performance.now();timer=setInterval(tick,16);fx=[];report=[];paused=false;anim=requestAnimationFrame(loop)
 }
 const sticks={};
 for(let id of ['move','aim']){
@@ -309,10 +434,27 @@ for(let id of ['move','aim']){
  el.onpointermove=e=>{if(s.active&&s.id===e.pointerId)drag(e)};
  el.onlostpointercapture=e=>{if(e.pointerId===s.id){s.active=false;el.firstElementChild.style.transform=''}}
 }
-canvas.onpointermove=e=>{if(view){mouse.x=e.clientX/view.zoom-view.ax;mouse.y=e.clientY/view.zoom-view.ay}};
-canvas.onpointerdown=e=>{canvas.onpointermove(e);mouse.down=true;tap=true;canvas.setPointerCapture(e.pointerId)};
-canvas.onlostpointercapture=()=>mouse.down=false;
+canvas.onpointermove=e=>{
+ if(arena3d){
+  if(mouse.id!==e.pointerId||paused)return;
+  const dx=e.clientX-mouse.last;mouse.last=e.clientX;
+  if(Math.abs(e.clientX-mouse.start)>3)mouse.drag=true;
+  angle+=dx*3.8/Math.max(320,Math.min(innerWidth,innerHeight))
+ }else if(view){mouse.x=e.clientX/view.zoom-view.ax;mouse.y=e.clientY/view.zoom-view.ay}
+};
+canvas.onpointerdown=e=>{
+ if(paused||mouse.id!=null)return;
+ if(arena3d){
+  mouse={id:e.pointerId,start:e.clientX,last:e.clientX,down:e.pointerType==='mouse'&&e.button===0};
+  if(mouse.down)tap=true
+ }else{canvas.onpointermove(e);mouse.down=true;tap=true}
+ canvas.setPointerCapture(e.pointerId)
+};
+canvas.oncontextmenu=e=>e.preventDefault();
+canvas.onlostpointercapture=e=>{
+ if(mouse.id===e.pointerId)mouse={};else mouse.down=false
+};
 window.addEventListener('blur',resetInput);
 window.addEventListener('orientationchange',resetInput);
-window.addEventListener('keydown',e=>{if(game&&!$('dialog').open){if(!e.repeat&&e.code.startsWith('Shift'))boost();if(e.code==='Space')tap=true;if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();pressed[e.code]=true}});
+window.addEventListener('keydown',e=>{if(game&&!$('dialog').open){if(!e.repeat&&e.code==='KeyV')pov();if(!e.repeat&&e.code.startsWith('Shift'))boost();if(e.code==='Space')tap=true;if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();pressed[e.code]=true}});
 window.addEventListener('keyup',e=>pressed[e.code]=false);

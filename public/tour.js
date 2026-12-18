@@ -1,10 +1,11 @@
 import {symbol} from './symbols.js';
 
 const steps=[
- ['#menu [data-act=dress]','shirt','Chỉnh nhân vật','Vào <b>Tủ đồ</b> để đổi tóc, màu da, trang phục và vóc dáng. Kéo chibi để xoay rồi chạm <b>Lưu diện mạo</b>.'],
- ['#play','aim','Đấu súng','Chạm <b>Bắt đầu</b> để đấu với máy, hoặc tạo phòng rủ bạn. Cần trái để đi, cần phải để bắn. Dùng nút tia sét để tăng tốc hai lần mỗi mạng.'],
- ['#menu [data-act=quests]','quest','Làm nhiệm vụ','Thử chơi hết một trận rồi vào <b>Nhiệm vụ</b> nhận xu. Bạn mở Pet đầu tiên sau 1 nhiệm vụ và lớn dần ở mốc 3, 6, 10.'],
- ['#menu [data-act=kitchen]','cook','Bếp 3 Anh Em','Chọn <b>Mở quán</b>, xem ảnh món khách gọi, lấy nguyên liệu và nấu theo mẫu. Giao món để nhận xu và xem khách chấm sao.'],
+ ['#menu [data-act=dress]','shirt','Chỉnh nhân vật','Vào <b>Tủ đồ</b> để đổi tóc, màu da, trang phục và vóc dáng. Kéo chibi để xoay rồi chạm <b>Mặc ngay</b>.'],
+ ['#shopGold','extra','Cửa hàng','Kiếm vàng từ đơn bếp, mê cung, đấu súng và nhiệm vụ. Thử trang phục hiệu ứng trước khi mua.'],
+ ['#play','aim','Đấu súng','Chạm <b>Bắn súng</b> để đấu với máy, hoặc tạo phòng rủ bạn. Cần trái để đi, vuốt để ngắm và giữ nút đỏ để bắn. Phím V đổi góc nhìn. Dùng nút tia sét để tăng tốc hai lần mỗi mạng.'],
+ ['#menu [data-act=quests]','quest','Làm nhiệm vụ','Thử chơi hết một trận rồi vào <b>Nhiệm vụ</b> nhận vàng. Bạn mở Pet đầu tiên sau 1 nhiệm vụ và lớn dần ở mốc 3, 6, 10.'],
+ ['#menu [data-act=kitchen]','cook','Bếp 3 Anh Em','Tạo phòng hoặc nhập mã của bạn bè. Tự phối món hoặc mở quán nhận đơn. Sổ món chỉ gợi ý, bạn được tự chọn thứ tự.'],
  ['#menu [data-act=maze]','maze','Mê cung','Chọn một bản đồ rồi tìm đường ra. Bạn có thể tập một mình hoặc lập phòng 2–5 người, đua xem ai về đích trước.']
 ];
 export function tour(tone){
@@ -41,6 +42,6 @@ export function tour(tone){
   };
   const resize=new ResizeObserver(locate);
   d.onclose=()=>{resize.disconnect();d.remove();resolve()};
-  d.showModal();paint();resize.observe(d);resize.observe(card);document.fonts.ready.then(locate)
+  d.showModal();paint();resize.observe(d);resize.observe(card);document.fonts?.ready.then(locate)
  })
 }

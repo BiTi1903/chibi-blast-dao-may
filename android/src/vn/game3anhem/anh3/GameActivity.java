@@ -24,6 +24,8 @@ public final class GameActivity extends Activity {
     private Button retry;
     private boolean failed;
     private byte[] photo;
+    private ValueCallback<Uri[]> portrait;
+    private static final int OPEN_FACE = 32;
 
     private boolean trusted(Uri u) {
         return "https".equals(u.getScheme()) && HOST.equals(u.getHost())
@@ -82,10 +84,21 @@ public final class GameActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setJavaScriptCanOpenWindowsAutomatically(false);
-        s.setUserAgentString(s.getUserAgentString()+" Anh3Android/2.0");
+        s.setUserAgentString(s.getUserAgentString()+" Anh3Android/3.0");
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (view.getUrl()==null || !trusted(Uri.parse(view.getUrl()))) return false;
+                if(portrait!=null) portrait.onReceiveValue(null);
+                portrait=callback;
+                Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+                intent.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/jpeg","image/png","image/webp"});
+                try { startActivityForResult(intent,OPEN_FACE); }
+                catch(RuntimeException ex){ portrait=null;callback.onReceiveValue(null); }
+                return true;
+            }
+        });
         web.setWebViewClient(new WebViewClient(){
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 if (!HOST.equals("appassets.androidplatform.net")) return null;
@@ -145,6 +158,13 @@ public final class GameActivity extends Activity {
     }
     @Override protected void onActivityResult(int req,int result,Intent data) {
         super.onActivityResult(req,result,data);
+        if(req==OPEN_FACE){
+            Uri uri=result==RESULT_OK && data!=null?data.getData():null;
+            boolean ok=uri!=null && "content".equals(uri.getScheme()) && web.getUrl()!=null && trusted(Uri.parse(web.getUrl()));
+            if(portrait!=null) portrait.onReceiveValue(ok?new Uri[]{uri}:null);
+            portrait=null;
+            return;
+        }
         if(req!=SAVE_PHOTO)return;
         if(result==RESULT_OK && photo!=null && data!=null && data.getData()!=null){
             try (OutputStream out=getContentResolver().openOutputStream(data.getData())){

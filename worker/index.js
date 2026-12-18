@@ -1,7 +1,9 @@
+import {kitchenRoom} from './pantry.js';
+import {readOriginal} from './import.js';
 import {duelApi,recordPoints} from './ranked.js';
-import {cleanLook} from '../public/closet.js';
+import {lookFor} from '../public/closet.js';
 import {hashText,siteKey,mac,sessionId,issueSession,allowAttempt,passwordDigest,passwordMatches} from './access.js';
-import {garden} from '../public/garden.js';
+import {garden,runner} from '../public/garden.js';
 const answer=(body,status=200)=>Response.json(body,{status,headers:{'cache-control':'no-store'}});
 const error=(message,status=400)=>answer({error:message},status);
 const limit=(x,n=3)=>Math.max(0,Math.min(n,Number(x)|0));
@@ -34,17 +36,13 @@ function composition(data={}){
    id:limit(s?.id,11),x:inRange(s?.x,0,1,.5),y:inRange(s?.y,0,1,.5),size:inRange(s?.size,.065,.36,.16),angle:inRange(s?.angle,-180,180)
   })):[]}
 }
-function runner(m){
- if(!m||typeof m!=='object')return undefined;
- return {x:limit(m.x,1800),z:limit(m.z,1800),ready:m.ready===true,level:Math.max(1,limit(m.level,3)),time:limit(m.time,86400000),yaw:(Number(m.yaw)|0)%360}
-}
 function match(level,code,seats){
  const map=Math.max(1,limit(level,3)),{gate}=garden(code,map);
  return {duel:true,map,gate,seats:Math.max(2,limit(seats,5)),start:0,winner:null,ms:0}
 }
 const player=(data,t,token)=>JSON.stringify({
  token,t,uid:data.uid,photo:photoState(data.photo),cafe:kitchen(data.cafe),maze:runner(data.maze),name:String(data.name||'Tân binh').replace(/[<>\x00-\x1f]/g,'').trim().slice(0,14)||'Tân binh',
- hero:limit(data.hero,1),look:cleanLook(data.look),gun:clean(data.gun,3,4),
+ hero:limit(data.hero,1),look:lookFor(limit(data.hero,1),data.look),gun:clean(data.gun,3,4),
  ctrl:[clamp(data.ctrl?.[0]),clamp(data.ctrl?.[1]),clamp(data.ctrl?.[2]),clamp(data.ctrl?.[3]),+!!data.ctrl?.[4],+!!data.ctrl?.[5],...(data.ctrl?.length>=7?[limit(data.ctrl[6],99999)]:[])]
 });
 const expired='Phòng đã đóng hoặc mã không đúng.';
@@ -66,6 +64,7 @@ export async function room(req,db){
  if(req.method!=='POST'||!req.headers.get('content-type')?.includes('application/json'))return error('Yêu cầu không hợp lệ.',405);
  let d;try{const body=await req.text();if(body.length>40000)return error('Dữ liệu quá lớn.');d=JSON.parse(body)}catch{return error('Dữ liệu không hợp lệ.')}
  if(!d||typeof d!=='object')return error('Lỗi dữ liệu.');
+ if(d.op==='pantry')return kitchenRoom(req,db,d);
  if(d.op==='create'||d.op==='join'){
   const id=await sessionId(req,db);
   if(!id)return error('Hãy nhập mã chơi trước khi vào phòng.',401);
@@ -78,7 +77,7 @@ export async function room(req,db){
  const sql=(query,...args)=>db.prepare(query).bind(...args).first();
  const profile=player(d,t,token);
  if(d.op==='create'){
-  await db.prepare('DELETE FROM rooms WHERE touched < ?').bind(cut).run();
+  await db.prepare("DELETE FROM rooms WHERE touched < ? AND phase!='kitchen'").bind(cut).run();
   for(let j=0;j<5;j++){
    const key=Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join('');
    if(/^\d{6}$/.test(key))continue;
@@ -99,7 +98,7 @@ export async function room(req,db){
  }
  const me=limit(d.me,4),key=String(d.token||'');
  if(!key||key.length!==36)return error(expired,403);
- const where=" WHERE code=? AND touched>? AND json_extract(p"+me+",'$.token')=?";
+ const where=" WHERE phase!='kitchen' AND code=? AND touched>? AND json_extract(p"+me+",'$.token')=?";
  if(d.op==='leave'){
   await db.prepare((me?'UPDATE rooms SET p'+me+'=NULL':'DELETE FROM rooms')+where).bind(code,cut,key).run();
   return answer({ok:true})
@@ -215,28 +214,36 @@ export async function profile(req,db,ip='local',original=null){
   if(!id)return error('Phiên đã hết hạn. Nhập lại mã chơi để lưu tiếp.',401)
  }else{
   if(!await allowAttempt(db,key,ip))return error('Bạn đã thử nhiều lần. Đợi tối đa 5 phút rồi thử lại nhé.',429);
+  const account=typeof p.account==='string'?p.account.normalize('NFC').trim().toLowerCase():null;
   const pin=req.headers.get('x-player-key')||'';
+  if(account!==null){
+   if(!/^[\p{L}\d._ -]{3,24}$/u.test(account))return error('Tên tài khoản cần 3–24 ký tự, dùng chữ, số, dấu cách, chấm, gạch ngang hoặc gạch dưới.');
+   if(typeof p.password!=='string'||!/^\d{6}$/.test(p.password))return error('Mật khẩu cần đúng 6 chữ số.');
+   if(p.op==='secure')return error('Tên tài khoản đã được bảo vệ.');
+   id=await mac(key,'account:'+account)
+  }else{
+  if(original&&p.op==='new')return error('Hãy chọn tên tài khoản mới.');
   if(!/^\d{6}$/.test(pin))return error('Mã chơi phải gồm đúng 6 chữ số.',400);
   id=await mac(key,'player:'+pin);
+  }
   const valid=typeof p.password==='string'&&p.password.trim().length>=6&&p.password.length<=96;
   if(p.op!=='load'&&!valid)return error('Mật khẩu cần từ 6 đến 96 ký tự.');
   const existing=await db.prepare('SELECT rev,data,updated,verifier FROM player_saves WHERE id=?').bind(id).first();
-  if(!existing&&original){
-   // The old server authenticates returning players. New registrations are
-   // reserved there first so a PIN cannot displace an unmigrated character.
+  if(!existing&&original&&account===null&&p.op!=='new'&&p.legacy===true){
+   // Only the dedicated legacy sign-in sends credentials to the original game.
    imported=await original(pin,p);
    if(imported.failure)return imported.failure;
-   if(!valid)return error('Mã chơi hoặc mật khẩu chưa đúng.',401)
+   if(!valid)return error('Tài khoản hoặc mật khẩu chưa đúng.',401)
   }else if(p.op==='load'||p.op==='secure'){
    let row=existing;
-   if(!row)return error('Mã chơi hoặc mật khẩu chưa đúng.',401);
+   if(!row)return error('Tài khoản hoặc mật khẩu chưa đúng.',401);
    if(p.op==='secure'){
     if(row.verifier)return error('Mã này đã có mật khẩu. Hãy đăng nhập lại.',409);
     row=await db.prepare('UPDATE player_saves SET verifier=? WHERE id=? AND verifier IS NULL RETURNING rev,data,updated').bind(await passwordDigest(p.password),id).first();
     if(!row)return error('Mã này đã có mật khẩu. Hãy đăng nhập lại.',409)
    }else{
     if(!row.verifier)return error('Mã cũ chưa có mật khẩu. Hãy tạo mật khẩu để bảo vệ nhân vật.',428);
-    if(!valid||!await passwordMatches(p.password,row.verifier))return error('Mã chơi hoặc mật khẩu chưa đúng.',401)
+    if(!valid||!await passwordMatches(p.password,row.verifier))return error('Tài khoản hoặc mật khẩu chưa đúng.',401)
    }
    return answer({session:await issueSession(key,id),rev:row.rev,data:JSON.parse(row.data),updated:Number(row.updated)})
   }
@@ -257,7 +264,7 @@ export async function profile(req,db,ip='local',original=null){
  const data=JSON.stringify(u),now=Date.now();
  if(p.op==='new'||imported){
   const row=await db.prepare('INSERT INTO player_saves(id,data,updated,verifier,rev) VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING RETURNING rev').bind(id,data,now,await passwordDigest(p.password),imported?.rev||1).first();
-  if(!row)return error('Mã này đã có người dùng. Hãy chọn 6 số khác nhé.',409);
+  if(!row)return error(p.account!=null?'Tên tài khoản đã được dùng. Hãy chọn tên khác.':'Mã này đã có người dùng.',409);
   return answer({session:await issueSession(key,id),data:u,rev:Number(row.rev),updated:now})
  }
  const row=await db.prepare("UPDATE player_saves SET data=?,updated=?,rev=rev+1 WHERE id=? AND rev=? AND json_extract(data,'$.hero')=? RETURNING rev").bind(data,now,id,Number(p.rev)||0,u.hero).first();
@@ -270,7 +277,7 @@ export async function profile(req,db,ip='local',original=null){
 async function serve(request,env){
   const url=new URL(request.url);
   if(url.pathname==='/api/duel'){try{return await duelApi(request,env.DB)}catch{return error('Chưa kết nối được bảng đấu.',503)}}
-  if(url.pathname==='/api/profile'){try{return await profile(request,env.DB,request.headers.get('cf-connecting-ip')||'local')}catch{return error('Chưa kết nối được kho lưu game.',503)}}
+  if(url.pathname==='/api/profile'){try{return await profile(request,env.DB,request.headers.get('cf-connecting-ip')||'local',readOriginal)}catch{return error('Chưa kết nối được kho lưu game.',503)}}
   if(url.pathname==='/api/room'){
    try{return await room(request,env.DB)}catch{return error('Chưa kết nối được phòng. Vui lòng thử lại.',503)}
   }

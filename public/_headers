@@ -9,3 +9,6 @@
 /sw.js
   Cache-Control: no-cache
   Service-Worker-Allowed: /
+
+/anh-3-3d.apk
+  Content-Type: application/vnd.android.package-archive

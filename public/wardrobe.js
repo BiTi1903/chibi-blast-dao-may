@@ -1,10 +1,10 @@
-import {options,offer} from './closet.js';
+import {options,offer,fits} from './closet.js';
 const outfits=[
 ['Tóc gốc','Đào tuyết','Xanh biển','Bạch kim xưa'],
 ['Không đội','Mầm non','Vòng thiên sứ','Vương miện cổ'],
 ['Không đeo','Ngọc trai nhỏ','Tim đào','Sao băng'],
 ['Không đeo','Mặt ngọc','Thạch anh','Mặt trời'],
-['Bộ gốc','Băng giá','Mật ong','Tinh vân'],
+['Bộ gốc','Băng giá','Mật ong','Tím xưa'],
 ['Giày gốc','Bạc hà xưa','Đỏ lửa','Ánh kim'],
 ['Không đeo','Dâu tím','Biển sâu','Cánh tiên']];
 
@@ -29,8 +29,9 @@ export function selected(look,slot){
 }
 export function access(user,slot,item){
  const {i,key}=item;
+ if(!fits(user.hero,key,i))return {owned:false,need:Infinity,left:Infinity};
  if(key===slot)return offer(user,slot,i);
- const need=thresholds[slot]?.[i-1]??i;
+ const need=thresholds[slot]?.[i-1]??(i*4+key%4);
  const owned=(user.owned?.[key]||0)>=i||user.look[key]===i||(user.tasksDone||0)>=need;
  return {owned,need,left:owned?0:need-(user.tasksDone||0)}
 }
