@@ -16,7 +16,8 @@ import java.io.OutputStream;
 
 public final class GameActivity extends Activity {
     private static final String HOST = ReleaseHost.VALUE;
-    private static final String GAME = "https://" + HOST + "/";
+    private static final String BASE_PATH = ReleaseHost.PATH;
+    private static final String GAME = "https://" + HOST + BASE_PATH;
     private static final int SAVE_PHOTO = 31;
     private WebView web;
     private LinearLayout notice;
@@ -28,8 +29,10 @@ public final class GameActivity extends Activity {
     private static final int OPEN_FACE = 32;
 
     private boolean trusted(Uri u) {
+        String p = u.getPath();
+        boolean pathOk = "/".equals(BASE_PATH) || (p != null && (p.equals(BASE_PATH) || p.startsWith(BASE_PATH)));
         return "https".equals(u.getScheme()) && HOST.equals(u.getHost())
-            && u.getUserInfo() == null && (u.getPort() == -1 || u.getPort() == 443);
+            && pathOk && u.getUserInfo() == null && (u.getPort() == -1 || u.getPort() == 443);
     }
 
     private void immersive() {

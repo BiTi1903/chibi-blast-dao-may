@@ -25,7 +25,11 @@ if [[ "$ANH3_HOST" = appassets.androidplatform.net ]]; then
   manifest="$b/AndroidManifest.xml"
   assets=(-A "$b/www")
 fi
-printf 'package vn.game3anhem.anh3; final class ReleaseHost { static final String VALUE = "%s"; }\n' "$ANH3_HOST" > "$b/ReleaseHost.java"
+anh3_path=${ANH3_PATH:-/}
+if [[ ! "$anh3_path" =~ ^/([A-Za-z0-9._-]+/)*$ ]]; then
+  echo "Invalid ANH3_PATH" >&2; exit 1
+fi
+printf 'package vn.game3anhem.anh3; final class ReleaseHost { static final String VALUE = "%s"; static final String PATH = "%s"; }\n' "$ANH3_HOST" "$anh3_path" > "$b/ReleaseHost.java"
 if [ -n "${ECJ_JAR:-}" ]; then
   java -jar "$ECJ_JAR" -1.8 -encoding UTF-8 -proc:none -warn:none -classpath "$platform" -d "$b/classes" src/vn/game3anhem/anh3/*.java "$b/ReleaseHost.java"
 else
