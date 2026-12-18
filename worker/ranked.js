@@ -16,6 +16,30 @@ export async function recordPoints(db,mid,kind,players,winner){
  await update(db,'INSERT OR IGNORE INTO match_points(match_id,player,kind,points) VALUES '+players.map(()=>'(?,?,?,?)').join(','),...params)
 }
 async function ranking(db,id,kind){
+ if(['diff','color','mazeSolo'].includes(kind)){
+  const stageExpr=kind==='diff'
+   ?"CAST(coalesce(json_extract(data,'$.diffBest'),0) AS INTEGER)"
+   :kind==='color'
+   ?"CAST(coalesce(json_extract(data,'$.colorBest'),0) AS INTEGER)"
+   :"CAST(coalesce(json_extract(data,'$.mazeStages'),(CASE WHEN json_extract(data,'$.gardenTimes.solo1')>0 THEN 1 ELSE 0 END)+(CASE WHEN json_extract(data,'$.gardenTimes.solo2')>0 THEN 1 ELSE 0 END)+(CASE WHEN json_extract(data,'$.gardenTimes.solo3')>0 THEN 1 ELSE 0 END)) AS INTEGER)";
+  const timeExpr=kind==='diff'
+   ?"CAST(coalesce(json_extract(data,'$.diffBestTime'),0) AS REAL)"
+   :kind==='color'
+   ?"CAST(coalesce(json_extract(data,'$.colorBestTime'),0) AS REAL)"
+   :"CAST(coalesce(json_extract(data,'$.mazeBestTime'),round((coalesce(json_extract(data,'$.gardenTimes.solo1'),0)+coalesce(json_extract(data,'$.gardenTimes.solo2'),0)+coalesce(json_extract(data,'$.gardenTimes.solo3'),0))/1000.0,1)) AS REAL)";
+  const query=`WITH scores AS (
+   SELECT id AS player,data,${stageExpr} AS stages,${timeExpr} AS sec FROM player_saves WHERE ${stageExpr}>0
+  ), ranked AS (
+   SELECT player,data,stages,sec,
+   rank() OVER (ORDER BY stages DESC, CASE WHEN sec>0 THEN sec ELSE 999999 END ASC) pos,
+   row_number() OVER (ORDER BY stages DESC, CASE WHEN sec>0 THEN sec ELSE 999999 END ASC, player) seq FROM scores
+  )
+  SELECT json_group_array(json_object('rank',pos,'name',coalesce(json_extract(data,'$.name'),'Bạn chơi'),'hero',json_extract(data,'$.hero'),'stages',stages,'time',sec,'me',player=?)) AS rows
+  FROM (SELECT * FROM ranked WHERE seq<=20 OR player=? ORDER BY seq)`;
+  const result=await single(db,query,id,id);
+  const rows=JSON.parse(result?.rows||'[]').map(v=>({...v,name:viewName(v.name)}));
+  return reply({mode:'stage',rows})
+ }
  const cat=['caro','bep','arena','maze'].includes(kind)?kind:'all';
  const query=`WITH scores AS (
  SELECT player,SUM(points) pts,COUNT(*) games,SUM(points=3) wins FROM match_points WHERE (?='all' OR kind=?) GROUP BY player
@@ -25,7 +49,7 @@ async function ranking(db,id,kind){
  SELECT json_group_array(json_object('rank',pos,'name',coalesce(json_extract(data,'$.name'),'Bạn chơi'),'hero',json_extract(data,'$.hero'),'pts',pts,'games',games,'wins',wins,'me',player=?)) AS rows
  FROM (SELECT ranked.*,p.data FROM ranked JOIN player_saves p ON p.id=player WHERE seq<=20 OR player=? ORDER BY seq)`;
  const result=await single(db,query,cat,cat,id,id);
- return reply({rows:JSON.parse(result.rows).map(v=>({...v,name:viewName(v.name)}))})
+ return reply({mode:'pvp',rows:JSON.parse(result.rows).map(v=>({...v,name:viewName(v.name)}))})
 }
 const makeCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),i=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[i%32]).join('');
 const playerAt=(r,id)=>r.a===id?0:r.b===id?1:-1;

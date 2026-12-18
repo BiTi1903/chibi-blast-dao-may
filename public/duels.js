@@ -2,9 +2,10 @@ import {card,review} from './service.js';
 import {unpack} from './cafe-net.js';
 import {roomHeaders,offline} from './profile.js';
 import {side,winningLine} from './caro.js';
-const title={tea:'Trà sữa',pizza:'Pizza',caro:'Cờ caro',maze:'Mê cung',arena:'Đấu súng 3D',bep:'Bếp',all:'Tất cả'};
+const title={tea:'Trà sữa',pizza:'Pizza',caro:'Cờ caro',maze:'Đua mê cung',arena:'Đấu súng 3D',bep:'Bếp',diff:'Khác biệt',color:'Tìm màu',mazeSolo:'Mê cung (Ải)',all:'Tất cả'};
 const $=s=>document.querySelector(s);
 const button=(k,t,cl='light',v='')=>'<button class="'+cl+'" data-pvp="'+k+'" data-val="'+v+'">'+t+'</button>';
+const fmtSec=s=>{const n=Math.max(0,Number(s)||0);if(!n)return '--';if(n>=60){const m=Math.floor(n/60),r=(n-m*60).toFixed(1).padStart(4,'0');return m+'p '+r+'s'}return n.toFixed(1)+'s'};
 async function request(data){
  const r=await fetch('/api/duel',{method:'POST',headers:{...roomHeaders('duel'),'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(10000)});
  const ans=await r.json();
@@ -22,20 +23,50 @@ export function bootDuels({user,save,panel,close,tone,toast,kitchen,esc,copy,bus
   (offline?'':button('find','Tìm đối thủ','yellow')+button('create','Tạo phòng riêng')+'<div><input id="duelPin" placeholder="Mã phòng" aria-label="Mã phòng" maxlength="6" autocapitalize="characters" value="'+esc(code)+'">'+button('join','Vào','blue')+'</div>')+
   button('local','Hai người cùng máy')+'</div>','duels')
  }
- async function rank(kind='all'){
-  if(offline){
-   const totals=['caro'].map(k=>[title[k],k==='caro'?user.localStats:user.matches?.[k]]);
-   panel('Xếp hạng · Cùng máy','<div class="duelMenu">'+totals.map(([label,stats])=>{
-    const [x,o,d]=stats||[0,0,0];
-    return '<div class="localScore"><b>'+label+'</b><span>1P &nbsp; '+(3*x+d)+' đ</span><span>2P &nbsp; '+(3*o+d)+' đ</span></div>'
-   }).join('')+'<small>Thắng +3 &nbsp; · &nbsp; Hòa +1 &nbsp; · &nbsp; Thua +0</small></div>');return
+ function selfStageRow(k){
+  if(k==='diff'){
+   const st=user.diffBest||0,tm=user.diffBestTime||0;
+   return st?[{rank:1,name:user.name||'Bạn',stages:st,time:tm,me:true}]:[]
   }
-  panel('Xếp hạng PvP','<div class="rankTabs">'+['all','caro','arena','maze'].map(k=>button('rank',title[k],k===kind?'blue':'light',k)).join('')+'</div><section id="rankRows">Đang tải…</section><small>Thắng +3 &nbsp; · &nbsp; Hòa +1 &nbsp; · &nbsp; Thua +0</small>','ranks');
+  if(k==='color'){
+   const st=user.colorBest||0,tm=user.colorBestTime||0;
+   return st?[{rank:1,name:user.name||'Bạn',stages:st,time:tm,me:true}]:[]
+  }
+  const solos=[1,2,3].map(n=>user.gardenTimes?.['solo'+n]).filter(v=>Number.isFinite(v)&&v>0);
+  const st=user.mazeStages||solos.length;
+  const tm=user.mazeBestTime||(solos.length?Math.round((solos.reduce((a,b)=>a+b,0)/1000)*10)/10:0);
+  return st?[{rank:1,name:user.name||'Bạn',stages:st,time:tm,me:true}]:[]
+ }
+ async function rank(kind='all'){
+  const stageMode=['diff','color','mazeSolo'].includes(kind);
+  if(offline){
+   const tab=stageMode?kind:'caro';
+   const tabs=['caro','diff','color','mazeSolo'].map(k=>button('rank',title[k],k===tab?'blue':'light',k)).join('');
+   if(tab==='caro'){
+    const [x,o,d]=user.localStats||[0,0,0];
+    panel('Xếp hạng · Cùng máy','<div class="rankTabs">'+tabs+'</div><div class="duelMenu"><div class="localScore"><b>Cờ caro</b><span>1P &nbsp; '+(3*x+d)+' đ</span><span>2P &nbsp; '+(3*o+d)+' đ</span></div><small>Thắng +3 &nbsp; · &nbsp; Hòa +1 &nbsp; · &nbsp; Thua +0</small></div>','ranks');return
+   }
+   const rows=selfStageRow(tab);
+   panel('Xếp hạng · '+title[tab],'<div class="rankTabs">'+tabs+'</div><section id="rankRows">'+(rows.map(r=>'<div class="myRow"><b>'+r.rank+'</b><span>'+esc(r.name)+'</span><small>⏱ '+fmtSec(r.time)+'</small><strong>'+r.stages+' ải</strong></div>').join('')||'Chưa có kỷ lục.')+'</section><small>Xếp theo số ải cao nhất · Bằng ải tính thời gian nhanh hơn</small>','ranks');return
+  }
+  const tabs=['all','caro','arena','maze','diff','color','mazeSolo'];
+  const note=stageMode?'Xếp theo số ải cao nhất · Bằng ải tính thời gian hoàn thành nhanh hơn':'Thắng +3 &nbsp; · &nbsp; Hòa +1 &nbsp; · &nbsp; Thua +0';
+  panel('Bảng Xếp Hạng','<div class="rankTabs">'+tabs.map(k=>button('rank',title[k],k===kind?'blue':'light',k)).join('')+'</div><section id="rankRows">Đang tải…</section><small>'+note+'</small>','ranks');
   const el=$('#rankRows');
   try{
-   const {rows}=await request({op:'rank',kind});
-   el.innerHTML=rows.map(r=>'<div class="'+(r.me?'myRow':'')+'"><b>'+r.rank+'</b><span>'+esc(r.name)+'</span><small>'+r.wins+'/'+r.games+' thắng</small><strong>'+r.pts+' đ</strong></div>').join('')||'Chưa có trận đấu.'
-  }catch{el.innerText='Chưa tải được bảng điểm.'}
+   const res=await request({op:'rank',kind});
+   if(stageMode){
+    const rows=res.mode==='stage'?res.rows:selfStageRow(kind);
+    el.innerHTML=rows.map(r=>'<div class="'+(r.me?'myRow':'')+'"><b>'+r.rank+'</b><span>'+esc(r.name)+'</span><small>⏱ '+fmtSec(r.time)+'</small><strong>'+r.stages+' ải</strong></div>').join('')||'Chưa có ai vượt ải.'
+   }else{
+    el.innerHTML=(res.rows||[]).map(r=>'<div class="'+(r.me?'myRow':'')+'"><b>'+r.rank+'</b><span>'+esc(r.name)+'</span><small>'+r.wins+'/'+r.games+' thắng</small><strong>'+r.pts+' đ</strong></div>').join('')||'Chưa có trận đấu.'
+   }
+  }catch{
+   if(stageMode){
+    const rows=selfStageRow(kind);
+    el.innerHTML=rows.map(r=>'<div class="myRow"><b>'+r.rank+'</b><span>'+esc(r.name)+'</span><small>⏱ '+fmtSec(r.time)+'</small><strong>'+r.stages+' ải</strong></div>').join('')||'Chưa có kỷ lục.'
+   }else el.innerText='Chưa tải được bảng điểm.'
+  }
  }
  function hide(){
   clearTimeout(timer);round=null;previous='';pending=null;joined=false;

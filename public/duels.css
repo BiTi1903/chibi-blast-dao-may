@@ -4,7 +4,7 @@
 .duelMenu input{min-width:0;width:1px;flex:1;border:2px solid #ccc1f7;text-transform:uppercase}
 .versus{font-size:44px;background:linear-gradient(145deg,#ffeebb,#fff5dd);border-radius:20px;color:#4e317c}
 .versus b{color:#ed4664}.versus em{color:#1571cb;font-style:normal}
-.rankTabs{margin-bottom:16px}.rankTabs button{flex:1;font-size:13px;min-height:42px;padding:2px}
+.rankTabs{margin-bottom:14px;flex-wrap:wrap}.rankTabs button{flex:1 1 28%;font-size:13px;min-height:38px;padding:4px 8px;white-space:nowrap}
 #rankRows{display:grid;gap:6px;margin-bottom:14px}
 #rankRows>div{display:flex;align-items:center;gap:10px;padding:12px;border-radius:15px;background:#e2ebfa}
 #rankRows>div.myRow{background:#ffe495}
