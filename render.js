@@ -1,4 +1,4 @@
-import * as T from './three.module.min.js?v=island3d3';
+import * as T from './three.module.min.js?v=island3d4';
 
 // Use the same scene, meshes, depth testing, perspective and interaction coordinates
 // on browsers where the GPU or WebGL is unavailable.

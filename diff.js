@@ -191,9 +191,16 @@ function paintScene(canvas,data,isRight,hintIdx){
  }
 }
 
+function fmtSec(sec){
+ const s=Math.max(0,Number(sec)||0);
+ if(s>=60){const m=Math.floor(s/60),r=(s-m*60).toFixed(1).padStart(4,'0');return m+'p '+r+'s'}
+ return s.toFixed(1)+'s'
+}
+
 export function bootDiff({user,save,toast,tone,chime,onBack}){
  const root=document.querySelector('#diffGame');
  let level=1,data=null,timeLeft=60,hintsLeft=3,hintIdx=-1,timer=0,ended=false,active=false;
+ let diffStageStart=0,colorMistakes=0,colorRunStart=0,colorCleared=0,colorTotalSec=0;
 
  function stop(){
   active=false;clearInterval(timer);timer=0;
@@ -215,14 +222,19 @@ export function bootDiff({user,save,toast,tone,chime,onBack}){
 
  function win(){
   ended=true;clearInterval(timer);chime();
+  const stageSec=Math.max(0.1,Math.round(((performance.now()-diffStageStart)/1000)*10)/10);
   const coins=80+level*35,xp=20+level*8;
   user.coins=(user.coins||0)+coins;
   user.xp=(user.xp||0)+xp;
-  user.diffBest=Math.max(user.diffBest||0,level);
+  user.diffTimes??={};
+  user.diffTimes[level]=Math.min(user.diffTimes[level]||Infinity,stageSec);
+  const clearedStages=Object.keys(user.diffTimes).length;
+  user.diffBest=Math.max(user.diffBest||0,level,clearedStages);
+  user.diffBestTime=Math.round(Object.values(user.diffTimes).reduce((a,b)=>a+Number(b||0),0)*10)/10;
   save();
   const ov=root.querySelector('.diffOverlay');
   ov.hidden=false;
-  ov.innerHTML='<div class="diffCard"><h3>🎉 Hoàn thành Màn '+level+'!</h3><p>'+data.theme.name+' · Độ khó tăng ở màn tiếp theo!</p><b>+'+coins+' vàng · +'+xp+' XP</b><div class="diffBtns"><button type="button" class="yellow" data-diff="next">Màn '+(level+1)+' ›</button><button type="button" class="light" data-diff="exit">Về sảnh</button></div></div>'
+  ov.innerHTML='<div class="diffCard"><h3>🎉 Hoàn thành Màn '+level+'!</h3><p>'+data.theme.name+' · Hoàn thành trong <b>'+fmtSec(stageSec)+'</b><br>Tổng kỷ lục: <b>'+user.diffBest+' ải</b> · '+fmtSec(user.diffBestTime)+'</p><b>+'+coins+' vàng · +'+xp+' XP</b><div class="diffBtns"><button type="button" class="yellow" data-diff="next">Màn '+(level+1)+' ›</button><button type="button" class="light" data-diff="exit">Về sảnh</button></div></div>'
  }
 
  function lose(){
@@ -250,9 +262,11 @@ export function bootDiff({user,save,toast,tone,chime,onBack}){
 
  function start(lv=level){
   level=lv;data=buildLevel(level);timeLeft=data.timeLimit;hintsLeft=data.hints;hintIdx=-1;ended=false;active=true;
+  diffStageStart=performance.now();
   document.querySelector('#lobby').hidden=true;
   root.hidden=false;
-  root.innerHTML='<header class="diffBar"><button type="button" class="light" data-diff="exit">‹ Sảnh</button><div class="diffTitle"><b>Màn '+level+' · '+data.theme.name+'</b><small>Kỷ lục: Màn '+(user.diffBest||0)+'</small></div><span class="diffProg"></span><span class="diffTime"></span><button type="button" class="yellow" data-diff="hint"></button></header>'+
+  const bestNote=user.diffBest?('Kỷ lục: '+user.diffBest+' ải'+(user.diffBestTime?' · '+fmtSec(user.diffBestTime):'')):'Kỷ lục: 0 ải';
+  root.innerHTML='<header class="diffBar"><button type="button" class="light" data-diff="exit">‹ Sảnh</button><div class="diffTitle"><b>Màn '+level+' · '+data.theme.name+'</b><small>'+bestNote+'</small></div><span class="diffProg"></span><span class="diffTime"></span><button type="button" class="yellow" data-diff="hint"></button></header>'+
    '<div class="diffBoard"><figure><canvas id="diffLeft" width="560" height="420" aria-label="Hình trái"></canvas><figcaption>Ảnh gốc</figcaption></figure><figure><canvas id="diffRight" width="560" height="420" aria-label="Hình phải"></canvas><figcaption>Tìm điểm khác biệt</figcaption></figure></div>'+
    '<div class="diffOverlay" hidden></div>';
   root.querySelector('#diffLeft').onpointerdown=e=>handleTap(e.currentTarget,e);
@@ -280,6 +294,7 @@ export function bootDiff({user,save,toast,tone,chime,onBack}){
 
  function startColor(lv=1){
   level=lv;ended=false;active=true;
+  if(lv===1){colorMistakes=0;colorRunStart=performance.now();colorCleared=0;colorTotalSec=0}
   document.querySelector('#lobby').hidden=true;
   root.hidden=false;
   const grid=Math.min(8,level===1?2:level<=3?3:level<=5?4:level<=8?5:level<=12?6:level<=16?7:8);
@@ -293,7 +308,9 @@ export function bootDiff({user,save,toast,tone,chime,onBack}){
   const oddHue=(hue+(level>=7?Math.round(delta*.4):0))%360;
   const oddCol=`hsl(${oddHue} ${sat}% ${oddLight}%)`;
   timeLeft=Math.max(8,16-Math.min(7,Math.floor(level/4)));
-  root.innerHTML='<header class="diffBar"><button type="button" class="light" data-diff="exit">‹ Sảnh</button><div class="diffTitle"><b>🎨 Tìm Màu · Màn '+level+' ('+grid+'×'+grid+')</b><small>Kỷ lục: Màn '+(user.colorBest||0)+'</small></div><span class="diffProg">Độ lệch '+delta.toFixed(1)+'%</span><span class="diffTime">⏱ '+Math.ceil(timeLeft)+'s</span><button type="button" class="light" data-diff="toSpot">🔍 Tìm điểm</button></header>'+
+  const livesLabel=()=>'❤️'.repeat(Math.max(0,2-colorMistakes))+'🖤'.repeat(Math.min(2,colorMistakes))+' Sai '+colorMistakes+'/2';
+  const bestNote=user.colorBest?('Kỷ lục: '+user.colorBest+' ải'+(user.colorBestTime?' · '+fmtSec(user.colorBestTime):'')):'Kỷ lục: 0 ải';
+  root.innerHTML='<header class="diffBar"><button type="button" class="light" data-diff="exit">‹ Sảnh</button><div class="diffTitle"><b>🎨 Tìm Màu · Màn '+level+' ('+grid+'×'+grid+')</b><small>'+bestNote+'</small></div><span class="diffProg">'+livesLabel()+'</span><span class="diffTime">⏱ '+Math.ceil(timeLeft)+'s</span><button type="button" class="light" data-diff="toSpot">🔍 Tìm điểm</button></header>'+
    '<div class="colorStage"><div class="colorGrid" style="--n:'+grid+'">'+
    Array.from({length:grid*grid},(_,i)=>'<button type="button" class="colorTile" data-tile="'+i+'" style="background:'+(i===odd?oddCol:baseCol)+'" aria-label="Ô màu '+(i+1)+'"></button>').join('')+
    '</div></div><div class="diffOverlay" hidden></div>';
@@ -311,19 +328,26 @@ export function bootDiff({user,save,toast,tone,chime,onBack}){
    const idx=+tile.dataset.tile;
    if(idx===odd){
     clearInterval(timer);
+    colorCleared=level;
+    colorTotalSec=Math.max(0.1,Math.round(((performance.now()-colorRunStart)/1000)*10)/10);
     const coins=15+level*8;
     user.coins=(user.coins||0)+coins;
     user.xp=(user.xp||0)+8;
-    user.colorBest=Math.max(user.colorBest||0,level);
+    if(level>(user.colorBest||0)||(level===user.colorBest&&(!user.colorBestTime||colorTotalSec<user.colorBestTime))){
+     user.colorBest=level;
+     user.colorBestTime=colorTotalSec;
+    }
     save();
     tone(520+Math.min(500,level*35),.09,920+Math.min(400,level*25));
     startColor(level+1)
    }else{
-    timeLeft=Math.max(0,timeLeft-2.5);
+    colorMistakes++;
     tone(210,.08,130,.05,'square');
     tile.classList.remove('missShake');void tile.offsetWidth;tile.classList.add('missShake');
-    root.querySelector('.diffTime').textContent='⏱ '+Math.max(0,Math.ceil(timeLeft))+'s';
-    if(timeLeft<=0)loseColor(odd)
+    const prog=root.querySelector('.diffProg');
+    if(prog)prog.textContent=livesLabel();
+    if(colorMistakes>=2){loseColor(odd,'mistakes');return}
+    toast('Sai 1/2! Sai thêm 1 lần nữa là thua nhé.')
    }
   };
   clearInterval(timer);
@@ -332,16 +356,19 @@ export function bootDiff({user,save,toast,tone,chime,onBack}){
    timeLeft=Math.max(0,timeLeft-.2);
    const el=root.querySelector('.diffTime');
    if(el)el.textContent='⏱ '+Math.max(0,Math.ceil(timeLeft))+'s';
-   if(timeLeft<=0)loseColor(odd)
+   if(timeLeft<=0)loseColor(odd,'time')
   },200)
  }
 
- function loseColor(odd){
+ function loseColor(odd,reason='time'){
   ended=true;clearInterval(timer);tone(240,.22,120,.06,'sawtooth');
   root.querySelector('[data-tile="'+odd+'"]')?.classList.add('revealOdd');
   const ov=root.querySelector('.diffOverlay');
   ov.hidden=false;
-  ov.innerHTML='<div class="diffCard"><h3>⏰ Hết giờ ở Màn '+level+'!</h3><p>Kỷ lục Tìm màu của bạn: <b>Màn '+(user.colorBest||0)+'</b></p><div class="diffBtns"><button type="button" class="yellow" data-diff="retryColor">Chơi lại từ Màn 1</button><button type="button" class="light" data-diff="exit">Về sảnh</button></div></div>'
+  const heading=reason==='mistakes'?'❌ Sai 2 lần ở Màn '+level+'!':'⏰ Hết giờ ở Màn '+level+'!';
+  const runSummary=colorCleared>0?'Vượt <b>'+colorCleared+' ải</b> trong <b>'+fmtSec(colorTotalSec)+'</b>':'Chưa vượt qua ải nào';
+  const bestSummary=(user.colorBest||0)+' ải'+(user.colorBestTime?' · '+fmtSec(user.colorBestTime):'');
+  ov.innerHTML='<div class="diffCard"><h3>'+heading+'</h3><p>'+runSummary+'<br>Kỷ lục Tìm màu: <b>'+bestSummary+'</b></p><div class="diffBtns"><button type="button" class="yellow" data-diff="retryColor">Chơi lại từ Màn 1</button><button type="button" class="light" data-diff="exit">Về sảnh</button></div></div>'
  }
 
  return {

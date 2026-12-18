@@ -1,11 +1,11 @@
-import {nightScore} from './score.js?v=island3d3';
-import {rendererFor} from './render.js?v=island3d3';
-import * as T from './three.module.min.js?v=island3d3';
-import {garden,timeCode,vanishMs} from './garden.js?v=island3d3';
-import {mazeActions} from './maze-actions.js?v=island3d3';
-import {studio,group,pi,ivory,wood,brass} from './models.js?v=island3d3';
-import {hands} from './hands.js?v=island3d3';
-import {ic} from './art.js?v=island3d3';
+import {nightScore} from './score.js?v=island3d4';
+import {rendererFor} from './render.js?v=island3d4';
+import * as T from './three.module.min.js?v=island3d4';
+import {garden,timeCode,vanishMs} from './garden.js?v=island3d4';
+import {mazeActions} from './maze-actions.js?v=island3d4';
+import {studio,group,pi,ivory,wood,brass} from './models.js?v=island3d4';
+import {hands} from './hands.js?v=island3d4';
+import {ic} from './art.js?v=island3d4';
 const V=(...a)=>new T.Vector3(...a);
 const unit=2.43,lemon=0xffdc49;
 export const gardens=[
@@ -266,7 +266,12 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
   user.exits=(user.exits||0)+Number(win);if(win)earn({garden:1,gardens:1});
   user.gardenTimes??={};
   const scope=race?'duel'+level:'solo'+level;
-  if(win)user.gardenTimes[scope]=Math.min(user.gardenTimes[scope]||Infinity,Math.max(1,Math.round(elapsed)));
+  if(win){
+   user.gardenTimes[scope]=Math.min(user.gardenTimes[scope]||Infinity,Math.max(1,Math.round(elapsed)));
+   const solos=[1,2,3].map(n=>user.gardenTimes['solo'+n]).filter(v=>Number.isFinite(v)&&v>0);
+   user.mazeStages=solos.length;
+   user.mazeBestTime=solos.length?Math.round((solos.reduce((a,b)=>a+b,0)/1000)*10)/10:0;
+  }
   save();$('#mGuide').hidden=true;$('#mTask').hidden=true;
   const screen=$('#mWin');screen.hidden=false;
   screen.innerHTML='<div><span>'+title()+'</span><h2>'+(win?race?'Bạn về nhất!':'Đã thoát mê cung!':'Bạn về sau')+'</h2><h3></h3><b>'+ic('coin')+' +'+coins+' vàng · +'+(win?25:5)+' XP</b>'+

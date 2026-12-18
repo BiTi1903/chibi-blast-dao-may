@@ -1,4 +1,4 @@
-import {symbol} from './symbols.js?v=island3d3';
+import {symbol} from './symbols.js?v=island3d4';
 
 const steps=[
  ['#menu [data-act=dress]','shirt','Chỉnh nhân vật','Vào <b>Tủ đồ</b> để đổi tóc, màu da, trang phục và vóc dáng. Kéo chibi để xoay rồi chạm <b>Mặc ngay</b>.'],

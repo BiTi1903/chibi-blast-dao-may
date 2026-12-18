@@ -1,10 +1,10 @@
-import {handCatalog,wornHands,handIndices} from './hand-fashion.js?v=island3d3';
-import * as T from './three.module.min.js?v=island3d3';
-import {studio,group} from './models.js?v=island3d3';
-import {rendererFor} from './render.js?v=island3d3';
-import {hand,animateHand,food,height,radius,liquid,tint,utensil,displayRack,worktop,spoutOf} from './pantry-art.js?v=island3d3';
-import {pitch,center,surface,cell,carried,rackKeys,rackStock,ingredient,counters,furniture,specials} from './pantry.js?v=island3d3';
-import {initialLook} from './player.js?v=island3d3';
+import {handCatalog,wornHands,handIndices} from './hand-fashion.js?v=island3d4';
+import * as T from './three.module.min.js?v=island3d4';
+import {studio,group} from './models.js?v=island3d4';
+import {rendererFor} from './render.js?v=island3d4';
+import {hand,animateHand,food,height,radius,liquid,tint,utensil,displayRack,worktop,spoutOf} from './pantry-art.js?v=island3d4';
+import {pitch,center,surface,cell,carried,rackKeys,rackStock,ingredient,counters,furniture,specials} from './pantry.js?v=island3d4';
+import {initialLook} from './player.js?v=island3d4';
 
 const cream=0xffefd7,coral=0xf67351,dark=0x4a2927,mint=0x2f998d,oak=0xd98e54,gold=0xffbb38;
 const vec=(...a)=>new T.Vector3(...a),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -371,7 +371,7 @@ export function restaurant({root,user,read,aim,tap,head}){
 }
 
 export {tint};
-import {software} from './render.js?v=island3d3';
+import {software} from './render.js?v=island3d4';
 export function preview(canvas,o){
  const r=software(canvas,true,75000),scene=new T.Scene(),S=studio();
  const g=food(o);scene.add(g);g.rotation.y=-.44;

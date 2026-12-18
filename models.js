@@ -1,10 +1,10 @@
-import {makePet,animatePet} from './pets.js?v=island3d3';
-import {adorn} from './finery.js?v=island3d3';
-import {hairPaint,fabrics,eyes,makeup,heightOf,skinOf,lookFor} from './closet.js?v=island3d3';
-import * as T from './three.module.min.js?v=island3d3';
-import {RoundedBoxGeometry} from './rounded.js?v=island3d3';
-import {inks,straws,thumb} from './food-art.js?v=island3d3';
-import {places} from './shop.js?v=island3d3';
+import {makePet,animatePet} from './pets.js?v=island3d4';
+import {adorn} from './finery.js?v=island3d4';
+import {hairPaint,fabrics,eyes,makeup,heightOf,skinOf,lookFor} from './closet.js?v=island3d4';
+import * as T from './three.module.min.js?v=island3d4';
+import {RoundedBoxGeometry} from './rounded.js?v=island3d4';
+import {inks,straws,thumb} from './food-art.js?v=island3d4';
+import {places} from './shop.js?v=island3d4';
 export const pi=Math.PI;
 export const wood=0xab542c,oat=0xffefd2,honey=0xeaa05a,ivory=0xfffaf1,brass=0xf4ae43,red=0xe9442b,espresso=0x492b28,navy=0x24414c,green=0x168780,peach=0xff8292;
 export const teaColors={black:0xde975b,berry:0xf57998,matcha:0x88ab45,taro:0xb492ed,peach:0xffa744,cocoa:0x744434,melon:0x77ce89,coconut:0xffefd2,honey:0xffad16,coffee:0x9b5536,blue:0x7d89ee,galaxy:0x7455ed};
