@@ -30,11 +30,11 @@ export function tour(tone){
   }
   function paint(){
    const [,icon,title,body]=steps[n];
-   $('.tourTop b').textContent='ĐẢO 3ANHEM  ·  '+(n+1)+' / '+steps.length;
+   $('.tourTop b').textContent='3 ANH EM  ·  '+(n+1)+' / '+steps.length;
    $('.tourStory').innerHTML='<div>'+symbol(icon)+'<h2 id="tourTitle">'+title+'</h2></div><p>'+body+'</p>';
    $('.tourKeys div').innerHTML=steps.map((_,i)=>'<i class="'+(i===n?'on':'')+'"></i>').join('');
    $('[data-tour=prev]').disabled=n===0;
-   next.innerHTML=n===steps.length-1?'Vào đảo '+symbol('enter'):'Tiếp '+symbol('next');
+   next.innerHTML=n===steps.length-1?'Vào chơi '+symbol('enter'):'Tiếp '+symbol('next');
    locate();next.focus({preventScroll:true})
   }
   d.onclick=e=>{

@@ -72,7 +72,7 @@ export function resume(){
      <div class="pair${start?' triple':' single'}" role="img" aria-label="${start?'Ba nhân vật, một nam và hai nữ':'Nhân vật bạn chọn'}">${'<canvas width="480" height="500"></canvas>'.repeat(start?3:1)}</div>
     </div>
     <form class="sheet" novalidate>
-      <div class="tag">${start?'3 ANH EM · ĐẢO 3ANHEM':secure?'MÃ CHƠI CŨ':migrate?'TIẾN ĐỘ CŨ':'BƯỚC 2 / 2'}</div>
+      <div class="tag">${start?'3 ANH EM':secure?'MÃ CHƠI CŨ':migrate?'TIẾN ĐỘ CŨ':'BƯỚC 2 / 2'}</div>
       <h1>${legacy?'Đăng nhập mã cũ':start?'Chào bạn!':secure?'Bảo vệ mã cũ':migrate?'Chuyển thẻ cũ':'Tạo tài khoản'}</h1>
       <p class="subtitle">${legacy?'Lần đầu, mã và mật khẩu cũ sẽ được xác thực trên máy chủ Anh 3 Pixel để sao chép tiến độ.':start?(invite?'Đăng nhập để vào phòng của bạn bè.':''):secure?'Tạo mật khẩu cho mã cũ trên máy chủ gốc.':migrate?'Chép tiến độ vào tài khoản mới.':'Nhân vật '+genders[draft.hero]+' · Có thể đổi tên hiển thị sau.'}</p>
       ${migrate?`<label class="pinLabel" for="oldCard">Thẻ cũ 24 ký tự</label><input id="oldCard" type="password" maxlength="40" autocomplete="off" placeholder="Nhập thẻ cũ 24 ký tự">

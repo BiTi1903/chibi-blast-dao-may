@@ -268,7 +268,7 @@ function join(code=''){
 const invitation=()=>location.origin+location.pathname+'?phong='+connection.code+(kitchen.active()?'&bep=1':inMaze()?'&maze=1':'');
 function invite(){
  if(!connection){perform('create');return}
- panel('Mời bạn chơi Anh 3',(connection.race?'<p>Phòng đua có '+connection.race.seats+' chỗ. Mời đủ bạn rồi cùng bấm Sẵn sàng.</p>':'<p>Gửi mã hoặc liên kết đến tối đa 3 người bạn.</p>')+act('copycode',connection.code+ic('copy'),'bigcode')+'<div id="inviteSlots"></div><input readonly aria-label="Liên kết mời" id="inviteURL" value="'+esc(invitation())+'">'+act('shareRoom',ic('users')+' Chia sẻ lời mời','blue primary')+act('copylink',ic('copy')+' Sao chép liên kết','light primary')+(!inMaze()&&!running?act('groupPhoto','Chụp ảnh nhóm','yellow primary'):'')+act('close',kitchen.active()?'Về bếp':inMaze()?'Về mê cung':'Về sảnh','light primary'),'invite');updateInvite();$('#inviteURL').onclick=e=>e.target.select()
+ panel('Mời bạn chơi 3 Anh Em',(connection.race?'<p>Phòng đua có '+connection.race.seats+' chỗ. Mời đủ bạn rồi cùng bấm Sẵn sàng.</p>':'<p>Gửi mã hoặc liên kết đến tối đa 3 người bạn.</p>')+act('copycode',connection.code+ic('copy'),'bigcode')+'<div id="inviteSlots"></div><input readonly aria-label="Liên kết mời" id="inviteURL" value="'+esc(invitation())+'">'+act('shareRoom',ic('users')+' Chia sẻ lời mời','blue primary')+act('copylink',ic('copy')+' Sao chép liên kết','light primary')+(!inMaze()&&!running?act('groupPhoto','Chụp ảnh nhóm','yellow primary'):'')+act('close',kitchen.active()?'Về bếp':inMaze()?'Về mê cung':'Về sảnh','light primary'),'invite');updateInvite();$('#inviteURL').onclick=e=>e.target.select()
 }
 function updateInvite(){
  const el=$('#inviteSlots');if(!el)return;

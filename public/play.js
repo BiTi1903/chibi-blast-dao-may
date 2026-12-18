@@ -2,7 +2,7 @@ import {createArena3D} from './arena3d.js';
 import {nightScore} from './score.js';
 import {pixelHero,pixelFloor} from './pixel.js';
 import {colors,defaults as names} from './art.js';
-export const arenaNames=['Đảo 3anhem','Bến Cảng','Trạm Gió','Vườn Đào','Băng Trôi','Đồi Kẹo','Đêm Sao','Ốc Đảo'];
+export const arenaNames=['3 Anh Em','Bến Cảng','Trạm Gió','Vườn Đào','Băng Trôi','Đồi Kẹo','Đêm Sao','Suối Cát'];
 const palettes=[
  ['#f1d59d','#65ceef','#ff9862','#24bdde'],['#bed6e3','#60bcf1','#e8ae47','#2796be'],
  ['#8bd39c','#70cdab','#ff9572','#5abfa3'],['#ffd3dc','#e681ad','#9a85d9','#f28aa2'],

@@ -49,7 +49,7 @@ function roomArt(scene,S){
   ball(shop,x,3.12,z,.175,.17,.175,S.glow(0xffec99))
  }
  box(shop,0,2.825,-4.7,3.12,.612,.2,0x145c5b,.095);
- label(shop,0,2.825,-4.59,2.86,.5,'BẾP ĐẢO MÂY','#fff9db');
+ label(shop,0,2.825,-4.59,2.86,.5,'BẾP 3 ANH EM','#fff9db');
  batch(shop)
 }
 function buildFurniture(layout,parent,S,orders,racks){

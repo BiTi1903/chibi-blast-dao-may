@@ -16,7 +16,7 @@ self.addEventListener('fetch',event=>{
    const page=await caches.match(offline);
    // The hosting service may redirect pretty URLs.
    // Return a clean response so a top-level navigation can use it.
-   return new Response(page?await page.text():'Anh 3 · Hãy kết nối mạng và tải lại trang.',{
+   return new Response(page?await page.text():'3 Anh Em · Hãy kết nối mạng và tải lại trang.',{
     headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store'}
    })
   }));return

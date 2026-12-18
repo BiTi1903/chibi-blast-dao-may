@@ -17,7 +17,7 @@ function showInstall(){
  if(document.querySelector('#installGuide'))return;
  markInstallSeen();
  const d=document.createElement('dialog');d.id='installGuide';d.setAttribute('aria-labelledby','installHeading');
- d.innerHTML='<div class="installTop">'+logo+'<div><small>ĐẢO 3ANHEM</small><h2 id="installHeading">Tải &amp; Cài 3 Anh Em</h2></div><button aria-label="Đóng" class="exit">×</button></div>'+
+ d.innerHTML='<div class="installTop">'+logo+'<div><small>3 ANH EM</small><h2 id="installHeading">Tải &amp; Cài 3 Anh Em</h2></div><button aria-label="Đóng" class="exit">×</button></div>'+
  '<div class="installBody"><div class="devices"><button data-device="android">Android (APK)</button><button data-device="ios">iPhone / iPad</button></div>'+
  '<div id="mobileHow"></div><p class="phoneNote">Bản web &amp; APK 3D hỗ trợ chơi online cùng bạn bè. Nhấn nút bên dưới để chơi ngay trên trình duyệt.</p><button class="playNow">Chơi ngay trên web '+symbol('next')+'</button></div>';
  document.body.append(d);
@@ -62,7 +62,7 @@ else setTimeout(autoPromptMobile,120);
 export async function shareRoom(link,copy){
  if(androidApp){location.href='anh3://share'+new URL(link,location.href).search;return}
  if(navigator.share){
-  try{await navigator.share({title:'3 Anh Em',text:'Vào Đảo 3anhem chơi cùng mình nhé!',url:link});return}
+  try{await navigator.share({title:'3 Anh Em',text:'Vào 3 Anh Em chơi cùng mình nhé!',url:link});return}
   catch(e){if(e.name==='AbortError')return}
  }
  await copy(link)
