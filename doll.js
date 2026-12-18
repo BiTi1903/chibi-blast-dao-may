@@ -1,18 +1,20 @@
-import {remix,recover} from './collection.js?v=island3d2';
-import * as T from './three.module.min.js?v=island3d2';
-import {petAction} from './pets.js?v=island3d2';
-import {studio} from './models.js?v=island3d2';
-import {rendererFor,software} from './render.js?v=island3d2';
-import {options,fits,radiant,lookFor,outfitOrder,priceOf} from './closet.js?v=island3d2';
-import {symbol} from './symbols.js?v=island3d2';
-import {items,selected,choose,access} from './wardrobe.js?v=island3d2';
-import {ic,names} from './art.js?v=island3d2';
+import {remix,recover} from './collection.js?v=island3d3';
+import * as T from './three.module.min.js?v=island3d3';
+import {petAction} from './pets.js?v=island3d3';
+import {studio} from './models.js?v=island3d3';
+import {rendererFor,software} from './render.js?v=island3d3';
+import {options,fits,radiant,lookFor,outfitOrder,priceOf} from './closet.js?v=island3d3';
+import {symbol} from './symbols.js?v=island3d3';
+import {items,selected,choose,access} from './wardrobe.js?v=island3d3';
+import {ic,names} from './art.js?v=island3d3';
 
 export function stage(canvas,thumb=false,tile=false){
  const scene=new T.Scene(),S=studio(),cam=new T.OrthographicCamera(-1,1,1,-1,.02,20);
  const renderer=thumb?software(canvas,true):rendererFor(canvas,true);
- const light=new T.DirectionalLight(0xffefdb,2.17);light.position.set(3,7,6);
- scene.add(light,new T.HemisphereLight(0xffffff,0xffddde,2.12));
+ const light=new T.DirectionalLight(0xfff1dc,2.05);light.position.set(3.2,7.2,6.2);
+ const rim=new T.DirectionalLight(0xb8e7ff,1.15);rim.position.set(-4.5,4.2,-5.5);
+ const bounce=new T.DirectionalLight(0xffd7ea,.55);bounce.position.set(2.5,-2.5,3.5);
+ scene.add(light,rim,bounce,new T.HemisphereLight(0xf6fbff,0xffd7e6,1.65));
  let model,angle=-.15,zoom=false,tilt=0,bounds,lastSize='',frame=0,stamp=0;
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  function render(){
@@ -33,7 +35,7 @@ export function stage(canvas,thumb=false,tile=false){
   cam.updateProjectionMatrix();model.a.rotation.y=angle;
   if(lastSize!==w+','+h){
    lastSize=w+','+h;
-   renderer.setPixelRatio(Math.min(1.5,window.devicePixelRatio||1));renderer.setSize(w,h,false)
+   renderer.setPixelRatio(Math.min(renderer.cpu?1.5:2,window.devicePixelRatio||1));renderer.setSize(w,h,false)
   }
   renderer.render(scene,cam)
  }
@@ -69,7 +71,7 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
  if(ward||store){
   $('.exit').insertAdjacentHTML('beforebegin','<button class="chooseHands">Tay bếp</button>');
   $('.chooseHands').onclick=async()=>{
-   const {handRoom}=await import('./hand-room.js?v=island3d2');
+   const {handRoom}=await import('./hand-room.js?v=island3d3');
    if(!modal.open||!canvas.isConnected)return;
    dispose();
    handRoom({user,panel,close,save:refresh,toast,tone,store,back:()=>dressing({section,user,refresh,panel,close,toast,tone})})
@@ -136,7 +138,7 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
     $('#swatch10').innerHTML=favorites.map((a,n)=>btn('test',n,'<canvas width="100" height="100"></canvas><span>'+('♡ Bộ '+(n+1))+'</span>',false)).join('');
     if(!favorites.length)$('#swatch10').innerHTML='<p class="emptyFit">Chọn Lưu bộ để giữ lại trang phục đang mặc.</p>';tiles([])
    }else{
-   if(store)$('#types10').innerHTML=[21,23,24,7,28,43].map(k=>btn('slot',k,options[k-7].name,k===slot)).join('');
+   if(store)$('#types10').innerHTML=[21,23,24,28,43,41,42,44,7].map(k=>btn('slot',k,({41:'Khuyên',42:'Dây đá',43:'Vương miện',44:'Lắc tay',23:'Quần váy',24:'Giày'}[k]||options[k-7].name),k===slot)).join('');
    else if(pets)$('#types10').innerHTML=symbol('pet')+'<span>Chọn bạn đồng hành rồi chạm để vuốt ve.</span>';
    else $('#types10').innerHTML=(poses?[38,37].map(i=>options[i-7]):o.group===3?outfitOrder.map(i=>options[i-7]):options.filter(s=>s.group===o.group)).map(q=>btn('slot',q.slot,(poses?symbol(q.slot===38?'pose':'face'):'')+({23:'Quần váy',46:'Màu quần',24:'Giày',48:'Họa tiết',49:'Viền',42:'Dây đá',45:'Kim loại',43:'Vương miện'}[q.slot]||q.name),q.slot===slot)).join('');
    for(const key of ['#categories10','#types10'])$(key+' .set')?.scrollIntoView({block:'nearest',inline:'center'});
@@ -152,7 +154,7 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
    tiles(list)
    }
   }
-  for(const b of $('#swatch10').children){
+  for(const b of $('#swatch10').querySelectorAll('button[data-opt]')){
    const n=+b.dataset.opt,on=catalog?(recover(user,sample,favorites[n])).join()===sample.join():n===i;b.classList.toggle('set',on);b.setAttribute('aria-pressed',String(on))
   }
   $('.wardBuy').innerHTML=cost.owned?btn('apply',i,ic('check')+saveLabel):cost.price?btn('buy',i,ic('coin')+' Mua · '+cost.price+' vàng'):'<button type="button" disabled>'+ic('lock')+' Còn '+cost.left+' nhiệm vụ để mở</button>';
@@ -183,7 +185,7 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
   if(k==='mix'){swap(remix(user,saved));return}
   if(k==='photo'){
    if(sample!==saved){toast('Mở khóa món đang thử để chụp ảnh nhé!');return}
-   import('./photo.js?v=island3d2').then(m=>m.photo({panel,user,hero,look:sample}));return
+   import('./photo.js?v=island3d3').then(m=>{if(!disposed&&modal.open)m.photo({panel,user,hero,look:sample})}).catch(()=>{});return
   }
   if(k==='zoom'){focus=!focus;update();return}
   if(k==='category'||k==='slot'){

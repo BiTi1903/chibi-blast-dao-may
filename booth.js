@@ -1,7 +1,7 @@
-import {cleanLook} from './closet.js?v=island3d2';
-import {offer,options} from './closet.js?v=island3d2';
-import {pack} from './cafe-net.js?v=island3d2';
-import {boothArt,freshStyle,stamp,themes,filters,stickerNames} from './booth-art.js?v=island3d2';
+import {cleanLook} from './closet.js?v=island3d3';
+import {offer,options} from './closet.js?v=island3d3';
+import {pack} from './cafe-net.js?v=island3d3';
+import {boothArt,freshStyle,stamp,themes,filters,stickerNames} from './booth-art.js?v=island3d3';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const nonce=()=>crypto.randomUUID().replaceAll('-','').slice(0,16);
 const icons={
@@ -18,8 +18,9 @@ const tabs=['Nhân vật','Góc máy','Màu ảnh','Sticker'];
 const faces=options[37-7],poses=options[38-7];
 export function enterBooth({user,dish,room,info,people,me,panel,copyInvite,toast,nudge,shoot,chime,tone,reopen,previous}){
  const modal=document.querySelector('#modal');
+ const safeRoom=String(room||'').replace(/[^A-Z0-9]/gi,'').slice(0,12);
  panel('Phòng ảnh 3 Anh Em','<div id="booth">'+
- '<section class="boothPreview"><div class="boothInfo"><b id="bpCount"></b>'+button('invite','Sao chép liên kết mời',icon('link')+' Mời bạn · '+room)+'</div>'+
+ '<section class="boothPreview"><div class="boothInfo"><b id="bpCount"></b>'+button('invite','Sao chép liên kết mời',icon('link')+' Mời bạn · '+safeRoom)+'</div>'+
  '<div id="paper"><canvas width="672" height="504" aria-label="Xem trước ảnh nhóm 3D"></canvas><div id="focusSticker" hidden></div><div id="bpCountdown" role="status" hidden></div></div>'+
  '<div id="bpPeople"></div></section>'+
  '<section class="boothEdit"><div id="bpTabs">'+tabs.map((s,i)=>'<button data-tab="'+i+'">'+s+'</button>').join('')+'</div>'+
@@ -169,7 +170,7 @@ export function enterBooth({user,dish,room,info,people,me,panel,copyInvite,toast
   }
   reflect();paint()
  };
- const xy=e=>{const r=preview.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+ const xy=e=>{const r=preview.getBoundingClientRect();return [(e.clientX-r.left)/Math.max(1,r.width),(e.clientY-r.top)/Math.max(1,r.height)]};
  preview.onpointerdown=e=>{
   if(!e.isPrimary||locked||requesting)return;
   const [x,y]=xy(e);preview.setPointerCapture(e.pointerId);

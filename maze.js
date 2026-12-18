@@ -1,11 +1,11 @@
-import {nightScore} from './score.js?v=island3d2';
-import {rendererFor} from './render.js?v=island3d2';
-import * as T from './three.module.min.js?v=island3d2';
-import {garden,timeCode,vanishMs} from './garden.js?v=island3d2';
-import {mazeActions} from './maze-actions.js?v=island3d2';
-import {studio,group,pi,ivory,wood,brass} from './models.js?v=island3d2';
-import {hands} from './hands.js?v=island3d2';
-import {ic} from './art.js?v=island3d2';
+import {nightScore} from './score.js?v=island3d3';
+import {rendererFor} from './render.js?v=island3d3';
+import * as T from './three.module.min.js?v=island3d3';
+import {garden,timeCode,vanishMs} from './garden.js?v=island3d3';
+import {mazeActions} from './maze-actions.js?v=island3d3';
+import {studio,group,pi,ivory,wood,brass} from './models.js?v=island3d3';
+import {hands} from './hands.js?v=island3d3';
+import {ic} from './art.js?v=island3d3';
 const V=(...a)=>new T.Vector3(...a);
 const unit=2.43,lemon=0xffdc49;
 export const gardens=[
@@ -150,7 +150,7 @@ function gardenScene(scene,S,world,level,players,race){
    box(hgroup,0,.225,.043,unit,.076,.186,glow([0x5beaba,0xf490ee,0x6ce6ff][level-1]),.032);
    if(!race&&((x===1+sx*corridor&&z===1+sz*corridor&&dx===-sx&&dz===-sz)||
       (x+dx+z+dz>3&&(x*17+z*13+t*5)%11===1))){
-    const i=x+z*3+t,who=players[x===1+sx*corridor&&z===1+sz*corridor?0:i%players.length]||'Anh 3';
+    const i=x+z*3+t,who=players[x===1+sx*corridor&&z===1+sz*corridor?0:i%players.length]||'3 Anh Em';
     const words=[who+' ơi, cố lên!',who+' đã ghé qua','Đợi '+who+' nhé!',who+' • Đi tiếp nào'][i%4];
     box(hgroup,0,1.29,.15,1.66,.411,.061,0x382253,.03);
     for(const u of [-1,1])box(hgroup,0,1.29+u*.209,.18,1.57,.022,.036,glow(0xffd576));
@@ -295,8 +295,8 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
     }
    }else{
     start=round.start;count.dataset.state='';
-    const n=Math.ceil((start-now)/1000);count.hidden=n<=0;
-    if(n>0){count.textContent=String(n);run=false}
+    const waiting=now<start;count.hidden=!waiting;
+    if(waiting){count.textContent='Chuẩn bị xuất phát…';run=false;elapsed=0}
     else if(!won)elapsed=Math.max(0,now-start);
     $('#mGuide').textContent=crossed?'Đang xác nhận về đích…':'Ai tới cổng trước sẽ thắng!'
    }
@@ -306,9 +306,9 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
   const forward=down('KeyW')+down('ArrowUp')-down('KeyS')-down('ArrowDown')-joy.y;
   const side=down('KeyD')-down('KeyA')+joy.x,dist=Math.hypot(forward,side);
   if(run){
+   if(!race&&!start)start=t;
    p.yaw+=(down('ArrowLeft')-down('ArrowRight'))*dt*2.22;
    if(dist>.08){
-    if(!start)start=t;
     const speed=dt*1.916/Math.max(.55,dist);
     world.walk(p,(side*Math.cos(p.yaw)-forward*Math.sin(p.yaw))*speed,-(forward*Math.cos(p.yaw)+side*Math.sin(p.yaw))*speed);
     bob+=dt*11
@@ -318,7 +318,7 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
     if(race){crossed=true;submit()}else finish()
    }
   }
-  if(t-stamp>170){stamp=t;syncFriends();$('#mTime').textContent=timeCode(elapsed)}
+  if(t-stamp>170){stamp=t;syncFriends();$('#mTime').textContent='⏱ '+timeCode(elapsed)}
   if(won)return;
   if(!crossed&&elapsed>4800)$('#mGuide').hidden=true;
   if(crossed)$('#mGuide').hidden=false;

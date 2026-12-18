@@ -1,19 +1,20 @@
-import {makePet,animatePet} from './pets.js?v=island3d2';
-import {adorn} from './finery.js?v=island3d2';
-import {hairPaint,fabrics,eyes,makeup,heightOf,skinOf,lookFor} from './closet.js?v=island3d2';
-import * as T from './three.module.min.js?v=island3d2';
-import {RoundedBoxGeometry} from './rounded.js?v=island3d2';
-import {inks,straws,thumb} from './food-art.js?v=island3d2';
-import {places} from './shop.js?v=island3d2';
+import {makePet,animatePet} from './pets.js?v=island3d3';
+import {adorn} from './finery.js?v=island3d3';
+import {hairPaint,fabrics,eyes,makeup,heightOf,skinOf,lookFor} from './closet.js?v=island3d3';
+import * as T from './three.module.min.js?v=island3d3';
+import {RoundedBoxGeometry} from './rounded.js?v=island3d3';
+import {inks,straws,thumb} from './food-art.js?v=island3d3';
+import {places} from './shop.js?v=island3d3';
 export const pi=Math.PI;
 export const wood=0xab542c,oat=0xffefd2,honey=0xeaa05a,ivory=0xfffaf1,brass=0xf4ae43,red=0xe9442b,espresso=0x492b28,navy=0x24414c,green=0x168780,peach=0xff8292;
 export const teaColors={black:0xde975b,berry:0xf57998,matcha:0x88ab45,taro:0xb492ed,peach:0xffa744,cocoa:0x744434,melon:0x77ce89,coconut:0xffefd2,honey:0xffad16,coffee:0x9b5536,blue:0x7d89ee,galaxy:0x7455ed};
 export const group=(p,x=0,y=0,z=0)=>{const g=new T.Group();p.add(g);g.position.set(x,y,z);return g};
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 export function studio(){
- const materials=new Map(),geos=new Map(),textures=new Map();
+ const materials=new Map(),geos=new Map(),textures=new Map(),dynamicLabels=[];
  function cached(map,key,make){if(!map.has(key)){const obj=make();obj.shared=true;map.set(key,obj)}return map.get(key)}
- const mat=c=>c.isMaterial?c:cached(materials,c.isColor?c.getHex():c,()=>new T.MeshLambertMaterial({color:c}));
+ const satinSpec=new T.Color(0x3a3448);
+ const mat=c=>c.isMaterial?c:cached(materials,c.isColor?c.getHex():c,()=>new T.MeshPhongMaterial({color:c,shininess:22,specular:satinSpec}));
  const glow=c=>cached(materials,'g'+c,()=>new T.MeshBasicMaterial({color:c}));
  function mesh(p,geo,c,x,y,z){const m=new T.Mesh(geo,mat(c));m.position.set(x,y,z);p.add(m);return m}
  const geo=(key,make)=>cached(geos,key,make);
@@ -21,12 +22,12 @@ export function studio(){
   const a=r?geo([w,h,d,r].join(),()=>new RoundedBoxGeometry(w,h,d,1,r)):geo('cube',()=>new T.BoxGeometry());
   const m=mesh(p,a,c,x,y,z);if(!r)m.scale.set(w,h,d);return m
  }
- function cyl(p,x,y,z,r,h,c,b=r,n=24){
+ function cyl(p,x,y,z,r,h,c,b=r,n=28){
   const ratio=b/r,shape=geo('c'+n+'-'+ratio,()=>new T.CylinderGeometry(1,ratio,1,n));
   const m=mesh(p,shape,c,x,y,z);m.scale.set(r,h,r);return m
  }
- function ball(p,x,y,z,a,b,d,c,seg=12){
-  const m=mesh(p,geo('b'+seg,()=>new T.SphereGeometry(1,seg,Math.max(6,seg*.65|0))),c,x,y,z);m.scale.set(a,b,d);return m
+ function ball(p,x,y,z,a,b,d,c,seg=18){
+  const m=mesh(p,geo('b'+seg,()=>new T.SphereGeometry(1,seg,Math.max(8,seg*.7|0))),c,x,y,z);m.scale.set(a,b,d);return m
  }
  function ring(p,x,y,z,r,t,c,flat=false,n=32){
   const m=mesh(p,geo('r'+n+'-'+(t/r),()=>new T.TorusGeometry(1,t/r,8,n)),c,x,y,z);
@@ -37,7 +38,17 @@ export function studio(){
   const m=cyl(p,...mid.toArray(),r,a.distanceTo(b),c,r,10);
   m.quaternion.setFromUnitVectors(V(0,1,0),b.sub(a).normalize());return m
  }
- function tex(key,w,h,paint){
+ function tex(key,w,h,paint,ephemeral=false){
+  if(ephemeral&&!textures.has(key)){
+   dynamicLabels.push(key);
+   if(dynamicLabels.length>48){
+    const old=dynamicLabels.shift(),t=textures.get(old);
+    if(t){
+     for(const [mk,mv] of materials)if(mv.map===t){mv.dispose();materials.delete(mk)}
+     t.dispose();textures.delete(old)
+    }
+   }
+  }
   return cached(textures,key,()=>{
    const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'),w,h,c);
    const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t
@@ -52,7 +63,7 @@ export function studio(){
   return flat(p,x,y,z,w,h,tex([txt,fg,bg,H].join('_'),W,H,(g,w,h)=>{
    if(bg){g.fillStyle=bg;g.beginPath();g.roundRect(0,0,w,h,h*.45);g.fill()}
    g.font=(h*(bg?.62:.82))+'px Nunito, sans-serif';g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,w*.5,h*.535,w*(bg?.88:.98))
-  }),false,true)
+  },true),false,true)
  }
  function shade(p,x,y,z,w,d=w){
   return flat(p,x,y,z,w,d,tex('shadow',128,128,g=>{
@@ -63,7 +74,7 @@ export function studio(){
  function batch(p){
   p.updateWorldMatrix(true,true);
   const inverse=p.matrixWorld.clone().invert(),all=[];let n=0;
-  p.traverse(m=>{if(m.isMesh&&m.material.isMeshLambertMaterial&&!m.material.map&&!m.material.transparent&&!m.material.vertexColors){
+  p.traverse(m=>{if(m.isMesh&&(m.material.isMeshLambertMaterial||m.material.isMeshPhongMaterial)&&!m.material.map&&!m.material.transparent&&!m.material.vertexColors&&!m.material.flatShading){
    all.push(m);n+=(m.geometry.index||m.geometry.attributes.position).count
   }});
   if(!n)return;
@@ -82,12 +93,12 @@ export function studio(){
   }
   const b=new T.BufferGeometry(),data=new T.InterleavedBuffer(a,9);
   ['position','normal','color'].forEach((key,i)=>b.setAttribute(key,new T.InterleavedBufferAttribute(data,3,i*3)));
-  mesh(p,b,cached(materials,'batch',()=>new T.MeshLambertMaterial({vertexColors:true})),0,0,0)
+  mesh(p,b,cached(materials,'batch',()=>new T.MeshPhongMaterial({vertexColors:true,shininess:22,specular:satinSpec})),0,0,0)
  }
  function clear(p){
   p.traverse(o=>{if(o.isMesh){if(!o.geometry.shared)o.geometry.dispose();if(!o.material.shared){o.material.map?.dispose();o.material.dispose()}}});p.clear()
  }
- function dispose(p){clear(p);for(const cache of [materials,textures,geos]){cache.forEach(t=>t.dispose());cache.clear()}}
+ function dispose(p){clear(p);dynamicLabels.length=0;for(const cache of [materials,textures,geos]){cache.forEach(t=>t.dispose());cache.clear()}}
  function plant(p,x,y,z,s=1,c=ivory){
   const a=group(p,x,y,z);a.scale.setScalar(s);shade(a,0,.008,0,.72);
   cyl(a,0,.16,0,.21,.32,c,.155);cyl(a,0,.316,0,.22,.066,c);
@@ -114,12 +125,14 @@ export function studio(){
  const metal=l=>[0xffc145,0xc6e3ff,0xf39485,0xfff5e6,0x46345a][l?.[45]]||brass;
  function jewel(p,x,y,z,r,id,l,shine=true){
   const g=group(p,x,y,z),hue=[0,0x45dafa,0xff3475,0xa052fc,0x10ce89,0xffa52d,0xb0ecff][id]||0x47e5ff;
-  ring(g,0,0,-r*.18,r*.91,r*.18,metal(l),false,16);
-  const stone=mesh(g,geo('crystal',()=>new T.OctahedronGeometry(1)),cached(materials,'jewel'+id,()=>new T.MeshPhongMaterial({color:hue,emissive:new T.Color(hue).multiplyScalar(.17),shininess:110,flatShading:true})),0,0,0);
-  stone.scale.set(r,r*(id===4?1.48:1.08),r*.8);stone.rotation.set(.17,.27,.17);
-  ball(g,-r*.25,r*.28,.69*r,.18*r,.23*r,.08*r,glow(0xfffefa),8);
+  ring(g,0,0,-r*.18,r*.94,r*.19,metal(l),false,20);
+  for(const [px,py] of [[-.72,.72],[.72,.72],[-.72,-.72],[.72,-.72]])ball(g,px*r,py*r,r*.08,r*.17,r*.17,r*.17,metal(l),8);
+  const stone=mesh(g,geo('crystal',()=>new T.OctahedronGeometry(1)),cached(materials,'jewel'+id,()=>new T.MeshPhongMaterial({color:hue,emissive:new T.Color(hue).multiplyScalar(.42),specular:0xffffff,shininess:180,flatShading:true})),0,0,0);
+  stone.scale.set(r,r*(id===4?1.48:1.1),r*.82);stone.rotation.set(.17,.27,.17);
+  ball(g,-r*.26,r*.3,.71*r,.21*r,.25*r,.09*r,glow(0xffffff),10);
+  ball(g,r*.24,-r*.24,.64*r,.11*r,.11*r,.06*r,glow(0xfff4d6),8);
   if(shine){
-   const glint=star(g,.66*r,.76*r,.69*r,r*.92,0xfffef7);
+   const glint=star(g,.68*r,.78*r,.72*r,r*.98,0xfffef7);
    glint.rotation.z=-.21
   }
   return g
@@ -261,25 +274,29 @@ export function studio(){
    const c=wing===4?[red,brass,green,0x9369ea][i]:[0,ivory,0xad86f8,0x423667][wing];
    ball(a,u*(.334+i*.054),.644+i*.086,-.252,.099,.231,.063,c).rotation.z=-u*(.73+i*.052)
   }
-  ball(top,0,.04,-.055,.461,.441,.433,color,24);
-  ball(top,0,-.036,.081,.413,.366,.379,skin,24);
+  ball(top,0,.04,-.055,.461,.441,.433,color,28);
+  ball(top,0,.22,.16,.32,.075,.28,new T.Color(color).lerp(new T.Color(ivory),.28),18);
+  ball(top,0,-.036,.081,.413,.366,.379,skin,28);
   for(let i=-2;i<=2;i++)ball(top,.118*i,-.026,-.346+.015*i*i,.107,style===3?.544:.227,.098,color);
   if(style===6){
    ball(top,0,.27,-.453,.14,.155,.135,peach);
    ball(top,0,.123,-.592,.178,.416,.194,color).rotation.x=-.32;
    ball(top,0,.395,-.457,.158,.163,.16,color)
   }
+  const eyeGlow=new T.Color(eyes[iris]||espresso).lerp(new T.Color(0xffffff),.46);
   for(const u of [-1,1]){
    const x=u*.155,eyec=eyes[iris]||espresso;
-   if(eyesKind===3||expression===6||([2,4].includes(expression)&&u===1))mesh(top,new T.TorusGeometry(.053,.012,6,12,pi),espresso,x,-.056,.446);
+   if(eyesKind===3||expression===6||([2,4].includes(expression)&&u===1))mesh(top,new T.TorusGeometry(.053,.012,8,16,pi),espresso,x,-.056,.446);
    else{
     const sy=eyesKind===2?.068:eyesKind===4?.037:eyesKind===5?.107:.089;
-    if([4,5,12,13,14,15].includes(look[15]))ball(top,x,-.044,.425,.074,sy+.006,.028,ivory,18);
-    ball(top,x,-.04,.428,.068,sy,.031,espresso,18);
-    ball(top,x,-.044,.449,.057,sy*.88,.017,eyec,18);
-    ball(top,x,-.043,.459,.034,sy*.65,.012,0x2e1c33);
-    ball(top,x-.017,-.04+sy*.42,.473,.018,.02,.009,glow(0xffffff));
-    if(eyesKind===1||eyesKind===5)orb(top,x+.023,-.074,.474,.013,glow(0xfffcee))
+    if([4,5,12,13,14,15].includes(look[15]))ball(top,x,-.044,.425,.074,sy+.006,.028,ivory,20);
+    ball(top,x,-.04,.428,.071,sy+.004,.031,espresso,20);
+    ball(top,x,-.044,.449,.059,sy*.9,.018,eyec,20);
+    ball(top,x,-.044-sy*.36,.458,.038,sy*.34,.012,eyeGlow,14);
+    ball(top,x,-.042,.461,.034,sy*.62,.012,0x22142b,16);
+    ball(top,x-.018,-.038+sy*.44,.475,.02,.022,.009,glow(0xffffff),10);
+    ball(top,x+.022,-.048-sy*.26,.474,.011,.011,.007,glow(0xfffcee),8);
+    if(eyesKind===1||eyesKind===5)orb(top,x+.016,-.042+sy*.15,.476,.01,glow(0xffffff))
    }
    ball(top,x,.079,.418,.061,.011,.019,espresso).rotation.z=u*([-.17,0,.4,-.41][brow]||0);
    if(blush<3)ball(top,u*.247,-.13,.37,.065,.028,.016,blush===1?0xfb8852:0xff8885);
@@ -468,6 +485,14 @@ export function studio(){
   }
   if(pose===4)badge(effects,0,.858,.389,.216,'heart');
   if(pose===9)for(const u of [-1,1])badge(effects,u*.6,1.13+u*.13,.29,.165,'goldstar');
+  if(pose===10){badge(effects,0,1.92,.22,.28,'heart');star(effects,-.42,1.76,.26,.07,0xffd76b);star(effects,.42,1.76,.26,.07,0xff99da)}
+  if(pose===11){badge(effects,.34,1.16,.44,.2,'heart');star(effects,.48,1.34,.42,.065,0xfff3a0)}
+  if(pose===12){for(const u of [-1,1])star(effects,u*.52,1.42,.24,.08,0x8df8ff);ring(effects,0,1.88,0,.32,.015,glow(0xffe985),true,24)}
+  if(pose===13){for(const u of [-1,1])star(effects,u*.44,1.56,.26,.075,0xffdf66)}
+  if(expression===8)for(const u of [-1,1])star(top,u*.152,-.02,.485,.072,0xffe454);
+  if(expression===9)for(const u of [-1,1])badge(top,u*.155,-.02,.495,.14,'heart');
+  if(expression===10)star(top,.25,-.1,.47,.058,0xfff08a);
+  if(expression===11)for(const u of [-1,1])ball(top,u*.22,-.135,.41,.075,.042,.03,0xff6b95);
   if(armed){
    const gun=group(limbs[1],-.061,-.196,.117);gun.rotation.z=.2;
    const tint=hero===1?0x00bdef:0xf961a6;
@@ -484,7 +509,9 @@ export function studio(){
    [],[.16,0,0,-.32,0,.18,-.16,1.92],[.17,.18,-.22,-1.37,-.39,-.18,.19,1.37],
    [-.19,0,-.26,-1.34,-1.45,-.43,.26,1.34],[.12,.13,-1.11,.85,0,-.13,-1.11,-.85],
    [.41,.45,-.36,-1.85,0,-.39,-1.79,-.54],[-.92,.52,-.13,-2.23,-.39,-.48,-.34,2.23],
-   [.12,-.28,-.53,-.96,-.93,.4,-.23,.64],[.74,0,-1.24,-.14,0,0,-1.24,.14],[0,.21,-.24,-.98,-.91,-.27,-.13,2.07]
+   [.12,-.28,-.53,-.96,-.93,.4,-.23,.64],[.74,0,-1.24,-.14,0,0,-1.24,.14],[0,.21,-.24,-.98,-.91,-.27,-.13,2.07],
+   [.08,.12,-.18,-2.55,.08,-.12,-.18,2.55],[.14,.16,-.35,-.52,-.2,-.14,-1.22,.72],
+   [-.35,.22,-.25,-1.55,-.35,-.22,-.25,1.55],[.12,-.15,-.85,.55,-.15,.18,-.15,2.2]
   ];
   function move(stride=null,busy=false,time=performance.now()/1000){
    if(animated&&time!==null)animate(time);
@@ -492,7 +519,7 @@ export function studio(){
    const angles=still?poses[pose]||[]:[];
    limbs.forEach((m,i)=>m.rotation.set(still?angles[2*i]||0:(i===0||i===3?1:-1)*(stride||0)-(busy&&i%2?.47:0),0,angles[2*i+1]||0));
    if(still&&pose===1)arm.rotation.set(-.42,0,1.98);
-   top.rotation.z=still?([0,.179,-.14,.26,-.155,-.37,.17,-.21,.24,-.19][pose]||0):0;
+   top.rotation.z=still?([0,.179,-.14,.26,-.155,-.37,.17,-.21,.24,-.19,.12,-.16,.08,-.18][pose]||0):0;
    top.rotation.x=still&&pose===5?.41:0;
    effects.visible=still
   }

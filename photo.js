@@ -1,9 +1,9 @@
-import {cleanLook} from './closet.js?v=island3d2';
-import * as T from './three.module.min.js?v=island3d2';
-import {group,studio,pi,ivory,brass,peach,green} from './models.js?v=island3d2';
-import {software} from './render.js?v=island3d2';
-import {names} from './art.js?v=island3d2';
-import {options,offer} from './closet.js?v=island3d2';
+import {cleanLook} from './closet.js?v=island3d3';
+import * as T from './three.module.min.js?v=island3d3';
+import {group,studio,pi,ivory,brass,peach,green} from './models.js?v=island3d3';
+import {software} from './render.js?v=island3d3';
+import {names} from './art.js?v=island3d3';
+import {options,offer} from './closet.js?v=island3d3';
 const backgrounds=[
  ['Kẹo bông','#f4abd2','#fff1d6','#a13261'],['Biển xanh','#77d1ff','#c8fff6','#086590'],
  ['Đêm sao','#221458','#925ba6','#442483'],['Bơ sữa','#80d2a1','#f4ffbe','#156049']
@@ -25,7 +25,7 @@ export function snapshot(canvas,hero,look,bg,item,label){
  c.fillStyle='#fff7dc';c.beginPath();c.ellipse(450,892,405,92,0,0,pi*2);c.fill();
  c.fillStyle='#ffffff';c.beginPath();c.ellipse(450,870,405,94,0,0,pi*2);c.fill();
  c.fillStyle=bg===2?'white':tone;c.textAlign='center';c.font='44px Nunito, sans-serif';c.fillText(names[hero]+'  ×  '+label,450,1047,780);
- c.fillStyle=bg===2?'white':tone;c.font='34px Nunito, sans-serif';c.fillText('✦   ANH 3   ·   ĐẢO 3ANHEM   ✦',450,77);
+ c.fillStyle=bg===2?'white':tone;c.font='34px Nunito, sans-serif';c.fillText('✦   3 ANH EM   ✦',450,77);
  c.strokeStyle='#fffaf1';c.lineWidth=16;c.beginPath();c.roundRect(14,14,872,1097,52);c.stroke();c.restore();
  const frame=document.createElement('canvas'),renderer=software(frame,true,1050000);
  renderer.setSize(w,h);
@@ -70,7 +70,7 @@ export function photo({panel,user,dish,look=user.look,hero=user.hero}){
  const objects=[...(dish?[['Món vừa làm',dish]]:[]),...user.book.map(o=>[o.name,o.d]),['Hoa tươi','flower'],['Quà xinh','gift'],['Bóng bay','balloon']];
  const l=cleanLook(look);
  let bg=0,obj=0;
- panel('Góc ảnh 3 Anh Em','<section class="photo10"><img width="900" height="1125" alt="Ảnh kỷ niệm"><div><label>Đạo cụ<select id="prop10"></select></label><label>Phông nền<select id="bg10"></select></label><label>Biểu cảm<select id="face10"></select></label><label>Tư thế<select id="pose10"></select></label><a class="yellow primary" download="Anh-3-Dao-3anhem.png">Tải ảnh PNG</a><small>Bạn cũng có thể nhấn giữ ảnh để lưu.</small><button class="blue primary" data-act="groupPhoto">Chụp cùng bạn bè</button></div></section>','photo',true);
+ panel('Góc ảnh 3 Anh Em','<section class="photo10"><img width="900" height="1125" alt="Ảnh kỷ niệm"><div><label>Đạo cụ<select id="prop10"></select></label><label>Phông nền<select id="bg10"></select></label><label>Biểu cảm<select id="face10"></select></label><label>Tư thế<select id="pose10"></select></label><a class="yellow primary" download="3-Anh-Em.png">Tải ảnh PNG</a><small>Bạn cũng có thể nhấn giữ ảnh để lưu.</small><button class="blue primary" data-act="groupPhoto">Chụp cùng bạn bè</button></div></section>','photo',true);
  const root=document.querySelector('.photo10'),canvas=document.createElement('canvas'),link=root.querySelector('a'),image=root.querySelector('img');
  canvas.width=900;canvas.height=1125;
  const modal=root.closest('dialog');

@@ -1,4 +1,4 @@
-import {symbol} from './symbols.js?v=island3d2';
+import {symbol} from './symbols.js?v=island3d3';
 
 const steps=[
  ['#menu [data-act=dress]','shirt','Chỉnh nhân vật','Vào <b>Tủ đồ</b> để đổi tóc, màu da, trang phục và vóc dáng. Kéo chibi để xoay rồi chạm <b>Mặc ngay</b>.'],
@@ -17,7 +17,10 @@ export function tour(tone){
   let n=0;
   function locate(){
    if(!d.open)return;
-   const r=document.querySelector(steps[n][0]).getBoundingClientRect();
+   const target=document.querySelector(steps[n][0]);
+   if(!target){spot.hidden=true;return}
+   spot.hidden=false;
+   const r=target.getBoundingClientRect();
    Object.assign(spot.style,{left:r.left-5+'px',top:r.top-5+'px',width:r.width+10+'px',height:r.height+12+'px'});
    const h=d.clientHeight,half=(h-card.offsetHeight)/2;
    const left=(d.clientWidth-card.offsetWidth)/2;
@@ -27,11 +30,11 @@ export function tour(tone){
   }
   function paint(){
    const [,icon,title,body]=steps[n];
-   $('.tourTop b').textContent='ĐẢO 3ANHEM  ·  '+(n+1)+' / '+steps.length;
+   $('.tourTop b').textContent='3 ANH EM  ·  '+(n+1)+' / '+steps.length;
    $('.tourStory').innerHTML='<div>'+symbol(icon)+'<h2 id="tourTitle">'+title+'</h2></div><p>'+body+'</p>';
    $('.tourKeys div').innerHTML=steps.map((_,i)=>'<i class="'+(i===n?'on':'')+'"></i>').join('');
    $('[data-tour=prev]').disabled=n===0;
-   next.innerHTML=n===steps.length-1?'Vào đảo '+symbol('enter'):'Tiếp '+symbol('next');
+   next.innerHTML=n===steps.length-1?'Vào chơi '+symbol('enter'):'Tiếp '+symbol('next');
    locate();next.focus({preventScroll:true})
   }
   d.onclick=e=>{

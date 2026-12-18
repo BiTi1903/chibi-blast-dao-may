@@ -1,15 +1,15 @@
-import {createArena3D} from './arena3d.js?v=island3d2';
-import {nightScore} from './score.js?v=island3d2';
-import {pixelHero,pixelFloor} from './pixel.js?v=island3d2';
-import {colors,defaults as names} from './art.js?v=island3d2';
-export const arenaNames=['Đảo 3anhem','Bến Cảng','Trạm Gió','Vườn Đào','Băng Trôi','Đồi Kẹo','Đêm Sao','Ốc Đảo'];
+import {createArena3D} from './arena3d.js?v=island3d3';
+import {nightScore} from './score.js?v=island3d3';
+import {pixelHero,pixelFloor} from './pixel.js?v=island3d3';
+import {colors,defaults as names} from './art.js?v=island3d3';
+export const arenaNames=['3 Anh Em','Bến Cảng','Trạm Gió','Vườn Đào','Băng Trôi','Đồi Kẹo','Đêm Sao','Suối Cát'];
 const palettes=[
  ['#f1d59d','#65ceef','#ff9862','#24bdde'],['#bed6e3','#60bcf1','#e8ae47','#2796be'],
  ['#8bd39c','#70cdab','#ff9572','#5abfa3'],['#ffd3dc','#e681ad','#9a85d9','#f28aa2'],
  ['#ceeffb','#6e9bf9','#8de4e2','#53a4dd'],['#e6d1ff','#f77bab','#82d4e5','#a175cf'],
  ['#6073a9','#6ebce3','#bd84f4','#304977'],['#ffe096','#81ba66','#ef995d','#22bca5']
 ];
-export const maxHealth=10,bulletSpeed=460;
+export const maxHealth=10,bulletSpeed=414;
 export function miniMap(i){
  const [floor,c1,c2]=palettes[i];
  return '<svg aria-hidden="true" viewBox="0 0 1320 760"><rect width="1320" height="760" rx="65" fill="'+floor+'"/>'+maps[i].map(([x,y,w,h],k)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+(k%2?c2:c1)+'" rx="14" stroke="#183654" stroke-width="12"/>').join('')+spawns.map(([x,y],k)=>'<circle cx="'+x+'" cy="'+y+'" r="30" fill="'+(k?'#ef476f':'#139d5f')+'" stroke="#fff" stroke-width="10"/>').join('')+'</svg>'
@@ -54,7 +54,7 @@ function mount3D(){
  $('#hud').append(toggle);
  $('#feed').style.top='calc(var(--notch,0px) + 106px)';
  try{
-  const renderer=createArena3D(screen,{arena:opts.arena,W,H,blocks,local});
+  const renderer=createArena3D(screen,{arena:opts.arena,W,H,blocks,local,mods:opts.user.gunMods});
   arena3d={...renderer,screen,toggle};
   updateView();
   screen.addEventListener('webglcontextlost',()=>{if(arena3d?.screen===screen)fallback()},{once:true})
@@ -208,7 +208,7 @@ function step(dt){
   if((load&&p.ammo<g.mag)||p.ammo===0){p.reload=g.reload;continue}
   if(fire&&p.wait<=0&&(ax||ay)){
    p.wait=p.bot ? .38-opts.arena*.012 : g.delay;p.ammo--;p.inv=0;
-   const [nx,ny]=norm(ax,ay);const b={x:p.x+nx*21,y:p.y+ny*21,dx:nx*bulletSpeed,dy:ny*bulletSpeed,from:p.id,life:2.35,bounces:0};game.b.push(b);
+   const [nx,ny]=norm(ax,ay);const b={x:p.x+nx*21,y:p.y+ny*21,dx:nx*bulletSpeed,dy:ny*bulletSpeed,from:p.id,life:2.6,bounces:0};game.b.push(b);
    if(p===local)shotSound()
   }
  }
@@ -248,6 +248,8 @@ export function receiveFrame(f){
  if(f.med.length>8||!f.med.every(m=>m&&[m.x,m.y,m.cd].every(Number.isFinite)))return;
  if(f.p.length>4||!Number.isFinite(f.time)||!f.p.every(p=>p&&Number.isInteger(p.hero)&&p.hero>=0&&p.hero<4&&Number.isInteger(p.id)&&p.id>=0&&p.id<4&&p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H&&typeof p.name==='string'&&p.name.length<=32&&Array.isArray(p.look)&&Array.isArray(p.gun)&&['x','y','health','ammo','k','d','dead','dir'].every(key=>Number.isFinite(p[key]))))return;
  for(const p of f.p){
+  if(!Number.isFinite(p.aimX))p.aimX=p.dir||1;
+  if(!Number.isFinite(p.aimY))p.aimY=0;
   const old=game.p.find(q=>p.id===q.id);
   if(old?.dead&&!p.dead&&p.id===opts.me&&arena3d)angle=p.x<W/2?0:Math.PI;
   if(old&&old.health>p.health)emit(p,'#ffd950');
@@ -276,7 +278,7 @@ function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
 function label(s,x,y,size,c='#fff',outline='#0a2043'){
  ctx.font=size+'px Nunito';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.strokeStyle=outline;ctx.lineWidth=5;ctx.strokeText(s,x,y,174);ctx.fillStyle=c;ctx.fillText(s,x,y,174)
 }
-let floor;
+let floor,radarBox=null,radarKey='';
 function makeFloor(){floor=pixelFloor(blocks,palettes[opts.arena],opts.arena)}
 function renderPlayer(p){
  if(p.dead)return;
@@ -290,8 +292,13 @@ function hud(selector,value){
  const el=$(selector);if(el.textContent!==value)el.textContent=value
 }
 function radar(){
- const bounds=$('#health').getBoundingClientRect(),width=clamp(innerWidth*.126,95,167),height=width*H/W;
- const x=bounds.left+3,y=bounds.bottom+13,s=width/W;
+ const key=innerWidth+'x'+innerHeight;
+ if(!radarBox||radarKey!==key){
+  const b=$('#health').getBoundingClientRect();
+  radarBox={left:b.left||12,bottom:b.bottom||52};radarKey=key
+ }
+ const width=clamp(innerWidth*.126,95,167),height=width*H/W;
+ const x=radarBox.left+3,y=radarBox.bottom+13,s=width/W;
  box(x-3,y-3,width+6,height+6,9,'#0e2856cd','#fdfffece',2);
  for(const [l,t,w,h] of blocks)rect(x+l*s,y+t*s,w*s,h*s,'#a2c0db');
  for(const m of game.med)if(m.cd<=0)dot(x+m.x*s,y+m.y*s,2.5,'#62f79c');
@@ -423,16 +430,22 @@ export function startGame(config){
 const sticks={};
 for(let id of ['move','aim']){
  const el=$(id==='move'?'#touchMove':'#touchAim'),s=sticks[id]={el};
- const drag=e=>{const r=el.getBoundingClientRect(),dx=(e.clientX-(s.origin?.x??(r.left+r.width/2)))/(r.width*.36),dy=(e.clientY-(s.origin?.y??(r.top+r.height/2)))/(r.height*.36),d=Math.max(1,Math.hypot(dx,dy));s.x=dx/d;s.y=dy/d;el.firstElementChild.style.transform='translate('+s.x*68+'%,'+s.y*68+'%)'};
+ const drag=e=>{
+  if(id==='aim'&&arena3d){
+   const dx=e.clientX-(s.lastX??e.clientX);s.lastX=e.clientX;
+   angle+=dx*3.4/Math.max(320,Math.min(innerWidth,innerHeight))
+  }
+  const r=el.getBoundingClientRect(),dx=(e.clientX-(s.origin?.x??(r.left+r.width/2)))/(r.width*.36),dy=(e.clientY-(s.origin?.y??(r.top+r.height/2)))/(r.height*.36),d=Math.max(1,Math.hypot(dx,dy));s.x=dx/d;s.y=dy/d;el.firstElementChild.style.transform='translate('+s.x*68+'%,'+s.y*68+'%)'
+ };
  el.onpointerdown=e=>{
   if(s.active)return;
   s.active=true;s.id=e.pointerId;el.setPointerCapture(e.pointerId);
   if(id==='aim'){
-   aimTap=true;s.x=s.y=0;s.origin={x:e.clientX,y:e.clientY}
+   aimTap=true;s.x=s.y=0;s.origin={x:e.clientX,y:e.clientY};s.lastX=e.clientX
   }else drag(e)
  };
  el.onpointermove=e=>{if(s.active&&s.id===e.pointerId)drag(e)};
- el.onlostpointercapture=e=>{if(e.pointerId===s.id){s.active=false;el.firstElementChild.style.transform=''}}
+ el.onlostpointercapture=e=>{if(e.pointerId===s.id){s.active=false;s.lastX=null;el.firstElementChild.style.transform=''}}
 }
 canvas.onpointermove=e=>{
  if(arena3d){
