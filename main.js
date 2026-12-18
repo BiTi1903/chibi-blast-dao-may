@@ -1,4 +1,4 @@
-import {bootDuels} from './duels.js';
+import {bootDuels} from './duels.js?v=pixel3';
 import {mixer} from './score.js';
 import {shareRoom,androidApp} from './mobile.js';
 import {missions,resetDaily,advanceTasks,rank,progress} from './growth.js';
@@ -6,7 +6,7 @@ import {genders} from './player.js';
 import {symbol} from './symbols.js';
 import {unlocked,newItems,showPrizes} from './unlocks.js';
 import {tour} from './tour.js';
-import {resume,offline,playerCloud,roomHeaders} from './profile.js';
+import {resume,offline,playerCloud,roomHeaders} from './profile.js?v=pixel3';
 import {bootKitchen,kitchenButton} from './kitchen.js';
 import {matchReward} from './recipes.js';
 import {registerPortrait,names,defaults,colors,ic,item,face,artLoaded,drawFaces,drawHero} from './art.js';
@@ -182,7 +182,7 @@ async function call(op,extra={}){
  const photo=booth?.send(),cafe=kitchen.send();
  if(photo&&cafe)cafe.dish='';
  const body=JSON.stringify({...info(),op,cafe,photo,maze:maze?.send(),code:connection?.code,me:me(),token:connection?.token,...extra});
- const res=await fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json',...roomHeaders(op)},body,signal:AbortSignal.timeout(8500),keepalive:op==='leave'});
+ const res=await fetch('https://anh-3-pixel-biti.thi-n-l-1697.chatgpt.site/api/room',{credentials:'omit',referrerPolicy:'no-referrer',method:'POST',headers:{'Content-Type':'application/json',...roomHeaders(op)},body,signal:AbortSignal.timeout(8500),keepalive:op==='leave'});
  const data=await res.json();if(!res.ok){const err=new Error(data.error);err.status=res.status;throw err}
  return data
 }

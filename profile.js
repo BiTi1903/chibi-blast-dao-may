@@ -14,7 +14,7 @@ export function roomHeaders(op){
 async function api(op,payload={},pin=''){
  const body=JSON.stringify({op,...payload});
  const auth=op==='save'?{'X-Game-Session':session}:{'X-Player-Key':pin};
- const response=await fetch('api/profile',{method:'POST',headers:{'Content-Type':'application/json',...auth},body,
+ const response=await fetch('https://anh-3-pixel-biti.thi-n-l-1697.chatgpt.site/api/profile',{credentials:'omit',referrerPolicy:'no-referrer',method:'POST',headers:{'Content-Type':'application/json',...auth},body,
   redirect:'error',cache:'no-store',signal:AbortSignal.timeout(16000),keepalive:op==='save'&&new Blob([body]).size<60000});
  const r=await response.json();
  if(!response.ok)throw Object.assign(new Error(r.error),{status:response.status,rev:r.rev});
@@ -38,7 +38,7 @@ function activate(r){
  last=JSON.stringify(data);
  return player(data)
 }
-export const offline=true||new URL(location.href).searchParams.has('may');
+export const offline=location.hostname==='appassets.androidplatform.net'||new URL(location.href).searchParams.has('may');
 if(offline)document.body.classList.add('offline3');
 export let firstVisit=false;
 const localKey='anh3.local.v2';
@@ -147,7 +147,7 @@ export function playerCloud({user,toast,panel,act}){
  const badge=document.querySelector('#cardLink');
  if(offline){
   const save=()=>{try{localStorage.setItem(localKey,JSON.stringify(user));badge.textContent='✓ Trên máy'}catch{toast('Không đủ chỗ lưu trên máy.')}};
-  return {save,actions:{account:()=>panel('Chơi trên máy','<p>Tiến độ lưu trên thiết bị này. Xóa dữ liệu ứng dụng sẽ xóa tiến độ.</p>'+(true?'':act('online','Đăng nhập online','blue primary'))+act('close','Đóng','yellow primary')),online:()=>location.assign(location.pathname)}}
+  return {save,actions:{account:()=>panel('Chơi trên máy','<p>Tiến độ lưu trên thiết bị này. Xóa dữ liệu ứng dụng sẽ xóa tiến độ.</p>'+(location.hostname==='appassets.androidplatform.net'?'':act('online','Đăng nhập online','blue primary'))+act('close','Đóng','yellow primary')),online:()=>location.assign(location.pathname)}}
  }
  function update(msg){
   status=msg;

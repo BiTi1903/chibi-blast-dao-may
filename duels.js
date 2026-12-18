@@ -1,12 +1,12 @@
 import {card,review} from './service.js';
 import {unpack} from './cafe-net.js';
-import {roomHeaders,offline} from './profile.js';
+import {roomHeaders,offline} from './profile.js?v=pixel3';
 import {side,winningLine} from './caro.js';
 const title={tea:'Trà sữa',pizza:'Pizza',caro:'Cờ caro',maze:'Mê cung',arena:'Pixel',bep:'Bếp',all:'Tất cả'};
 const $=s=>document.querySelector(s);
 const button=(k,t,cl='light',v='')=>'<button class="'+cl+'" data-pvp="'+k+'" data-val="'+v+'">'+t+'</button>';
 async function request(data){
- const r=await fetch('/api/duel',{method:'POST',headers:{...roomHeaders('duel'),'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(10000)});
+ const r=await fetch('https://anh-3-pixel-biti.thi-n-l-1697.chatgpt.site/api/duel',{credentials:'omit',referrerPolicy:'no-referrer',method:'POST',headers:{...roomHeaders('duel'),'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(10000)});
  const ans=await r.json();
  if(!r.ok)throw Object.assign(new Error(ans.error),{status:r.status});
  return ans
