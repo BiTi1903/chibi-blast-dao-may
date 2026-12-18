@@ -1,0 +1,19 @@
+import {mkdir,readFile,writeFile,cp,readdir} from 'node:fs/promises';
+await mkdir('dist/server',{recursive:true});await mkdir('dist/.openai',{recursive:true});
+await cp('.openai/hosting.json','dist/.openai/hosting.json');
+await cp('drizzle','dist/drizzle',{recursive:true});
+const types={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',webp:'image/webp',ttf:'font/ttf',txt:'text/plain; charset=utf-8'};
+const files={};
+for(const path of await readdir('public',{recursive:true})){
+ const ext=path.split('.').at(-1);if(!types[ext])continue;
+ const data=await readFile('public/'+path);files['/'+path]=[types[ext],data.toString('base64')];
+}
+const code=await readFile('worker/index.js','utf8');
+await writeFile('dist/server/index.js',code+'\nconst files='+JSON.stringify(files)+`;
+function asset(path){
+ const file=files[path==='/'?'/index.html':path];
+ if(!file)return new Response('Không tìm thấy',{status:404});
+ return new Response(Uint8Array.from(atob(file[1]),c=>c.charCodeAt(0)),{headers:{'content-type':file[0],'cache-control':path.startsWith('/art/')?'public,max-age=86400':'no-cache','x-content-type-options':'nosniff'}})
+}
+`);
+console.log('Đã đóng gói',Object.keys(files).length,'tệp.');

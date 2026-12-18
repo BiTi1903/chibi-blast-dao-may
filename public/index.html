@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Chibi Blast · Đảo Mây</title><meta name="description" content="Tạo hình chibi, mời bạn bè vào phòng đấu tối đa 4 người hoặc mở quán ăn trên Đảo Mây.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23163863'/%3E%3Cpath d='M18 2L6 19h9l-2 11 13-18h-9z' fill='%23ffd31d'/%3E%3C/svg%3E">
+<link rel="preload" href="art/crew.webp" as="image"><link rel="preload" href="art/cloud.webp" as="image"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="kitchen.css"><link rel="stylesheet" href="cafe.css"><link rel="stylesheet" href="cloud.css"><link rel="stylesheet" href="diner.css">
+</head><body>
+<main id="lobby">
+<div id="weather" aria-hidden="true"></div>
+<header><button id="profile" class="glass" data-act="profile"></button>
+<div id="brand"><svg viewBox="0 0 445 110" role="img" aria-label="Chibi Blast">
+<defs>
+<linearGradient id="cream" x2="0" y2="1"><stop offset=".54" stop-color="#fff"/><stop offset=".55" stop-color="#ffddf9"/><stop offset="1" stop-color="#f8adff"/></linearGradient>
+<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff794"/><stop offset=".48" stop-color="#ffdc28"/><stop offset=".49" stop-color="#ffbe0b"/><stop offset="1" stop-color="#ff7b07"/></linearGradient>
+<g id="letters" font-family="Titan" font-size="61" stroke-linejoin="round" paint-order="stroke"><text x="19" y="76" textLength="178" lengthAdjust="spacingAndGlyphs">CHIBI</text><text x="204" y="76" textLength="212" lengthAdjust="spacingAndGlyphs">BLAST</text></g>
+</defs>
+<g transform="rotate(-3 222 50) translate(10 0) skewX(-12)" stroke="#302466" stroke-linejoin="round">
+<path fill="#ffae12" stroke-width="6" d="M150 50L121 16 186 34 179 4 212 31 249 12 236 44 305 37 254 65 273 94 225 79 194 103 188 78 135 91Z"/>
+<use href="#letters" stroke="#fff" stroke-width="23" transform="translate(0 4)"/>
+<use href="#letters" stroke-width="17" transform="translate(0 6)"/><use href="#letters" stroke-width="17"/>
+<text font-family="Titan" y="76" x="19" font-size="61" textLength="178" lengthAdjust="spacingAndGlyphs" fill="url(#cream)" stroke="#ffffff" stroke-width="1.8">CHIBI</text>
+<text font-family="Titan" y="76" x="204" font-size="61" textLength="212" lengthAdjust="spacingAndGlyphs" fill="url(#gold)" stroke="#fff19c" stroke-width="1.8">BLAST</text>
+</g>
+<path d="M10 24L22 26L27 14L30 26L42 29L30 33L26 46L22 33Z M392 80l11 -3 3 -11 4 11 11 3-11 4-4 11-3-11Z" fill="#ffe447" stroke="#402765" stroke-width="3" stroke-linejoin="round"/>
+</svg></div>
+<div id="tools"><button data-act="wallet" class="currency" aria-label="Xu"></button><button data-act="gems" class="currency" aria-label="Kim cương"></button><button class="sq" data-act="sound" aria-label="Âm thanh"></button><button class="sq" data-act="settings" aria-label="Cài đặt" data-icon="gear"></button></div></header>
+<nav id="menu" aria-label="Trang bị"></nav>
+<div id="stage">
+<div id="base"></div>
+<button id="hero" data-act="style" aria-label="Tạo hình nhân vật"><canvas width="720" height="740"></canvas></button>
+<button id="buddy" data-act="pets" aria-label="Chọn thú cưng"></button>
+<button id="brush" data-act="style" aria-label="Tạo hình" title="Tạo hình" data-icon="palette"></button>
+<div id="switcher"><button data-act="prev" aria-label="Nhân vật trước" data-icon="prev"></button><h1><button data-act="characters" id="heroName" title="Đổi tên nhân vật"></button></h1><button data-act="next" aria-label="Nhân vật sau" data-icon="next"></button></div>
+<div id="heroes"></div>
+</div>
+<aside>
+<section id="party" class="glass"></section>
+<button id="map" data-act="map"></button>
+<button id="play" class="yellow" data-act="play"></button>
+</aside>
+<button id="guideKeys" data-act="controls" data-icon="keys" aria-label="Điều khiển" title="Điều khiển"></button>
+<button class="glass" id="help" data-act="help"><span data-icon="book"></span>Hướng dẫn</button>
+</main>
+<main id="kitchen" hidden></main>
+<main id="battle" hidden>
+<canvas id="arena"></canvas>
+<div id="hud"><div id="health" class="glass"></div><div id="time" class="glass"></div><button class="sq" data-act="pause" data-icon="pause" aria-label="Tùy chọn trận"></button></div>
+<div id="feed"></div><div id="count"></div><div id="touchMove" class="stick"><i></i></div><div id="touchAim" class="stick"><i data-icon="target"></i></div>
+<div id="ammo"></div>
+<div id="abilities">
+  <button id="reload" class="cast" data-act="reload" aria-label="Nạp đạn"></button>
+  <button id="dash" class="cast" data-act="dash" aria-label="Lướt"></button>
+  <button id="burst" class="cast" data-act="burst" aria-label="Kỹ năng"></button>
+</div>
+<div id="entry" hidden></div>
+</main>
+<div id="phoneFoot"><button data-act="invite" data-quick-invite><span data-icon="users"></span>Mời bạn</button></div>
+<dialog id="modal"></dialog><div role="status" id="toast" popover="manual"></div>
+<script type="module" src="main.js"></script>
+</body></html>

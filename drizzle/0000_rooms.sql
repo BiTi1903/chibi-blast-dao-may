@@ -1,0 +1,10 @@
+CREATE TABLE rooms (
+  code TEXT PRIMARY KEY,
+  host TEXT NOT NULL,
+  touched INTEGER NOT NULL,
+  arena INTEGER NOT NULL,
+  round INTEGER NOT NULL DEFAULT 0,
+  phase TEXT NOT NULL DEFAULT 'lobby',
+  frame TEXT,
+  p0 TEXT NOT NULL, p1 TEXT, p2 TEXT, p3 TEXT
+);

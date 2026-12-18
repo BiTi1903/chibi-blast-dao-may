@@ -1,0 +1,112 @@
+/* From the shared café floor to an individual worktop */
+#kitchen[data-view=hall] :is(.kScene,#pantry),#kitchen[data-view=work] #cafe{display:none}
+#kitchen[data-view=hall]{background-size:100% 75%;background-position:center top}
+#inCafe{position:absolute;font:normal .65em/1.5 Nunito;right:-.1em;bottom:-.84em;border-radius:1em;background:#006958;border:2px solid white;padding:0 .75em}
+#cafe{position:absolute;inset:0;isolation:isolate;overflow:hidden}
+.tiles{position:absolute;inset:44% 0 0;background:linear-gradient(#a44d26aa 0%,#ffc76752 17%,#ffce7d00 44%,#ffab5838 85%,#9742176e),linear-gradient(120deg,#ffc580,#fff2c8 51%,#ffdb90);overflow:hidden;border-top:1.1dvh solid #a16835;box-shadow:0 -4px #ffce7e}
+.tiles:after{position:absolute;content:"";inset:-32% -21%;background:conic-gradient(from 90deg at 50% 50%,#fdc4908c 0 25%,#fffae642 0 50%,#fdc4908c 0 75%,#fffae642 0) 50% 50%/16vw 17vw,linear-gradient(#ad643c40 .22em,transparent .24em) center/8vw 8.5vw,linear-gradient(90deg,#ad643c40 .22em,transparent .24em) center/8vw 8.5vw;transform:perspective(70vw) rotateX(39deg);mask-image:linear-gradient(90deg,#0009,#000,#0009)}
+.tiles:before{content:"";position:absolute;inset:0;background:linear-gradient(126deg,#fff6 0%,transparent 35% 51%,#fff5 51% 56%,transparent 56% 58%,#fffdcf5c 58% 68%,transparent 68%)}
+.station{position:absolute;top:35%;left:3%;width:42%;height:18%;--dark:#9a361d;--trim:#ff7130;--hot:#eb3e18;--stripe:#ef5435;--pale:#ffeccd}
+.station.tea{left:55%;--dark:#862654;--trim:#ff81ba;--hot:#e72879;--stripe:#f865a0;--pale:#fff3e3}
+.stall{position:absolute;inset:0 0 0 0;filter:drop-shadow(0 .65em .35em #89381951)}
+.stall:before{content:"";position:absolute;inset:19% 2% -1%;background:linear-gradient(90deg,#95522350,transparent 9% 91%,#94441138),linear-gradient(#ae4e24 0,#f5ae50 78%,#b45e26 79% 87%,#f39b37 88%);border:.2em solid #733922;border-radius:1em 1em 1.45em 1.45em;box-shadow:0 .2em #864723,inset 0 -.25em #af6128}
+.worktop{position:absolute;inset:0 0 52%;background:repeating-linear-gradient(#fff2c4 0 26%,#efb777 27% 29%,#ffc579 30% 31%);border:.2em solid #823b24;border-radius:1.7em 1.7em .88em .88em;box-shadow:inset 0 .2em 0 white,inset 0 -.4em #ffd274,0 .38em #e68939,0 .55em #813d24;transform:perspective(25em) rotateX(17deg);transform-origin:bottom}
+.apron{position:absolute;left:1.4%;right:1.4%;height:32%;top:54%;border:.17em solid var(--dark);border-top-color:#91381755;border-radius:.12em .12em .85em .85em;background:linear-gradient(#fff2,#fff0 52%,#94220a15 55%),repeating-linear-gradient(90deg,var(--stripe) 0 6.67%,var(--pale) 6.67% 13.33%);box-shadow:inset 0 .16em #fff7,0 .22em .1em #67191838}
+.stationBtn{position:absolute;left:50%;bottom:3%;translate:-50% 0;white-space:nowrap;color:white;font-size:clamp(14px,min(1.88vw,2.85dvh),34px);background:linear-gradient(var(--trim),var(--hot) 62%,var(--hot));border:solid .13em var(--dark);border-radius:.88em;padding:0 .8em 0 2.6em;height:2.68em;box-shadow:0 .17em var(--dark),inset 0 .12em #fffe,0 .25em .28em #98381a66,0 0 0 .1em #fffbdc;text-shadow:0 .11em var(--dark);gap:.5em;z-index:3}
+.stationBtn .cookIcon{position:absolute;width:3.23em;left:-.52em;bottom:-.32em;rotate:-10deg}
+.stationBtn svg{width:.95em}
+.stallMenu{position:absolute;inset:0 3% 53%;display:flex;justify-content:center;align-items:flex-end;gap:.32em}
+.modelDish{width:100%;position:relative;align-items:flex-end;gap:7%;justify-content:center;bottom:7%;touch-action:manipulation}
+.modelDish canvas{width:13%;border-radius:50%;filter:drop-shadow(0 .3em .1em #88440c67);background:#fff4d7;border:2px solid #c4794f;box-shadow:0 .18em #c8864f,inset 0 .14em #ffffff;padding:.23em}
+.modelDish canvas:nth-child(2){width:min(17dvh,34%);background:none;border:0;padding:0;box-shadow:none;margin-bottom:-.2em}
+.tea .modelDish canvas:nth-child(2){width:min(21dvh,38%)}
+.worker{flex:0 1 auto;min-width:0;display:flex;flex-direction:column;align-items:center;position:relative;width:min(36%,22dvh);gap:0}
+.chefBody{position:relative;width:100%;transform-origin:50% 96%}
+.chefBody canvas{position:relative;display:block;width:100%;filter:drop-shadow(0 .2em .07em #6f271330)}
+.worker .chefBody{animation:stir 1.6s ease-in-out infinite;pointer-events:none}
+@keyframes stir{0%,100%{transform:translateY(1%) rotate(2deg)}50%{transform:translateY(-2%) rotate(-2deg)}}
+.chefTag{position:absolute;bottom:95%;display:flex;align-items:center;justify-content:center;gap:.27em;font-size:.93em;line-height:1.36;padding:.21em .72em;background:#103163;color:white;box-shadow:0 .16em #0c1f42;border:.14em solid white;border-radius:1.25em;white-space:nowrap}
+.chefTag span{max-width:11em;text-overflow:ellipsis;overflow:hidden}
+.worker .chefTag{bottom:96%;background:#13715c;box-shadow:0 .17em #184135;max-width:119%}
+.chefTag svg{width:1.16em;height:1.16em}
+.worker .previewDish{width:69%;margin:-29% 0 -6%;filter:drop-shadow(0 .24em .12em #69302468);pointer-events:none}
+.tea .worker .previewDish{margin:-33% 0 -4%}
+.worker[data-step=cooking] .previewDish{animation:shaking .25s infinite alternate}
+.worker[data-step=done] .chefTag,.worker[data-step=served] .chefTag{background:#e83c74}
+.worker[data-step=done] .chefTag:after,.worker[data-step=served] .chefTag:after{content:"♥";color:#ffe77c}
+#walkHere{position:absolute;inset:0;touch-action:none;pointer-events:none}
+#walkHere:before{position:absolute;inset:54% 0 0;content:"";pointer-events:auto;cursor:crosshair;touch-action:none}
+.walker{position:absolute;translate:-50% -100%;width:min(17vw,25dvh);pointer-events:none;display:flex;flex-direction:column;align-items:center}
+.walker:before{content:"";position:absolute;inset:auto 15% -5%;height:17%;background:radial-gradient(ellipse,#79371966 10%,#78381636 52%,transparent 71%)}
+.walker.local:before{background:radial-gradient(ellipse,#36418052 30%,#40dfeeb3 59%,#fff 61% 66%,#0ca7bcaa 68% 70%,transparent 71%);inset:auto 9% -6%;height:20%}
+.walker .chefBody{padding-bottom:12%;scale:var(--facing,1) 1;animation:breathe 2.3s ease-in-out infinite}
+.walker .chefBody canvas{filter:drop-shadow(0 .08em 0 #3b1f24)}
+.walker .chefBody i{position:absolute;bottom:0;left:32%;width:16%;height:22%;background:linear-gradient(#fff 0 50%,var(--shoe) 52% 84%,#fff 85%);border-radius:45% 45% 30% 35%;border:.17em solid #482333;transform-origin:center top;box-shadow:inset -.2em -.11em #7a1b1b29}
+.walker .chefBody i+i{left:52%}
+.walker.local .chefTag{background:#ffde27;color:#132d5a;border-color:#142958;box-shadow:0 .15em #0f234f,0 0 0 .11em white}
+.walker.local .chefTag b{color:#cf3812;font-size:.89em}
+.walker.stepping .chefBody{animation:bob .36s linear infinite}
+.walker.stepping i{animation:footstep .36s ease-in-out infinite}
+.walker.stepping i+i{animation-delay:-.18s}
+@keyframes breathe{50%{transform:translateY(-1%)}}
+@keyframes footstep{0%,100%{transform:rotate(-22deg)}50%{transform:translateY(-25%) rotate(19deg)}}
+@keyframes bob{0%,100%{transform:rotate(-4deg)}25%,75%{transform:translateY(-4%)}50%{transform:rotate(4deg)}}
+#aimSpot{position:absolute;width:3.1em;height:1.5em;translate:-50% -50%;background:#efffff9e;border-radius:50%;border:.25em solid #0ccbd5;animation:markFloor .45s ease-out infinite alternate}
+@keyframes markFloor{to{scale:1.26;opacity:.6}}
+.cafeFoot{position:absolute;inset:auto 2.7% 2.6%;display:flex;align-items:center;justify-content:space-between;color:white;z-index:100;pointer-events:none}
+.cafeFoot button,.cooks{pointer-events:auto}
+.cooks{padding:.42em .58em;display:flex;gap:.47em;border-radius:1.1em}
+.cooks .kFace{width:min(4.4vw,7dvh);padding:.12em}
+#walkTip{position:absolute;left:50%;translate:-50% 0;font:1em/1.42 Text;color:#713711;background:#fff6d8ed;text-align:center;padding:.55em 1.2em;border:2px solid #eead6b;box-shadow:0 .2em .4em #91442155;border-radius:1em}
+#walkTip b{font:1em Nunito;color:#823522}
+#kInvite{font-size:1.16em;padding:.74em 1.1em;border-radius:.9em}
+#kWatch{position:absolute;top:64%;width:100%;display:grid;place-items:center;text-align:center;gap:.4em;color:#54291b}
+#kWatch b{display:flex;align-items:center;gap:.46em;background:#fff1c1;border:2px solid #dfa368;padding:.36em .8em;border-radius:1em}
+#kWatch>div{display:flex;justify-content:center;gap:.42em;width:100%}
+#kWatch button{min-width:0;flex-direction:column;background:#183c70;color:white;gap:.14em;font-size:.95em;border-radius:.77em;border:2px solid #10254d;box-shadow:0 .2em #0c2444;max-width:64%;padding:.24em .52em .37em}
+#kWatch button span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:100%}
+#kWatch .face,#kWatch .previewDish{width:4.3em;max-width:100%;max-height:10dvh;object-fit:contain}
+#kWatch .face canvas{width:100%}
+#kitchen[data-stage=cooking] #kGuest{animation:stir .34s linear infinite}
+.peek{display:flex;align-items:center;flex-direction:column;text-align:center;gap:.65em}
+.peek strong{font-size:1.15em;color:#0a4164}.peek canvas{max-width:100%;width:min(51dvh,22em)}.peek p{font:1.04em/1.48 Text}
+
+@media(max-aspect-ratio:1/1){
+ #kitchen[data-view=hall]{background-size:auto 70%;background-position:42% 0}
+ .station{left:2.2%;width:45.8%;top:34%;height:15%}.station.tea{left:52%}
+ .stationBtn{font-size:clamp(12px,3.58vw,20px);bottom:6%;height:2.97em;padding:0 .66em 0 2.56em;gap:.25em}
+ .stationBtn .cookIcon{left:-.61em;bottom:-.18em}
+ .modelDish{gap:4%}.modelDish canvas{width:17%;padding:.1em}.modelDish canvas:nth-child(2){width:49%}.tea .modelDish canvas:nth-child(2){width:55%}
+ .worker{width:min(76%,19dvh)}.worker .chefTag{font-size:clamp(10px,2.92vw,15px);padding:.22em .38em;max-width:112%}
+ .worker:has(~.worker+.worker) svg,.worker:nth-child(n+3) svg{display:none}
+ .chefTag{font-size:clamp(12px,3vw,17px);padding:.21em .53em}.chefTag span{max-width:7em}
+ .walker{width:min(34vw,21dvh)}.walker .chefTag{bottom:94%}
+ #walkHere:before{top:50%}.tiles{top:41%}.tiles:after{background-size:32vw 34vw,16vw 17vw,16vw 17vw}
+ .cafeFoot{bottom:1.8%}.cooks{gap:.32em;padding:.38em}.cooks .kFace{width:min(10.7vw,6.4dvh)}
+ #walkTip{font-size:min(3.15vw,1.7dvh);padding:.36em .58em;bottom:116%;white-space:nowrap}
+ #kInvite{font-size:min(3.55vw,2.1dvh);padding:.8em .72em}
+ #kWatch{gap:.35em;top:64%}#kWatch b{font-size:.87em;padding:.2em .53em;gap:.33em}
+ #kWatch button{padding:.1em .27em .21em;font-size:.8em;max-width:90%;gap:0}
+ #kWatch>div{gap:.22em}#kWatch .previewDish,#kWatch .face{width:min(4.4em,6.7dvh)}
+}
+@media(max-height:545px) and (orientation:landscape){
+ .worker .chefTag,.chefTag{font-size:min(1.6vw,3.4dvh);padding:.1em .4em}
+ .worker{max-width:20dvh}.stationBtn{font-size:min(2.08vw,3.37dvh);height:2.36em;bottom:1%}
+ .cafeFoot{bottom:1.8%}#walkTip{font-size:min(1.44vw,3.1dvh);padding:.26em .64em}
+ .cooks{padding:.26em .5em}.cooks .kFace{width:min(4.8vw,8dvh)}
+ #kInvite{font-size:1.04em;padding:.62em .8em}
+ #kWatch{gap:.25em}#kWatch b{font-size:.91em;padding:.16em .56em}#kWatch button{font-size:.89em;padding:.11em .29em .23em}
+ #kWatch .previewDish,#kWatch .face{width:8dvh}
+}
+
+.walker{transform-origin:50% 100%}
+.walker .chefTag{max-width:max(100%,8em)}
+.walker .chefBody i{border-radius:48% 48% 36% 36%;width:17%;left:31%;background:linear-gradient(#dbc9b9 24%,#fff6ea 39% 51%,var(--shoe) 52% 80%,#fff 81%)}
+.walker .chefBody i:after{position:absolute;content:"";width:43%;height:9%;top:56%;left:19%;background:#fff8e4ac;border-radius:1em}
+@media(max-aspect-ratio:1/1){
+ .walker .chefTag{max-width:85%}
+ .walker{width:min(33vw,20dvh)}
+ .cafeFoot{bottom:1.2%}
+ #walkTip{font-size:min(3.06vw,1.61dvh);bottom:110%}
+}
+
