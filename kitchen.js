@@ -1,269 +1,298 @@
-import {genders} from './player.js';
-import {arrangement,furnishings,menu,card,review,talk,greetings,reply} from './service.js';
-import {ic,face,drawFaces,defaults as names} from './art.js';
-import {places,begin,stepList,route,tasks,previewReady,title,leaves,syrups} from './shop.js';
-import {rewards,earned,copyDish,dishTitle} from './recipes.js';
-import {thumb,renderFood} from './food-art.js';
-import {pack,unpack} from './cafe-net.js';
-const icon=i=>'<span class="cookIcon cook'+i+'" aria-hidden="true"></span>';
-export const kitchenButton='<span class="kBadge">'+icon(0)+icon(1)+'</span><span class="shopName">Bếp</span>';
-const $=q=>document.querySelector(q);
-const btn=(k,t,v='',cls='',on=false)=>'<button data-k="'+k+'" data-v="'+v+'" class="'+cls+(on?' chosenK':'')+'">'+t+'</button>';
-const tile=k=>'<canvas data-food="'+k+'" width="120" height="120"></canvas>';
-const line=t=>'<p class="guideLine">'+t+'</p>';
-function paintIcons(el){el.querySelectorAll('[data-food]').forEach(c=>thumb(c,c.dataset.food))}
-const looks=u=>({[u.hero]:u.look});
-function description(d){
- if(d.kind==='pizza')return [title[d.base],title[d.sauce],d.cheese+'% phô mai',...new Set(d.pieces.map(p=>title[p.k])),['Nướng mềm','Nướng vàng','Nướng giòn'][d.bake]].filter(Boolean).join(' · ');
- return [leaves[d.tea],title[d.flavor],d.milk+'% sữa',d.sugar+'% đường',d.ice+'% đá',d.syrup?'Siro '+syrups[d.syrup-1]:'',...d.extras.map(k=>title[k]+' ×'+(d.amount[k]||1))].filter(Boolean).join(' · ')
-}
-export function bootKitchen({groupPhoto,earn,user,save,panel,close,toast,chime,tone,esc,onBack,me,people,roomCode,playerName}){
- const root=$('#kitchen'),tray=$('#modal');
- user.book??=[];user.served??=[0,0,0,0];user.sales??={pizza:0,tea:0};
- let challenge=null,j=null,station='',view=null,session=0,loop,recipe=null,pending='';
- const others=()=>people().filter(p=>p.id!==me()&&p.cafe?.stage);
- user.reviews??=[];user.shelves??={};user.layout??=arrangement.slice();
- let lastDish=user.latestDish,free=false,say,place=1,draft,listener=-1,kindMenu='pizza';
- const heard=new Map();
- const order=k=>card(k,challenge?.order??user.sales[k]);
- const sample=(o)=>'<canvas data-sample="'+(o.id+(o.kind==='tea'?12:0))+'" width="340" height="340"></canvas>';
- const paint=el=>el.querySelectorAll('[data-sample]').forEach(c=>renderFood(c,menu[+c.dataset.sample].d,true));
- const active=()=>!root.hidden;
- const open=async(mode,match=null)=>{
-  if(active())return;
-  if(match||challenge){challenge=match;reset()}
-  root.classList.toggle('duelKitchen',!!challenge);
-  if(mode&&free!==(mode==='free'))reset();
-  if(mode)free=mode==='free';
-  else if(!j)free=!!people().find(p=>p.id===0)?.cafe?.free;
-  say=null;heard.clear();
-  const id=++session;
-  root.hidden=false;$('#lobby').hidden=true;station='';
-  root.innerHTML='<canvas id="shopView" aria-label="Tiệm 3 Anh Em · Pizza và trà sữa 3D"></canvas>'+
-  '<div id="shopTop"><div>'+btn('back',ic('door')+'<span>Về sảnh</span>','','roundBack')+btn('self',face(user.hero)+'<span>'+esc(playerName())+'</span>','','selfName')+'<span id="cash"></span></div>'+
-  '<div><button id="invite3" data-act="invite"></button>'+btn('book',icon(2)+'<span>Sổ món</span>','','book3')+btn('prizes',icon(3),'','roundBack').replace('<button','<button aria-label="Quà thắng"')+btn('how','?','','roundBack help3').replace('<button','<button aria-label="Cách chơi"')+'</div></div>'+
-  '<div id="tools10">'+btn('menu10','Menu')+btn('furniture','Xếp quán')+btn('chat','Trò chuyện')+'<button data-act="groupPhoto">Ảnh nhóm</button></div><div id="crowd"></div><div id="reticle"></div><div id="joy" aria-label="Cần di chuyển"><b></b></div><div id="floorHud"></div><section id="station" hidden></section><div id="enterShop">'+icon(0)+'<b>Đang mở Tiệm 3 Anh Em…</b></div>';
-  drawFaces(root,looks(user));refreshHeader();display();
+import {ic} from './art.js?v=island3d1';
+import {stock,ingredient,vessels,specials,center,defaultLayout,furniture,carried,operate,startRoom,drinks} from './pantry.js?v=island3d1';
+import {fresh} from './recipes.js?v=island3d1';
+
+export const kitchenButton='<span class="kBadge"><span class="cookIcon cook0"></span><span class="cookIcon cook1"></span></span><span class="shopName">Bếp</span>';
+const btn=(key,name,v='',active=false)=>'<button type="button" data-pan="'+key+'" data-value="'+v+'" class="'+(active?'on':'')+'">'+name+'</button>';
+const isLiquid=k=>drinks.includes(k);
+const portion=p=>ingredient[p.id]+' · '+p.amount+(isLiquid(p.id)?' ml':' g');
+const title=o=>o?.kind==='part'?portion(o.parts[0]):o?.kind==='spill'?'Vết đổ':o?vessels[o.kind][0]+' '+o.size+(o.kind==='cup'?' ml':' cm'):'';
+const chips=o=>o.parts.map(portion).join(' · ');
+const image=n=>'<canvas class="sample3" data-meal="'+n+'" width="172" height="150"></canvas>';
+const recentKey='anh3.lastkitchen';
+const stored=key=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}};
+const persist=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o));return true}catch{return false}};
+const palette=[0x42bcb2,0xff82a2,0x793fa6,0xffb448,0x427be5,0xffeed2,0x874224];
+const stockKeys=['tea','sweet','cold','dairy','savory','cake'];
+export function bootKitchen({earn,offline,copy,request,user,save,toast,panel,close,tone,chime,onBack,esc}){
+ const root=document.querySelector('#kitchen'),modal=document.querySelector('#modal');
+ const $=q=>root.querySelector(q),m=q=>modal.querySelector(q);
+ user.sales??={pizza:0,tea:0};user.served??=[0,0,0,0];user.book??=[];
+ let mode='free',view=null,state,code='',me=0,players=[],rev,delta=0,visible=false,timer,busy=false,loading=false,epoch=0;
+ let pin=-1,step=0,tab=0,kind='cup',style=0,color=palette[0],size=500,draft,selected,tool='',latest,aimed,aimTag='',paint,art,heldStart=0;
+ const queue=[],clock=()=>Date.now()+delta;
+ const read=()=>({state,me,players,now:clock()});
+ const held=()=>carried(state,me);
+ const msg=t=>{const e=$('.info3');if(e){e.textContent=t;e.hidden=false;clearTimeout(e.timer);e.timer=setTimeout(()=>e.hidden=true,2900)}};
+ function show(name,html,wide=true){
+  panel(name,'<section class="pan3">'+html+'</section>','pantry',wide);
+  if(paint)for(const el of modal.querySelectorAll('[data-meal]'))paint(el,+el.dataset.meal)
+ }
+ function menu(invite=''){
+  const recent=offline?stored(recentKey):user.lastKitchen;
+  show('Bếp Đảo Mây','<div class="chooseShop">'+btn('mode','<b>Làm tự do</b><small>Thử công thức</small>','free',mode==='free')+btn('mode','<b>Mở quán</b><small>Đón khách, thu vàng</small>','serve',mode==='serve')+'</div>'+
+   btn('create','Tạo phòng · '+(mode==='free'?'Làm tự do':'Mở quán'),'','on')+
+   '<div class="joinPan"><input aria-label="Mã bếp" placeholder="Nhập mã bếp" maxlength="6" id="panCode" value="'+esc(invite)+'">'+btn('join','Vào phòng')+'</div>'+
+   (/^B[A-Z0-9]{5}$/.test(recent)?btn('resume','Mở lại bếp '+recent,recent):'')+
+   '<p class="panNote">'+(offline?'Chỉ lưu mã trên máy này. Đăng nhập online để rủ bạn.':'Mỗi mã lưu một quán riêng. Tối đa 4 người cùng bếp.')+'</p>',false);
+  m('#panCode').onkeydown=e=>{if(e.key==='Enter')m('[data-pan=join]').click()}
+ }
+ function schedule(ms){clearTimeout(timer);if(visible&&!offline)timer=setTimeout(sync,ms)}
+ function receive(r){
+  if(r.state)state=r.state;code=r.code;rev=r.rev;me=r.me;players=r.players;delta=r.now-Date.now();
+  if($('.code3'))$('.code3').textContent=code+' · '+players.length+'/4'
+ }
+ async function enter(key){
+  if(loading)return;
+  if(key&&!/^B[A-Z0-9]{5}$/.test(key)){toast('Nhập mã bếp gồm 6 ký tự, bắt đầu bằng B.');return}
+  loading=true;const id=++epoch;
   try{
-   const {openShop}=await import('./cafe.js');
-   if(id!==session)return;
-   const scene=await openShop({root,user,me,others,save,free,active:()=>id===session&&active(),job:()=>j,
-    arrived:k=>{station=k;pending='';display()},
-    leave:()=>{if(j)j.sort=false;station='';display()},change:k=>{pending=k;display()},interact:visit,done:advanced,sale:finish,notify:toast,sound:tone});
-   if(id!==session){scene?.stop();return}
-   view=scene;$('#enterShop').remove();if(challenge){reset(challenge.kind);visit(route(j)[0])}loop=setInterval(refreshHeader,300);refreshHeader()
-  }catch(e){
-   if(id!==session)return;
-   console.error(e);
-   $('#enterShop').innerHTML=icon(0)+'<h3>Chưa mở được quán 3D</h3><p>Hãy dùng trình duyệt hỗ trợ WebGL và bật tăng tốc đồ họa.</p>'+btn('back','Về sảnh','','yellow')
-  }
- };
+   const [r,lib]=await Promise.all([
+    offline?null:request({action:key?'join':'create',code:key,mode}),
+    import('./restaurant.js?v=island3d1')
+   ]);
+   if(id!==epoch||!m('.pan3')||!modal.open)return;
+   if(offline){
+    code=key||'B'+Array.from(crypto.getRandomValues(new Uint8Array(5)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join('');
+    state=key?stored('kitchen.'+key):startRoom(mode,Date.now());
+    if(!state){toast('Chưa có mã bếp này trên máy.');return}
+    players=[{id:0,hero:user.hero,name:user.name,look:user.look}];me=0;delta=0;
+    persist('kitchen.'+code,state);persist(recentKey,code)
+   }else{receive(r);user.lastKitchen=code;save()}
+   pin=-1;mode=state.mode;aimTag='';tab=0;kind='cup';size=500;style=0;
+   close();visible=true;root.hidden=false;document.querySelector('#lobby').hidden=true;
+   root.innerHTML='<canvas class="panorama" aria-label="Bếp 3D"></canvas><div class="people3"></div>'+
+    '<div class="panTop">'+btn('back',ic('door')+'<span>Sảnh</span>')+btn('copy','<span class="code3">'+code+' · '+players.length+'/4</span>')+btn('camera',user.thirdKitchen?'Góc 3':'Góc 1')+btn('map','Xếp quán')+btn('book','Sổ món')+btn('help','?')+'</div>'+
+    '<div class="panOrders"></div><div class="panTip" hidden></div><div class="pad3d"><i></i></div><div class="panDot"></div><output class="info3" hidden></output>'+
+    '<div class="carry3"></div><div class="panKeys"></div><div class="panBar">'+btn('base','Ly & bánh')+btn('stock','Nguyên liệu')+btn('tools','Dụng cụ')+'</div>';
+   root.className=mode==='serve'?'serving3':'';
+   paint=lib.paintMeal;art=lib;
+   view=lib.restaurant({root,user,read,aim,tap,head});
+   busy=false;queue.length=0;schedule(200);orders();
+   msg(key?'Đã vào bếp '+code:'Kéo để nhìn · Chạm để lấy hoặc đặt đồ');
+  }catch(e){console.error(e);if(visible)back();toast(e.status?e.message:'Chưa mở được bếp. Hãy thử lại.')}
+  finally{loading=false}
+ }
  function hide(){
-  if(challenge){reset();challenge=null}session++;clearInterval(loop);view?.stop();view=null;root.hidden=true;root.replaceChildren();station='';pending='';
+  if(!visible)return;
+  visible=false;clearTimeout(timer);
+  if(!offline)request({action:'leave',code}).catch(()=>{});
+  else{
+   const obj=held();if(obj)Object.assign(obj,{by:null,x:view?.at.x||0,z:view?.at.z||0});
+   persist('kitchen.'+code,state)
+  }
+  epoch++;view?.stop();view=null;root.hidden=true;root.replaceChildren();heldStart=0
  }
  function back(){
-  if(!active())return;
-  if(challenge){challenge.exit();return}
-  if(station||pending){view?.unfocus();return}
+  if(queue.length){msg('Đợi bếp lưu xong nhé…');schedule(0);return}
   hide();onBack()
  }
- function refreshHeader(){
-  if(!active())return;
-  const amount=user.coins.toLocaleString('vi');
-  if($('#cash').dataset.n!==amount){$('#cash').dataset.n=amount;$('#cash').innerHTML=ic('coin')+amount}
-  const code=roomCode(),el=$('#invite3'),label=code?code+' · '+people().length+'/4':'Mời bạn';
-  if(el.dataset.label!==label){el.dataset.label=label;el.innerHTML=ic('users')+'<span>'+label+'</span>'}
-  const peers=others(),list=$('#crowd'),hash=peers.map(p=>[p.id,p.name,p.hero,p.cafe.step].join('/')).join('|');
-  for(const p of peers){
-   const a=p.cafe.say;
-   if(!a||heard.get(p.id)===a.id||(a.to!==me()&&a.to!==4))continue;
-   heard.set(p.id,a.id);toast(p.name+' · '+talk[a.line]);tone(720)
+ async function sync(){
+  if(!visible||busy||offline)return;
+  busy=true;const id=epoch,entry=queue[0];let delay=players.length>1?310:880;
+  try{
+   const r=await request({action:'sync',code,rev,at:view.at,...entry});
+   if(id!==epoch)return;
+   receive(r);if(entry){queue.shift();reward(r.result)}orders()
+  }catch(e){
+   if(id!==epoch)return;
+   if([401,403,404].includes(e.status)){hide();onBack();toast(e.message);return}
+   if(e.status===400&&entry){queue.shift();msg(e.message)}
+   else{msg('Đang kết nối lại…');delay=1400}
+  }finally{if(id===epoch){busy=false;schedule(queue.length&&delay!==1400?10:delay)}}
+ }
+ function send(cmd){
+  if(!visible)return;
+  tone();
+  if(!offline){
+   if(queue.length>=3){msg('Đang lưu thao tác…');return}
+   queue.push({cmd,nonce:crypto.randomUUID()});schedule(0);return
   }
-  if(list.dataset.key!==hash){
-   list.dataset.key=hash;
-   list.innerHTML=peers.map(p=>btn('watch',face(p.hero)+'<span>'+esc(p.name)+(people().filter(q=>q.name===p.name).length>1?' #'+(p.id+1):'')+'</span>',p.id)).join('');
-   drawFaces(list)
+  const next=JSON.parse(JSON.stringify(state)),result=operate(next,me,cmd,clock());
+  if(result.error){msg(result.error);return}
+  state=next;
+  if(!persist('kitchen.'+code,state))toast('Bộ nhớ máy đã đầy.');
+  reward(result);orders()
+ }
+ function reward(result){
+  if(!result)return;
+  if(result.note)msg(result.note);
+  const dish=result.finished;if(!dish)return;
+  const {coins=0,stars=0}=result,k=dish.kind==='cup'?'tea':dish.kind;
+  if(k!=='cake'){
+   const d=fresh(k);
+   if(k==='pizza')d.pieces=dish.parts.filter(p=>!isLiquid(p.id)&&p.id!=='cheese').map(p=>({k:p.id,x:p.x*22000/dish.size,y:p.z*22000/dish.size,a:0}));
+   else d.extras=dish.parts.filter(p=>['pearl','jelly','pudding','cream','oreo'].includes(p.id)).map(p=>p.id);
+   user.latestDish=d
   }
-  const peek=$('#peek3');if(!tray.open||!peek)return;
-  const p=peers.find(p=>p.id===+peek.dataset.peer),raw=p?.cafe?.dish,tag=[raw,p?.cafe?.step,p?.cafe?.stage,p?.cafe?.say?.id].join('|');
-  if(peek.dataset.last===tag)return;peek.dataset.last=tag;
-  const d=unpack(raw);
-  peek.innerHTML='<b>'+(!p?'Đã rời bếp':tasks[p.cafe.step]||'Đang đi lại')+'</b>'+(d?'<canvas width="480" height="480"></canvas><p>'+description(d)+'</p>':'<p>Khi có món trên khay, bạn sẽ thấy các chi tiết tại đây.</p>');
-  if(p){
-   const a=p.cafe.say;
-   if(a&&(a.to===me()||a.to===4))peek.insertAdjacentHTML('beforeend',line(talk[a.line]));
-   const choices=p.cafe.stage==='done'?[11,12,8]:[8,9,3,4];
-   peek.insertAdjacentHTML('beforeend','<div class="talk10">'+choices.map(n=>btn('speak',talk[n],n)).join('')+'</div>')
+  user.notebook=[dish,...(user.notebook||[])].slice(0,16);
+  if(coins){user.coins+=coins;user.xp+=stars*5;user.sales[k]=(user.sales[k]||0)+1;chime()}
+  earn({cook:1,[k]:1,serve:stars?1:0,happy:stars>=3?1:0});
+  save();msg(stars?'★ '+stars+'/5 · '+result.note+' · +'+coins+' vàng':'Đã lưu công thức vào Sổ món.')
+ }
+ function head(n,t,el,status){
+  if(!el){
+   el=document.createElement('button');el.dataset.pan='guest';$('.people3').append(el);return el
   }
-  if(d)renderFood(peek.querySelector('canvas'),d,p.cafe.stage==='done')
+  el.dataset.value=t.i;
+  el.innerHTML=status==='waiting'?image(t.order)+'<b>Bàn '+(n+1)+'</b>':status==='eating'?'Đang ăn…':'★ '+t.rating.stars+' <b>+'+t.rating.coins+' vàng</b>';
+  if(status==='waiting')paint(el.querySelector('canvas'),t.order)
  }
- function send(){
-  if(!active())return;
-  const {x=0,z=2,yaw=0}=view?.self||{};
-  return {free,layout:me()===0?user.layout:undefined,say:say?.until>Date.now()?say:undefined,x:Math.round(x*100+500),y:Math.round((z+14.6)*50),yaw:Math.round(yaw*180/Math.PI)%360,dir:yaw<0?-1:1,step:j?.step||'',
-   stage:j?.step==='ready'?'done':view?.held()?'cooking':j?'edit':'walk',dish:previewReady(j)?pack(j.d):''}
+ function orders(){
+  if(mode!=='serve')return;
+  const el=$('.panOrders');
+  const key=state.tables.map(t=>[t.i,t.order,t.rating?clock()>=t.until?2:1:0,t.arrive<=clock()]).join();
+  if(key===el.dataset.key)return;
+  el.dataset.key=key;
+  el.innerHTML=state.tables.map((t,n)=>t.arrive>clock()?'':btn('guest','<b>'+(n+1)+'</b>'+(t.rating?clock()<t.until?'…':ic('coin'):image(t.order)),t.i)).join('');
+  for(const c of el.querySelectorAll('canvas'))paint(c,+c.dataset.meal)
  }
- function reset(kind=null){
-  j=kind?{...begin(kind),free,target:free?null:order(kind)}:null;recipe=null
- }
- function visit(k){
-  if(!view)return;
-  if(challenge&&(!j||k!==route(j)[0]))return;
-  if(!j&&k==='serve'){if(free){book();return}chat();return}
-  if(!j&&k!=='serve')reset(['milk','shake','brew','cups'].includes(k)?'tea':'pizza');
-  view.go(k)
- }
- function guestTitle(kind){
-  if(free)return '<b>'+(kind==='tea'?'Pha trà sữa':'Làm pizza')+'</b>';
-  const o=order(kind);
-  return '<b>'+esc(names[o.guest])+' · '+o.name+'</b><small>'+o.needs.map(k=>title[k]).join(' + ')+'</small>'
- }
- function display(){
-  if(!active())return;
-  const hud=$('#floorHud'),drawer=$('#station'),loc=station?'work':'walk';root.dataset.view=loc;
-  drawer.hidden=!station;hud.hidden=!!station;
-  if(station){renderStation();return}
-  const guide='';
-  if(pending)hud.innerHTML=btn('release',ic('pin')+' Đang đến '+places[pending][0].toLowerCase()+' · Dừng','','moving3');
-  else if(!j)hud.innerHTML=guide+'<div class="tickets">'+['pizza','tea'].map((k,i)=>btn('start',(free?icon(i):sample(order(k)))+'<span>'+guestTitle(k)+'</span>'+ic('next'),k,'ticket '+k)).join('')+'</div>';
-  else{
-   const [where,action]=route(j);
-   hud.innerHTML='<div class="drive">'+btn('plan',(free?icon(j.kind==='pizza'?0:1):sample(order(j.kind)))+'<span><small>'+places[where][0]+'</small><b>'+(free&&j.step==='ready'?'Trưng bày món':action)+'</b></span>','','guide3')+btn('go',ic('pin')+'Đi tới',where,'move3')+btn('drop',ic('reload'),'','cancel3').replace('<button','<button aria-label="Làm lại từ đầu"')+'</div>'
+ function guest(i){
+  const t=state.tables.find(t=>t.i===i);if(!t)return;
+  const near=Math.hypot(center(i).x-view.at.x,center(i).z-view.at.z)<2.25;
+  if(t.rating){
+   if(clock()<t.until){msg('Khách đang ăn…');return}
+   if(near)send({type:'collect',i});else msg('Lại gần bàn để nhận '+t.rating.coins+' vàng và xem đánh giá.');
+   return
   }
-  paint(hud)
+  if(held()&&vessels[held().kind]&&near){send({type:'serve',i});return}
+  recipe(t.order,'Bàn '+(state.tables.indexOf(t)+1)+' · ')
  }
- function renderStation(){
-  const el=$('#station'),s=j?.step,match=j&&route(j)[0]===station;
-  el.innerHTML='<div id="toolHead">'+btn('release',ic('prev')+(challenge?'Thoát':'Rời quầy'))+
-    '<span class="ownerPlate">'+esc((j.kind==='pizza'?'Bánh của ':'Trà nhà ')+playerName())+'</span>'+
-    (match&&s==='ready'&&!challenge?btn('openSave','Lưu / Ảnh'):match&&['stock','cup','mix','roll','finish','fill'].includes(s)?btn('sort',j.sort?'Xong':'Xếp kệ'):'')+'</div>'+
-    (match?'<section id="quickCook" data-step="'+s+'"></section>':'<section class="wrongStation">'+btn('go',ic('pin')+places[route(j)[0]][0],route(j)[0],'yellow')+'</section>')+
-    '<div id="shelf9" hidden></div><div id="hint9" aria-live="polite"></div><div id="meter9" hidden><i></i></div>';
- 
+ function aim(p){
+  aimed=p;
+  if(mode==='serve'&&offline&&Math.floor(clock()/500)!==latest){latest=Math.floor(clock()/500);orders()}
+  const h=held(),o=p?.obj,key=[h?.id,h?.parts[0]?.amount,o?.id,p?.k,p?.i,h?.baked,queue.length,user.coins].join();
+  if(aimTag===key)return;aimTag=key;
+  const liquid=h?.kind==='part'&&isLiquid(h.parts[0].id);
+  $('.carry3').textContent=(queue.length?'Lưu… · ':'')+(h?title(h):o?title(o):p?furniture[p.k]||'Sàn':'')+(mode==='serve'?'  ·  '+user.coins+' vàng':'');
+  const take=h?liquid?'Rót':h.kind==='part'?'Rải':'Đặt':o?o.kind==='spill'?'Lau':'Cầm':p?.k==='table'?'Bàn':stockKeys.includes(p?.k)?'Lấy đồ':'Chọn';
+  $('.panKeys').innerHTML=(liquid?btn('place','Đặt chai'):'')+(h?btn('trash','Bỏ'):'')+btn(liquid?'pour':'use',take,'',true)
  }
- function finish(){
-  const k=j.kind,d=j.d,o=order(k),customer=j.guest;
-  if(challenge){challenge.serve(pack(d));return}
-  lastDish=d;user.latestDish=copyDish(d);
-  const r=free?null:review(d,o,customer),xp=free?15:r.stars*8,coins=free?30:r.stars*25;
-  if(r){
-   user.sales[k]++;user.served[customer]++;
-   user.reviews.unshift({guest:customer,name:o.name,...r});user.reviews.length=Math.min(24,user.reviews.length)
-  }
-  user.xp+=xp;user.coins+=coins;earn({cook:1,[k]:1,serve:r?1:0,happy:r?.stars>=3?1:0});save();chime();reset();view.unfocus();refreshHeader();
-  panel(free?'Món của mình':'Khách đánh giá','<div id="sale3">'+(r?'<div class="compare10"><div>'+sample(o)+'Mẫu của khách</div><div><canvas id="mine10" width="360" height="360"></canvas>Món của bạn</div></div><div class="stars10">'+'★'.repeat(r.stars)+'☆'.repeat(5-r.stars)+'</div><h3>'+esc(names[customer])+'</h3>'+line(r.reply):'<canvas id="mine10" width="420" height="420"></canvas>'+line(description(d)))+'<p>'+ic('coin')+' +'+coins+' xu · +'+xp+' XP</p>'+btn('photo','Chụp ảnh cùng món','sale','light primary')+btn('group','Chụp cùng bạn bè','sale','blue primary')+btn('continue',free?'Làm món khác':'Nhận đơn tiếp','','yellow primary')+'</div>','sale3');
-  paint(tray);renderFood($('#mine10'),d,true)
+ function apply(p,amount){
+  if(!p){msg('Nhìn xuống mặt bàn hoặc sàn.');return}
+  const h=held();
+  send({type:h.kind==='part'?'apply':'place',id:p.id,x:p.x,z:p.z,amount})
  }
- function advanced(was){
-  chime();
-  if(j.step==='ready')j.guest=order(j.kind).guest;
-  if(route(j)[0]!==station){visit(route(j)[0]);return}
-  display();view.refresh()
+ function tap(p){
+  if(!p){msg('Tiến lại gần hoặc kéo xuống để nhìn bàn.');return}
+  const h=held();
+  if(p.k==='table'&&mode==='serve'&&!p.obj&&(!h||vessels[h.kind])){guest(p.i);return}
+  if(h){apply(p);return}
+  if(p.obj){send({type:'take',id:p.id});return}
+  if(stockKeys.includes(p.k)){tab=stockKeys.indexOf(p.k);pantry();return}
+  if(p.k==='oven'){tools();return}
+  if(p.k==='bench'||p.k==='serve')base();else msg('Chọn Ly & bánh hoặc Nguyên liệu để bắt đầu.')
+ }
+ function base(){
+  if(held()){msg('Chạm mặt bàn để đặt đồ trước.');return}
+  const cup=kind==='cup',label=vessels[kind];
+  show('Chọn ly hoặc cốt bánh','<div class="panTabs">'+Object.keys(vessels).map(k=>btn('vessel',vessels[k][0],k,k===kind)).join('')+'</div><div class="customDish"><canvas width="300" height="250"></canvas><div><h3>'+label[style+1]+'</h3><div class="panTabs">'+label.slice(1).map((n,i)=>btn('style',n,i,i===style)).join('')+'</div><label>Kích cỡ · <output>'+size+(cup?' ml':' cm')+'</output><input type="range" id="sizePan" min="'+(cup?350:18)+'" max="'+(cup?900:42)+'" step="'+(cup?25:1)+'" value="'+size+'"></label>'+(kind==='pizza'?'<p>Đế từ bột đã ủ. Có thể thêm sốt, rắc nhân hoặc nướng trước.</p>':'<div class="dyes3">'+palette.map(c=>btn('color','<i style="background:#'+c.toString(16)+'"></i>',c,c===color)).join('')+'</div>')+'</div></div>'+btn('make','Cầm '+label[0].toLowerCase(),'','on'));
+  const draw=()=>art.preview(m('.customDish canvas'),{kind,size,style,color,parts:[],baked:0});
+  m('#sizePan').oninput=e=>{size=+e.target.value;m('.customDish output').textContent=size+(cup?' ml':' cm');draw()};draw()
+ }
+ function pantry(){
+  if(held()){msg('Đặt đồ hoặc rót hết trước khi lấy thêm.');return}
+  const ids=Object.keys(stock[tab][1]);
+  const order=user.stockOrder?.[tab]?.filter(k=>ids.includes(k))||[];
+  const all=[...new Set([...order,...ids])];
+  show('Kệ nguyên liệu','<div class="panTabs pantryTabs">'+stock.map(([n],i)=>btn('tab',n,i,tab===i)).join('')+'</div><div class="shelf3">'+all.map(k=>btn('portion','<i style="--ink:#'+art.tint(k).toString(16).padStart(6,'0')+'"></i>'+ingredient[k],k)).join('')+'</div>'+btn('sort','Đổi vị trí trên kệ'));
+  if(tool==='sort')m('[data-pan=sort]').textContent='Chọn 2 ô để đổi · Xong'
+ }
+ function quantity(key){
+  const wet=isLiquid(key),unit=wet?' ml':' g',max=wet?900:120,n=pin>=0?specials[pin][4][key]:null;
+  const value=n||(wet?100:20);
+  show(ingredient[key],'<div class="customDish"><canvas width="300" height="250"></canvas><div><label>Lượng lấy · <output>'+value+unit+'</output><input id="qty3" type="range" min="1" max="'+max+'" value="'+value+'"></label><div class="panTabs">'+(wet?[5,15,30,50,100,150,200,300]:[5,10,20,30,50,60,80,100]).map(i=>btn('preset',i+unit,i)).join('')+'</div></div></div><p>'+(wet?'Chạm để rót hết, giữ nút Rót để đong từng phần. Có thể đổ ra ngoài ly.':'Chạm đúng vị trí trên bánh, vào miệng ly hoặc đặt thẳng lên bàn.')+'</p><div class="panTabs">'+btn('stock','Đổi nguyên liệu')+btn('get','Cầm lên',key,true)+'</div>');
+  art.preview(m('.customDish canvas'),{kind:'part',parts:[{id:key,amount:value,x:0,z:0}]});
+  m('#qty3').oninput=e=>m('.customDish output').textContent=e.target.value+unit
+ }
+ function tools(){
+  const h=held()||aimed?.obj;
+  if(!h||!vessels[h.kind]){msg('Cầm ly hoặc bánh, hay nhìn vào món cần chỉnh.');return}
+  const cup=h.kind==='cup';
+  show(title(h),'<div class="customDish"><canvas width="300" height="250"></canvas><div><p>'+esc(chips(h))+'</p><p>'+(cup?h.parts.reduce((a,b)=>a+b.amount,0)+' / '+h.size+' ml':h.kind==='pizza'?'Độ nướng '+Math.round(h.baked*100)+'%':'Cốt '+vessels.cake[h.style+1])+'</p><div class="panTabs">'+(cup?btn('op',h.mixed?'Phân lớp':'Khuấy','mix')+btn('op',h.lid?'Mở nắp':'Đậy nắp','lid'):(h.kind==='pizza'?btn('op','Nướng thêm 25%','bake'):'')+btn('op',h.cut?'Ghép miếng':'Cắt bánh','cut'))+'</div></div></div>'+(held()&&mode==='free'?btn('finish','Hoàn thành & lưu công thức','','on'):btn('ok','Tiếp tục','','on')));
+  art.preview(m('.customDish canvas'),h)
  }
  function book(){
-  const rows=user.book.map((r,i)=>'<div><button data-k="guide" data-v="'+i+'"><canvas width="240" height="240" data-recipe="'+i+'"></canvas><b>'+esc(r.name)+'</b></button>'+btn('forget','Xóa',i)+'</div>').join('');
-  panel('Sổ món',line('Mở công thức để xem cách làm. Bạn vẫn tự lấy nguyên liệu từ đầu.')+
-   (rows?'<div class="recipe3">'+rows+'</div>':line('Khi hoàn tất một món, bạn có thể lưu công thức ở quầy giao món.'))+
-   '<h3>Chọn món</h3>'+['pizza','tea'].map((kind,i)=>btn('start',icon(i)+'<span>'+guestTitle(kind)+'</span>',kind,'ticket '+kind)).join(''),'book3',true);
-  tray.querySelectorAll('[data-recipe]').forEach(c=>renderFood(c,user.book[+c.dataset.recipe].d,true))
+  show('Sổ món · Chỉ gợi ý','<div class="shelf3 meals3">'+specials.map(([name],n)=>btn('recipe',image(n)+name,n)).join('')+'</div><h3>Món bạn làm</h3>'+(user.notebook||[]).map(o=>'<details><summary>'+esc(title(o))+'</summary><p>'+esc(chips(o))+'</p></details>').join('')+(user.notebook?.length?'':'<p>Lưu món ở Dụng cụ hoặc hoàn thành đơn để xem lại.</p>'))
  }
- function showPlan(v=-1,kind=j?.kind){
-  const o=order(kind),pic=free?recipe:o;
-  panel(free?'Công thức sáng tạo':'Phiếu gọi món','<div class="plan3">'+
-   (pic?'<div class="order10"><canvas id="target10" width="420" height="420"></canvas><span><h3>'+esc(pic.name)+'</h3>'+line(description(pic.d))+
-     (pic.d.kind==='pizza'?line(pic.d.pieces.length+' miếng nhân'):line('Ống hút '+['trơn','sọc','nơ','hoa'][pic.d.strawKind||0]))+'</span></div>':'')+
-   (free?'':'<div class="quote10">'+face(o.guest)+'<span><b>'+esc(names[o.guest])+'</b><br>'+reply(o,Math.max(0,v))+'</span></div><div class="talk10">'+greetings.map((s,i)=>btn('npc',s,kind+i,'',v===i)).join('')+'</div>')+
-   (j?.kind===kind?'<details><summary>Xem các bước</summary><ol>'+stepList(kind).map(s=>'<li class="'+(s===j.step?'now':'')+'">'+(free&&s==='ready'?'Trưng bày món':route({step:s})[1])+'</li>').join('')+'</ol></details>'+btn('continue','Tiếp tục','','yellow primary'):btn('start','Nhận đơn',kind,'yellow primary'))+'</div>','plan',true);
-  if(pic)renderFood($('#target10'),pic.d,true)
+ function recipe(n,prefix=''){
+  const [name,k,s,v,need,steps]=specials[n];
+  show(prefix+name,'<div class="customDish">'+image(n)+'<div><h3>'+vessels[k][v+1]+' · '+s+(k==='cup'?' ml':' cm')+'</h3><p>'+Object.entries(need).map(([id,amount])=>portion({id,amount})).join(' · ')+'</p></div></div><ol>'+steps.map(t=>'<li>'+t+'</li>').join('')+'</ol><div class="panTabs">'+btn('book','Xem món khác')+btn('pin','Ghim gợi ý',n,true)+'</div>')
  }
- function board(k=kindMenu){
-  kindMenu=k;
-  const controls=['pizza','tea','reviews'].map((key,i)=>btn('menu10',['Pizza','Trà sữa','Đánh giá'][i],key,'',k===key)).join('');
-  const reviews=user.reviews.map(r=>'<div class="quote10">'+face(r.guest)+'<span><b>'+esc(names[r.guest])+' · '+esc(r.name)+'</b><br><strong>'+'★'.repeat(r.stars)+'</strong> '+esc(r.reply)+'</span></div>').join('');
-  panel('Menu Tiệm 3 Anh Em','<div class="talk10">'+controls+'</div>'+(k==='reviews'?reviews||line('Chưa có đánh giá. Hãy vào Mở quán và phục vụ vị khách đầu tiên!'):
-  (free?line('Chọn mẫu để xem ảnh khi chế biến. Tự lấy nguyên liệu trên kệ.'):btn('order10','Đơn đang chờ · '+order(k).name,k,'yellow primary'))+
-  '<div class="menu10">'+menu.map((o,i)=>o.kind===k?btn('sample10',sample(o)+'<b>'+o.name+'</b>',i):'').join('')+'</div>')+
-  btn('book','Mở sổ món của mình','','light primary'),'menu10',true);
-  paint(tray)
+ function tip(){
+  const el=$('.panTip');el.hidden=pin<0;if(pin<0)return;
+  const [name,,,,,steps]=specials[pin];
+  el.innerHTML=btn('recipe',name,pin)+btn('unpin','×')+'<div>'+steps[step]+'</div>'+btn('hint','‹',-1)+' '+(step+1)+' / '+steps.length+' '+btn('hint','›',1)
  }
- function chat(to=-1){
-  listener=to;const peers=others();
-  panel('Trò chuyện','<div class="talk10">'+btn('chat','Cả bếp',-1,'',to<0)+peers.map(p=>btn('chat',esc(p.name),p.id,'',p.id===to)).join('')+'</div>'+
-   (peers.length?'<div class="talk10">'+talk.map((s,i)=>btn('speak',s,i)).join('')+'</div>':line('Mời bạn vào chung bếp để trò chuyện, gọi món và đập tay.'))+
-   (!free?'<h3>Trò chuyện với khách</h3><div class="talk10">'+['pizza','tea'].map(k=>btn('order10',esc(names[order(k).guest])+' · '+order(k).name,k)).join('')+'</div>':'')+'<button class="yellow primary" data-act="invite">Mời bạn</button>','talk10',true)
+ function grid(){
+  show('Xếp quán','<div class="design3"><div class="board3">'+draft.map((k,i)=>btn('cell',i===40?'☆':k==='.'?'':furniture[k],i,i===selected).replace('<button','<button aria-label="Ô '+(i+1)+'" data-kind="'+k+'"')).join('')+'</div><div><p>Chọn đồ rồi chạm ô trống để đặt. Chọn hai ô để đổi chỗ. Giữ lối đi từ ☆.</p><div class="panTabs">'+Object.entries({...furniture,'.':'Xóa'}).map(([k,v])=>btn('piece',v,k,k===tool)).join('')+'</div></div></div><div class="panTabs">'+btn('reset','Mẫu có sẵn')+btn('arrange','Lưu bố trí','',true)+'</div>')
  }
- function furniture(){
-  if(me()!==0){toast('Chủ phòng có thể sắp xếp bàn ghế chung.');return}
-  draft??=user.layout.slice();
-  panel('Xếp quán',line('Chọn đồ rồi chạm ô sàn để đặt. Chọn Trống để dọn. Phía trên là khu bếp.')+
-   '<div class="talk10">'+furnishings.map((s,i)=>btn('place',s,i,'',place===i)).join('')+'</div>'+
-   '<div class="layout10">'+draft.map((it,i)=>btn('floor',furnishings[it]||'',i,'tile10 t'+it)).join('')+'</div>'+
-   line('Quầy giao món')+'<div class="raceBtns">'+btn('restore','Xếp mặc định','','light primary')+btn('setRoom','Lưu bố trí','','yellow primary')+'</div>','layout',true)
+ function help(){
+  show('Làm quen với bếp','<ol><li>Dùng cần trái hoặc WASD để đi. Kéo màn hình hoặc dùng phím mũi tên để nhìn. Chạm Góc 1 / Góc 3 để đổi camera.</li><li>Chọn ly hay bánh, chạm vị trí bất kỳ để đặt. Chạm lần nữa để cầm lên.</li><li>Lấy nguyên liệu và chạm vào ly hoặc mặt bánh. Giữ Rót để đong theo thời gian. Chạm vết đổ để lau.</li><li>Dụng cụ dùng để khuấy, đậy nắp, nướng, cắt hoặc lưu món tự làm.</li><li>Trong quán, chạm hình trên đầu khách để xem đơn. Cầm món đến gần và chạm bàn để giao. Đợi khách ăn rồi nhặt vàng trên bàn.</li></ol>'+btn('ok','Đã hiểu','','on'),false)
  }
- function prizes(){
-  panel('Quà 3 Anh Em',line('Đã xong '+(user.tasksDone||0)+' nhiệm vụ và thắng '+user.wins+' trận.')+'<div class="stack rewards3">'+rewards.map(r=>'<div class="row">'+tile(r.pizza)+tile(r.tea)+'<div><b>'+r.label+'</b><small>'+title[r.pizza]+' & '+title[r.tea]+'</small></div>'+ic(earned(r,user)?'check':'lock')+'</div>').join('')+'</div>','prizes');paintIcons(tray)
- }
- function how(){
-  panel('Tiệm 3 Anh Em','<div class="guide"><p><b>Đi lại</b> Dùng WASD hoặc cần tròn. Kéo để nhìn quanh. Mũi tên trái, phải để xoay. Phím Q để quay lại hoặc rời quầy.</p><p><b>Tiếp cận</b> Chạm quầy, chọn phiếu món hoặc bấm Đi tới. Nhấn E khi ở gần để thao tác. Chọn Đi lại để tự tìm quầy khác.</p><p><b>Chế biến</b> Chạm nguyên liệu hoặc kéo xuống bàn. Đổi kệ bằng hai nút bên số trang. Chọn Xong để sang bước tiếp.</p><p><b>Bán món</b> Chạm hình mẫu để xem chi tiết và hỏi khách. Giao đúng người, chọn đúng vị và trang trí giống mẫu để nhận tối đa 5 sao. Ở chế độ tự do, kéo món lên kệ để trưng bày.</p><p><b>Bạn bè</b> Chọn Mời bạn. Bấm tên bạn cùng phòng để xem họ đang làm gì.</p></div>'+btn('continue','Vào bếp','','yellow primary'),'how3')
- }
- function click(e){
-  const b=e.target.closest('button[data-k]');if(!b||!active()||b.disabled)return;
-  const k=b.dataset.k,v=b.dataset.v,n=+v;const d=j?.d;tone();
-  if(challenge&&!['release','plan','sort','continue','go','npc','back'].includes(k))return;
-  if(k==='sort'){j.sort=!j.sort;renderStation();view.refresh();return}
-  if(k==='menu10'){board(v||kindMenu);return}
-  if(k==='order10'){showPlan(-1,v);return}
-  if(k==='npc'){showPlan(+v.slice(-1),v.slice(0,-1));return}
-  if(k==='sample10'){
-   const o=menu[n];panel(o.name,'<div id="peek3">'+sample(o)+line(description(o.d))+(free?btn('start','Thử làm món này','m'+v,'yellow primary'):line('Mở chế độ tự do để tập làm mẫu này.'))+btn('menu10','Trở lại menu',o.kind,'light primary')+'</div>','sample10');paint(tray);return
-  }
-  if(k==='furniture'){draft=null;furniture();return}
-  if(k==='place'){place=n;furniture();return}
-  if(k==='floor'){draft[n]=place;furniture();return}
-  if(k==='restore'){draft=arrangement.slice();furniture();return}
-  if(k==='setRoom'&&me()===0&&draft){user.layout=draft.slice();save();close();toast('Đã xếp lại quán');return}
-  if(k==='chat'){chat(v?n:-1);return}
-  if(k==='speak'){say={id:Date.now()%2000000000,line:n,to:listener===-1?4:listener,until:Date.now()+4500};close();toast('Bạn · '+talk[n]);return}
+ function action(e){
+  const b=e.target.closest('[data-pan]');if(!b)return;
+  const k=b.dataset.pan,v=b.dataset.value,n=+v;
+  if(k==='mode'){mode=v;menu(m('#panCode').value);return}
+  if(k==='create'){enter();return}
+  if(k==='resume'){enter(v);return}
+  if(k==='join'){const value=m('#panCode').value.trim().toUpperCase();if(value)enter(value);else toast('Nhập mã phòng bếp.');return}
+  if(!visible)return;
   if(k==='back'){back();return}
-  if(k==='release'){if(challenge)challenge.exit();else view?.unfocus();return}
-  if(k==='go'){visit(v);return}
-
-  if(k==='how'){how();return}
+  if(k==='ok'){close();return}
+  if(k==='help'){help();return}
+  if(k==='copy'){show('Phòng '+code,'<p>'+(offline?'Bếp này chỉ lưu trên thiết bị.':'Gửi mã cho tối đa 3 người bạn. Nhập lại mã để tiếp tục.')+'</p>'+btn('copyCode','Sao chép mã')+(!offline?btn('link','Sao chép lời mời'):'')+'<p>'+players.map(p=>esc(p.name)).join(' · ')+'</p>',false);return}
+  if(k==='copyCode'||k==='link'){copy(k==='link'?location.origin+location.pathname+'?bep='+code:code);return}
+  if(k==='camera'){user.thirdKitchen=view.toggle();b.textContent=user.thirdKitchen?'Góc 3':'Góc 1';save();return}
+  if(k==='use'){tap(view.pick());return}
+  if(k==='place'){const p=view.pick();if(p)send({type:'place',x:p.x,z:p.z});else msg('Nhìn xuống chỗ cần đặt.');return}
+  if(k==='trash'){send({type:'trash'});return}
+  if(k==='base'){base();return}
+  if(k==='vessel'){kind=v;size=kind==='cup'?500:kind==='cake'?22:30;style=0;base();return}
+  if(k==='style'||k==='color'){if(k==='style')style=n;else color=n;base();return}
+  if(k==='make'){close();send({type:'create',kind,size,style,color,...view.at});return}
+  if(k==='stock'){tool='';pantry();return}
+  if(k==='tab'){tool='';tab=n;pantry();return}
+  if(k==='sort'){tool=tool==='sort'?'':'sort';selected=null;pantry();return}
+  if(k==='portion'){
+   if(tool!=='sort'){quantity(v);return}
+   if(!selected){selected=v;b.classList.add('on');return}
+   const ids=[...modal.querySelectorAll('[data-pan=portion]')].map(b=>b.dataset.value),x=ids.indexOf(selected),y=ids.indexOf(v);
+   [ids[x],ids[y]]=[ids[y],ids[x]];user.stockOrder??={};user.stockOrder[tab]=ids;save();selected=null;pantry();return
+  }
+  if(k==='preset'){const q=m('#qty3');q.value=n;q.dispatchEvent(new Event('input'));return}
+  if(k==='get'){const amount=+m('#qty3').value;close();send({type:'create',kind:'part',key:v,amount,...view.at});return}
+  if(k==='tools'){tools();return}
+  if(k==='op'){close();view.action(v==='mix'?'spoon':v==='cut'?'knife':'');send({type:v,id:aimed?.id});return}
+  if(k==='finish'){close();send({type:'serve'});return}
+  if(k==='guest'){guest(n);return}
   if(k==='book'){book();return}
-  if(k==='prizes'){prizes();return}
-  if(k==='plan'){showPlan();return}
-  if(k==='continue'){close();return}
-  if(k==='watch'){
-   const p=others().find(o=>o.id===n);if(p){listener=n;panel('Xem '+esc(p.name),'<section id="peek3" data-peer="'+n+'"></section>'+btn('chat','Trò chuyện với '+esc(p.name),n,'yellow primary'),'watch3');refreshHeader()}return
+  if(k==='recipe'){recipe(n);return}
+  if(k==='pin'){pin=n;step=0;close();tip();return}
+  if(k==='unpin'){pin=-1;tip();return}
+  if(k==='hint'){step=Math.max(0,Math.min(specials[pin][5].length-1,step+n));tip();return}
+  if(k==='map'){draft=state.layout.slice();tool='';selected=null;grid();return}
+  if(k==='reset'){draft=defaultLayout();grid();return}
+  if(k==='piece'){tool=tool===v?'':v;selected=null;grid();return}
+  if(k==='cell'){
+   if(n===40)return;
+   if(tool)draft[n]=tool;
+   else if(selected==null)selected=n;
+   else{[draft[n],draft[selected]]=[draft[selected],draft[n]];selected=null}
+   grid();return
   }
-  if(k==='self'){
-   panel('Đầu bếp 3 Anh Em','<div class="identity">'+face(user.hero)+'<div><h3>'+esc(playerName())+'</h3>'+genders[user.hero]+' · Cấp '+(1+Math.floor(user.xp/100))+'</div></div>'+line('Bạn có thể chỉnh trang phục trong Tủ đồ ở sảnh.')+btn('continue','Về bếp','','yellow primary'),'chef3');
-   drawFaces(tray,looks(user));return
-  }
-  if(k==='group'){groupPhoto(v==='sale'?lastDish:v==='current'?d:user.book[n]?.d);return}
-  if(k==='photo'){import('./photo.js').then(m=>m.photo({panel,user,dish:v==='sale'?lastDish:v==='current'?d:user.book[n]?.d}));return}
-  if(k==='openSave'&&d){
-   panel('Lưu vào sổ món','<label>Tên món<input id="saveName" maxlength="30" value="'+esc(dishTitle(d))+'"></label>'+btn('save','Lưu công thức','','yellow primary')+btn('photo','Chụp ảnh cùng món','current','light primary')+btn('group','Chụp cùng bạn bè','current','blue primary'),'save9');return
-  }
-  if(k==='save'&&d){
-   const name=$('#saveName').value.trim()||dishTitle(d);
-   if(user.book.length>=30){toast('Sổ đã đầy. Hãy xóa bớt một công thức.');return}
-   if(user.book.some(r=>r.name===name&&JSON.stringify(d)===JSON.stringify(r.d))){toast('Bạn đã lưu công thức này.');return}
-   user.book.unshift({name,d:copyDish(d)});save();close();chime();toast('Đã lưu '+name);return
-  }
-  if(k==='forget'){panel('Xóa công thức?',line(esc(user.book[n].name))+btn('delete','Xóa khỏi sổ',v,'yellow primary')+btn('book','Giữ lại','','light primary'),'forget');return}
-  if(k==='delete'){user.book.splice(n,1);save();book();return}
-  if(k==='guide'){
-   const r=user.book[n];panel(esc(r.name),'<div id="peek3"><canvas width="460" height="460"></canvas>'+line(description(r.d))+btn('photo','Chụp ảnh cùng món',v,'light primary')+btn('group','Chụp cùng bạn bè',v,'blue primary')+btn('start','Làm từ đầu theo gợi ý',v,'yellow primary')+'</div>','guide3');renderFood($('#peek3 canvas'),r.d,true);return
-  }
-  if(k==='start'||k==='drop'||k==='switch'){
-   if(j&&k==='start'&&v===j.kind){close();visit(route(j)[0]);return}
-   if(j&&k!=='switch'){panel('Bỏ món đang làm?',line('Nguyên liệu và phần trang trí của món này sẽ được dọn đi.')+btn('switch','Dọn khay',v,'yellow primary')+btn('continue','Tiếp tục làm','','light primary'),'discard');return}
-   close();view?.unfocus();
-   if(!v){reset();display();view?.refresh();return}
-   const ref=v.startsWith('m')?menu[+v.slice(1)]:['pizza','tea'].includes(v)?null:user.book[n];reset(ref?.d.kind||v);recipe=ref;if(ref)j.target=ref;visit(route(j)[0]);return
-  }
+  if(k==='arrange'){close();send({type:'layout',layout:draft})}
  }
- root.addEventListener('click',click);tray.addEventListener('click',click);
- return {open,hide,active,back,send,recent:()=>j?.step==='ready'?j.d:lastDish}
+ root.addEventListener('click',action);modal.addEventListener('click',action);
+ root.addEventListener('pointerdown',e=>{
+  if(!e.target.closest('[data-pan=pour]'))return;
+  root.setPointerCapture(e.pointerId);heldStart=performance.now();view.pouring(true)
+ });
+ root.addEventListener('lostpointercapture',()=>{
+  if(!heldStart||!view)return;
+  const t=performance.now()-heldStart;heldStart=0;view.pouring(false);
+  if(held())apply(view.pick(),t<220?undefined:Math.round(t*.1))
+ });
+ window.addEventListener('pagehide',()=>{if(visible&&!offline)request({action:'leave',code}).catch(()=>{})});
+ return {menu,active:()=>visible,back,hide,send:()=>undefined,recent:()=>user.latestDish}
 }

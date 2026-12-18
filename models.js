@@ -1,8 +1,10 @@
-import {hairPaint,fabrics,eyes,makeup,heightOf,skinOf} from './closet.js';
-import * as T from './three.module.min.js';
-import {RoundedBoxGeometry} from './rounded.js';
-import {inks,straws,thumb} from './food-art.js';
-import {places} from './shop.js';
+import {makePet,animatePet} from './pets.js?v=island3d1';
+import {adorn} from './finery.js?v=island3d1';
+import {hairPaint,fabrics,eyes,makeup,heightOf,skinOf,lookFor} from './closet.js?v=island3d1';
+import * as T from './three.module.min.js?v=island3d1';
+import {RoundedBoxGeometry} from './rounded.js?v=island3d1';
+import {inks,straws,thumb} from './food-art.js?v=island3d1';
+import {places} from './shop.js?v=island3d1';
 export const pi=Math.PI;
 export const wood=0xab542c,oat=0xffefd2,honey=0xeaa05a,ivory=0xfffaf1,brass=0xf4ae43,red=0xe9442b,espresso=0x492b28,navy=0x24414c,green=0x168780,peach=0xff8292;
 export const teaColors={black:0xde975b,berry:0xf57998,matcha:0x88ab45,taro:0xb492ed,peach:0xffa744,cocoa:0x744434,melon:0x77ce89,coconut:0xffefd2,honey:0xffad16,coffee:0x9b5536,blue:0x7d89ee,galaxy:0x7455ed};
@@ -117,46 +119,34 @@ export function studio(){
   stone.scale.set(r,r*(id===4?1.48:1.08),r*.8);stone.rotation.set(.17,.27,.17);
   ball(g,-r*.25,r*.28,.69*r,.18*r,.23*r,.08*r,glow(0xfffefa),8);
   if(shine){
-   const star=group(g,.66*r,.76*r,.69*r);star.rotation.z=-.21;
-   for(const u of [0,1])ball(star,0,0,0,r*(u?.59:.088),r*(u?.086:.83),r*.05,glow(0xfffef7),8)
+   const glint=star(g,.66*r,.76*r,.69*r,r*.92,0xfffef7);
+   glint.rotation.z=-.21
   }
   return g
  }
  const orb=(p,x,y,z,r,c)=>ball(p,x,y,z,r,r,r,c);
  function petModel(parent,pet){
-   const g=group(parent),c=[0,ivory,0xff913c,ivory,0xff658a,0xffc935][pet]||ivory;
-   g.name='pet';
-   ball(g,0,0,0,.195,pet===1?.15:.18,.17,c,18);
-   if(pet===4)for(let k=-1;k<=1;k++)ball(g,.055*k,.184,.003,.036,.085,.04,0x54bd63).rotation.z=-.95*k;
-   if(pet===5){
-    ball(g,0,-.059,.087,.146,.116,.092,ivory);
-    for(let k=-1;k<=1;k++)cyl(g,.085*k,.174-Math.abs(k)*.017,0,.004,.094,0xe6882b,.037,5).rotation.z=-k*.5
-   }
-   if(pet===1)orb(g,0,.147,0,.044,peach);
-   for(const u of [-1,1]){
-    const x=.072*u;
-    ball(g,x,.015,.159,.023,.032,.016,espresso);
-    orb(g,x-.006,.027,.172,.008,ivory);
-    ball(g,.117*u,-.022,.137,.032,.016,.013,pet===4?0xffced1:peach);
-    if(pet===2){
-     cyl(g,.114*u,.161,-.016,.009,.169,c,.09,4).rotation.z=-.25*u;
-     cyl(g,.115*u,.17,.022,.005,.092,peach,.047,4).rotation.z=-.25*u;
-     for(const v of [-1,1])bar(g,[.142*u,-.025,.108],[.23*u,-.022+.031*v,.117],.006,espresso);
-     ball(g,u*.044,-.039,.154,.054,.038,.021,ivory)
-    }else if(pet===3){
-     ball(g,.092*u,.206,-.01,.059,.14,.052,c).rotation.z=-u*.23;
-     ball(g,.092*u,.217,.026,.032,.092,.023,peach).rotation.z=-u*.23
-    }else if(pet===4){
-     for(const v of [-1,1])ball(g,.2*u,.06+.065*v,-.041,.098,.05,.04,ivory).rotation.z=u*v*.7;
-     orb(g,.061*u,.106,.12,.013,0xffec8a)
-    }else ball(g,.182*u,.014,0,.076,.047,.048,pet===1?peach:0xff8722).rotation.z=-.35*u;
-    if(pet!==5)ball(g,.089*u,pet===1?-.126:-.157,.037,.059,.036,.056,c)
-   }
-   if(pet===5)ring(g,0,-.036,.181,.027,.012,0xff8252);
-   else ball(g,0,-.031,.177,.022,.016,.012,pet===2?espresso:0xb53357)
-   return g
+  return makePet(parent,pet,{group,ball,bar,cyl,ring,glow,jewel,batch,mesh})
+ }
+ function star(p,x,y,z,r,c){
+  const g=group(p,x,y,z);
+  const shape=geo('glint',()=>{
+   const outline=new T.Shape();
+   outline.moveTo(0,1);
+   for(const [x,y] of [[-.17,.18],[-.78,0],[-.17,-.18],[0,-1],[.17,-.18],[.78,0],[.17,.18]])outline.lineTo(x,y);
+   outline.closePath();
+   const geometry=new T.ShapeGeometry(outline);
+   // Explicit reverse faces for the CPU renderer, in the same draw call.
+   const indices=Array.from(geometry.index.array);
+   geometry.setIndex(indices.concat(indices.slice().reverse()));
+   return geometry
+  });
+  mesh(g,shape,glow(c),0,0,0).scale.setScalar(r);
+  g.userData.twinkle=true;
+  return g
  }
  function chef(parent,hero,look=[],name='',customer=false,armed=false){
+  if(hero===0||hero===1)look=lookFor(hero,look);
   const hue=[0xff5297,0x4462c6,0xaa55de,0xffad29][hero]||0xde567f;
   const color=hairPaint[look[8]]||[hue,0xf69494,0x5197d4,0xe1cebd][look[0]||0]||hue;
   const base=[0xd93667,0x2780cc,0x9a4acd,0x169872][hero],apron=fabrics[look[22]]||[base,0x24afd5,0xffae2c,0xb078ee][look[4]||0]||base;
@@ -172,12 +162,11 @@ export function studio(){
   a.scale.multiplyScalar(1+growth*.052);
   if(growth){
    for(let i=0;i<growth;i++){
-    const glint=group(a,[-.59,.61,.53][i],[1.52,1.17,1.74][i],.07);
-    glint.rotation.z=.24+i*.16;
-    for(let j=0;j<2;j++)ball(glint,0,0,0,j?.068:.018,j?.018:.088,.015,glow([0xffe469,0xffa2db,0x85ecff][i]),8)
+    const glint=star(a,[-.59,.61,.53][i],[1.52,1.17,1.74][i],.07,.092,[0xffe469,0xffa2db,0x85ecff][i]);
+    glint.rotation.z=.24+i*.16
    }
   }
-  const boot=fabrics[look[47]]||[0,0x59d3bf,red,brass][look[5]]||[navy,0xba6544,peach,0xb27644,ivory,brass][shoes];
+  const boot=fabrics[look[47]]||[0,0x59d3bf,red,brass][look[5]]||[navy,0xba6544,peach,0xb27644,ivory,brass,0xd9589c,0x1b5496,ivory,0x222743][shoes]||navy;
   const badge=(p,x,y,z,w,k)=>flat(p,x,y,z,w,w,icon(k));
 
   const cloth=coat||customer?apron:ivory;
@@ -219,8 +208,8 @@ export function studio(){
   if(look[49]||coat===0){
    if(customer)cyl(a,0,.521,0,.276,.034,trim,.284,22)
   }
-  if(print){
-   const z=(!customer||coat===3)?.326:.316;
+  if(print&&print!==7){
+   const z=(!customer||coat===3)?.326:coat>=11?.316:.274;
    if(print===4){
     if(!customer||coat===3){
      for(let y of [.68,.742])box(a,0,y,z,.339,.03,.017,trim,.008)
@@ -260,74 +249,6 @@ export function studio(){
    if(bag>1)badge(a,0,.68,-.436,.312,['','','bear','cat','berrybits','goldstar'][bag]).rotation.y=pi
   }
   const wing=wings||(look[6]===3?1:0);
-  // The four sets share a dye channel but have distinct cuts and silhouettes.
-  const palette=[
-   [0x552695,0xa891ff,0xffaff3,3],[0x106dab,0x32d8cd,0xc7ffe8,1],
-   [0x8a173f,0xff712b,0xffdf73,5],[0xb22261,0xff7dac,0xffedca,2]
-  ];
-  function spark(p,x,y,z,r,c){
-   const g=group(p,x,y,z);g.rotation.z=.15;
-   for(const t of [0,1])ball(g,0,0,0,r*(t?.73:.16),r*(t?.13:1),.009,glow(c),8)
-  }
-  if(coat>=7){
-   const [deep,mid,pale,id]=palette[coat-7];
-   for(const u of [-1,1]){
-    const shoulder=group(a,.261*u,.832,.065);
-    ball(shoulder,0,0,0,.142,coat===9?.078:.133,.128,apron);
-    ring(shoulder,0,-.049,0,.13,.017,metal(look),true,16);
-    for(let j=0;j<3;j++){
-     const h=.91-j*.04;
-     bar(a,[.213*u,h,.171],[.016*u,h-.16,.277],.02,[trim,deep,mid][j])
-    }
-    if(coat===9)for(let j=0;j<3;j++)ball(shoulder,u*(.067+j*.03),-.028*j,.084,.11,.034,.038,[metal(look),mid,deep][j]).rotation.z=-.33*u;
-    else for(let j=0;j<3;j++)ball(a,.098*u,.531+j*.02,.269,.112,.052,.03,[mid,pale,trim][j]).rotation.z=u*(.09+.35*j)
-   }
-   jewel(a,0,.734,.302,.08,id,look);
-   cyl(a,0,.523,0,.28,.062,deep,.29);
-   jewel(a,0,.516,.298,.05,id,look)
-  }
-  if(skirt>=6){
-   const [deep,mid,pale]=palette[skirt-6],fabric=bottom||mid;
-   if(skirt===8){
-    for(const u of [-1,1]){
-     cyl(a,.13*u,.355,0,.125,.252,fabric,.106);
-     cyl(a,.13*u,.249,0,.11,.035,trim);
-     const cape=group(a,.239*u,.483,-.18);cape.rotation.z=u*.32;
-     box(cape,0,-.108,0,.226,.448,.048,deep,.02);
-     box(cape,0,-.304,0,.221,.024,.053,metal(look))
-    }
-   }else{
-    const tiers=skirt===6?3:2;
-    for(let j=0;j<tiers;j++){
-     const h=.331+j*.065,r=.433-j*.042;
-     cyl(a,0,h,0,.249,.188,[fabric,mid,fabric][j],r,32);
-     ring(a,0,h-.09,0,r,.015,[trim,pale,metal(look)][j],true);
-    }
-    for(let i=0;i<12;i++){
-     const t=i*pi/6,g=group(a);g.rotation.y=t;
-     const flounce=ball(g,0,.371,.343,.095,.131,.029,i%2?fabric:skirt===9?pale:mid);
-     flounce.rotation.x=-.79;flounce.rotation.z=skirt===7?.42:0;
-     orb(g,0,.302,.429,.019,glow(pale))
-    }
-   }
-  }
-  if(wing>=5){
-   const [deep,mid,pale,id]=palette[wing-5];
-   for(const u of [-1,1]){
-    const fan=group(a,.235*u,.746,-.265);fan.rotation.y=-u*.092;
-    const feathers=[[1.01,.56,-.24,-.79],[.83,.29,-.16,-.64,-1.14],[1.11,.83,.59,.35,.11,-.12],[1.19,.68,.1,-.53]][wing-5];
-    feathers.forEach((theta,i)=>{
-     const r=(wing===7?.89-i*.058:[.87,.68,.56,.42,.35][i])*.5;
-     const plume=group(fan,0,0,i*.019);plume.rotation.z=u*(theta-pi/2);
-     const w=wing===7?.078:wing===5?.16:.121;
-     ball(plume,0,r,0,w,r,.038,deep);
-     ball(plume,0,r,.021,w*.9,r*.94,.032,i%2?mid:pale);
-     ball(plume,0,r*.8,.038,w*.62,r*.68,.025,i%2?pale:mid);
-     if(i%2===0)jewel(plume,0,r*1.48,.052,w*.39,id,look,false)
-    });
-    spark(fan,u*.53,.515,.09,.071,pale);spark(fan,u*.46,-.069,.22,.049,ivory)
-   }
-  }
   if(wing&&wing<5)for(const u of [-1,1])for(let i=0;i<4;i++){
    const c=wing===4?[red,brass,green,0x9369ea][i]:[0,ivory,0xad86f8,0x423667][wing];
    ball(a,u*(.334+i*.054),.644+i*.086,-.252,.099,.231,.063,c).rotation.z=-u*(.73+i*.052)
@@ -364,7 +285,6 @@ export function studio(){
    const locks=style===1||style===3;
    ball(top,u*.389,locks?-.049:.04,.155,.096,style===3?.392:locks?.288:.199,.129,color).rotation.z=u*.12;
    if(style===2||!style&&hero===2)ball(top,u*.43,.169,-.13,.194,style===2?.191:.256,.19,color);
-   if(style===4)for(let i=0;i<4;i++)ball(top,u*(.398+.04*Math.sin(i*2)),.119-i*.153,.006,.121-i*.008,.152,.132,color);
    if(style===7){
     for(let i=0;i<6;i++){
      const lock=ball(top,u*(.422+.045*Math.sin(i*1.6)),.083-i*.106,.133+i*.015,.081,.106,.097,color);
@@ -403,10 +323,10 @@ export function studio(){
   for(let i=0;i<count;i++){
    const x=(i-(count-1)/2)*(.689/count);
    const m=ball(top,x,.229+(bang===4?.032*Math.cos(i*3):0),.361-.034*(x/.134)**2,.525/count,bang===2?.092+Math.abs(x)*.291:.127,.077,color,16);
-   m.rotation.z=bang===0?-.44:bang===2?Math.sign(x)*.58:0;
+   m.rotation.z=bang===0?-.44:bang===2?Math.sign(x)*.58:bang===5?.81:0;
    ball(top,x-.026,.249,.432-.031*(x/.134)**2,.023,.012,.008,new T.Color(color).lerp(new T.Color(ivory),.23))
   }
-  if(clip)badge(top,.29,.189,.385,.212,['','flower','bow','goldstar','heart','berrybits'][clip]);
+  if(clip&&clip<=5)badge(top,.29,.189,.385,.212,['','flower','bow','goldstar','heart','berrybits'][clip]);
   if(nose!==3)ball(top,0,-.093,.465,nose===1?.033:.019,nose===1?.022:.015,.013,nose===2?peach:new T.Color(skin).multiplyScalar(.78));
   const lipstick=lip?(makeup[lip]||espresso):([4,5,12,13,14,15].includes(look[15])?0xff998d:espresso);
   if(mouth>0&&mouth<7){
@@ -455,27 +375,7 @@ export function studio(){
    orb(top,0,-.091,.48,.048,peach);
    for(const u of [-1,1])for(let i=-1;i<=1;i++)bar(top,[.112*u,-.135+i*.02,.47],[.398*u,-.135+i*.088,.47],.007,navy)
   }
-  if(tiara>=7){
-   const [deep,mid,pale,id]=palette[tiara-7];
-   ring(top,0,.337,0,.411,.021,metal(look),true);
-   for(const u of [-1,1]){
-    for(let j=0;j<3;j++){
-     const petal=group(top,u*(.07+j*.108),.324,.425-.023*j*j);
-     petal.rotation.z=-u*(.25+j*.19);
-     const h=(tiara===9?.134:.095)-.013*j;
-     ball(petal,0,h,0,.042,h,.03,metal(look));
-     ball(petal,0,h,.022,.032,h*.83,.023,j%2?pale:mid);
-     orb(petal,0,2*h,.008,.025,glow(pale))
-    }
-    jewel(top,.372*u,.326,.234,.06,id,look,false);
-    bar(top,[u*.481,.257,.147],[u*.481,.039,.147],.01,metal(look));
-    jewel(top,u*.481,.032,.15,.049,id,look,false)
-   }
-   if(tiara===7)ring(top,0,.49,.419,.113,.025,glow(0xffda75));
-   if(tiara===10)for(let i=0;i<5;i++)ball(top,.093*Math.sin(i*1.257),.413+.093*Math.cos(i*1.257),.452,.068,.07,.027,mid);
-   jewel(top,0,.392,.481,.102,id,look);
-   spark(top,.18,.561,.25,.055,pale)
-  }else if(tiara){
+  if(tiara&&tiara<=6){
 
    ring(top,0,.377,0,.39,.023,metal(look),true);
    for(let i=-3;i<4;i++){
@@ -497,7 +397,7 @@ export function studio(){
   }else if(funHat===3){
    bar(top,[0,.408,0],[0,.621,0],.023,green);
    for(const u of [-1,1])ball(top,.118*u,.641,0,.162,.077,.079,0x8acb42).rotation.z=.47*u
-  }else if(!cap&&!look[1]&&!customer){
+  }else if(!cap&&!look[1]&&!tiara&&!customer){
    cyl(top,0,.431,0,.29,.136,ivory,.255);
    for(let j=-1;j<2;j++)ball(top,.177*j,.526-j*j*.032,0,.181,.144,.225,ivory);
    cyl(top,0,.392,0,.281,.048,apron)
@@ -578,7 +478,8 @@ export function studio(){
    [.41,.45,-.36,-1.85,0,-.39,-1.79,-.54],[-.92,.52,-.13,-2.23,-.39,-.48,-.34,2.23],
    [.12,-.28,-.53,-.96,-.93,.4,-.23,.64],[.74,0,-1.24,-.14,0,0,-1.24,.14],[0,.21,-.24,-.98,-.91,-.27,-.13,2.07]
   ];
-  function move(stride=null,busy=false){
+  function move(stride=null,busy=false,time=performance.now()/1000){
+   if(animated&&time!==null)animate(time);
    const still=stride===null&&!busy;
    const angles=still?poses[pose]||[]:[];
    limbs.forEach((m,i)=>m.rotation.set(still?angles[2*i]||0:(i===0||i===3?1:-1)*(stride||0)-(busy&&i%2?.47:0),0,angles[2*i+1]||0));
@@ -587,8 +488,14 @@ export function studio(){
    top.rotation.x=still&&pose===5?.41:0;
    effects.visible=still
   }
-  [top,...limbs,effects].forEach(batch);batch(a);shade(a,0,.01,0,1.26,.82);move();
-  return {a,top,limbs,move}
+  const fabricMotion=adorn(look,a,top,limbs,{group,bar,ball,ring,cyl,box,glow,jewel,batch,star,color,apron,trim,bottom,boot,gold:metal(look)});
+  const animated=!!(fabricMotion||look[32]);
+  function animate(time){
+   fabricMotion?.(time);
+   if(look[32])animatePet(a,time*1000)
+  }
+  [top,...limbs,effects].forEach(batch);batch(a);shade(a,0,.01,0,1.26,.82);move(null,false,null);
+  return {a,top,limbs,move,animate,animated}
  }
  function meal(p,d,ready=false,underway=false,withStraw=true){
   const a=group(p);

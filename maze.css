@@ -35,3 +35,36 @@
 @media(max-height:520px) and (orientation:landscape){
  #maze{font-size:3.1dvh}
 }
+
+/* Leave the centre of the view clear for aiming and camera drags. */
+#maze .mHaze{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 12vmin #acafffd1;z-index:0}
+#mActions{position:absolute;display:flex;gap:clamp(6px,1vw,14px);align-items:end;bottom:max(6%,calc(var(--home) + 12px));right:max(3.5%,calc(var(--safe-r) + 8px));font-size:clamp(12px,min(1.19vw,2.14dvh),19px)}
+#mActions button{display:flex;flex-flow:column;gap:.13em;min-width:4.65em;padding:.4em .4em .51em;border:2px solid #171940;border-radius:1.31em;color:white;background:linear-gradient(#f373a5,#ad225f);box-shadow:0 .23em #121336,inset 0 0 0 2px #fff4;text-shadow:0 1px 2px #171940}
+#mActions button[data-skill=hide]{background:linear-gradient(#896de9,#5236a3)}
+#mActions button[data-skill=punch]{background:linear-gradient(#ffab42,#cd4d13)}
+#mActions button:disabled{filter:saturate(.46);opacity:.88}
+#mActions svg{width:2.23em;height:2.23em}
+#maze:has(#mActions) #mGuide{max-width:34%;bottom:max(7%,calc(var(--home) + 12px))}
+#mPaint{width:min(396px,94vw);color:#eefeff;background:linear-gradient(#1f475d,#17264b);border:3px solid #a0ffec;box-shadow:0 5px #103632,0 10px 30px #12133888}
+#mPaint form{display:grid;gap:.78em;padding:1.13em}
+#mPaint h2{margin:0;color:#afffe1;font-size:1.24em}
+#mPaint form input{width:100%;margin:0;border:0;padding:.76em .81em;color:#1a2345;background:#fffef1;border-radius:.8em;font-size:max(16px,1em)}
+#mPaint form>div{display:flex;justify-content:space-evenly;gap:.49em}
+#mPaint .mInks button{border-radius:50%;background:var(--ink-color);border:3px solid #122447;width:min(13vw,46px);aspect-ratio:1}
+#mPaint .mInks button[aria-pressed=true]{outline:3px solid #fff}
+#mPaint .mInks button[aria-pressed=true]:after{content:'✓';color:#23254c;font-size:1.34em}
+#mPaint p{font:.92em/1.4 Text;color:#def9ff}
+#mPaint form>div:last-child button{padding:.7em;flex:1;border-radius:.85em}
+@media(max-width:600px) and (orientation:portrait){
+ #maze:has(#mActions) #mGuide{max-width:85%;bottom:max(25%,calc(var(--home) + 156px))}
+ #mActions{display:grid;grid-template-columns:auto auto;gap:.7em}
+ #mActions button[data-skill=paint]{grid-column:2}
+ #mActions button[data-skill=punch]{grid-column:2;grid-row:2}
+ #mActions button[data-skill=hide]{grid-column:1;grid-row:2}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #maze:has(#mActions) #mGuide{max-width:30%;left:46%}
+ #maze #mFriends{grid-template-columns:repeat(2,auto);gap:4px}
+ #maze #mFriends span{font-size:11px;padding:.3em .6em}
+ #mPaint form{gap:.6em;padding:.8em}
+}

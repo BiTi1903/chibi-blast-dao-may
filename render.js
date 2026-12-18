@@ -1,4 +1,4 @@
-import * as T from './three.module.min.js';
+import * as T from './three.module.min.js?v=island3d1';
 
 // Use the same scene, meshes, depth testing, perspective and interaction coordinates
 // on browsers where the GPU or WebGL is unavailable.
@@ -32,11 +32,11 @@ export function software(canvas,alpha,pixelLimit=302000){
    const geo=m.geometry,attrs=geo.attributes,pos=attrs.position,normal=attrs.normal,col=attrs.color,uv=attrs.uv;
    if(!pos||!normal)return;
    const material=m.material,tex=material.map,index=geo.index?.array,c=material.color;
-   const map=tex?dataOf(tex):null,light=material.isMeshLambertMaterial;
+   const map=tex?dataOf(tex):null,light=material.isMeshLambertMaterial||material.isMeshPhongMaterial;
    const e=mat.multiplyMatrices(clip,m.matrixWorld).elements,f=norm.getNormalMatrix(m.matrixWorld).elements;
    const size=pos.count*9,near=cam.near;
    if(view.length<size)view=new Float32Array(size+36);
-   const a=view,src=pos.array,nr=normal.array,stride=pos.data?.stride||3,no=normal.offset||0,cc=col?.offset||0;
+   const a=view,src=pos.array,nr=normal.array,stride=pos.data?.stride||3,no=normal.offset||0,cc=col?.offset||0,rgb=col?.array;
    for(let i=0,j=0,k=0;i<size;i+=9,j+=stride,k+=2){
     const x=src[j],y=src[j+1],z=src[j+2],w=e[3]*x+e[7]*y+e[11]*z+e[15],inv=w<near?-1:1/w;
     a[i]=(1+(e[0]*x+e[4]*y+e[8]*z+e[12])*inv)*W*.5;
@@ -51,7 +51,7 @@ export function software(canvas,alpha,pixelLimit=302000){
      const nx=f[0]*xx+f[3]*yy+f[6]*zz,ny=f[1]*xx+f[4]*yy+f[7]*zz,nz=f[2]*xx+f[5]*yy+f[8]*zz;
      br=.631+.59*Math.max(0,(nx*.38+ny*.87+nz*.36)/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1))
     }
-    a[i+6]=tint((col?src[j+cc]:c.r)*br);a[i+7]=tint((col?src[j+cc+1]:c.g)*br*.976);a[i+8]=tint((col?src[j+cc+2]:c.b)*br*.934)
+    a[i+6]=tint((col?rgb[j+cc]:c.r)*br);a[i+7]=tint((col?rgb[j+cc+1]:c.g)*br*.976);a[i+8]=tint((col?rgb[j+cc+2]:c.b)*br*.934)
    }
    const count=index?.length||pos.count;
    // Clip triangles crossing the eye plane before division. Invisible geometry

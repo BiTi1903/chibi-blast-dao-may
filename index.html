@@ -14,12 +14,12 @@
 <meta property="og:type" content="website"><meta property="og:site_name" content="Anh 3">
 <meta property="og:image" content="/art/coast.webp">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2262%22%20height%3D%2262%22%20rx%3D%2218%22%20fill%3D%22%23103667%22%2F%3E%3Cpath%20fill%3D%22%232caffb%22%20d%3D%22M1%2043Q9%2036%2021%2043T43%2043T63%2043V46Q63%2063%2046%2063H18Q1%2063%201%2046Z%22%2F%3E%3Cpath%20d%3D%22M18%2021Q22%2013%2033%2013Q45%2013%2045%2023Q45%2030%2034%2031Q47%2031%2047%2040Q47%2051%2032%2051Q21%2051%2016%2043M28%2031H34%22%20stroke%3D%22%23ffcf22%22%20stroke-linecap%3D%22round%22%20stroke-width%3D%2210%22%20fill%3D%22none%22%2F%3E%3Cpath%20fill%3D%22white%22%20d%3D%22M51%203L54%2010L61%2013L54%2016L51%2023L48%2016L41%2013L48%2010Z%22%2F%3E%3C%2Fsvg%3E">
-<link rel="preload" href="art/crew.webp" as="image"><link rel="preload" href="art/coast.webp" as="image"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="kitchen.css"><link rel="stylesheet" href="cafe.css"><link rel="stylesheet" href="maze.css"><link rel="stylesheet" href="island.css"><link rel="stylesheet" href="booth.css">
-<link rel="stylesheet" href="welcome.css"><link rel="stylesheet" href="fitting.css"><link rel="stylesheet" href="lobby.css"><link rel="stylesheet" href="mobile.css"><link rel="stylesheet" href="cook-panel.css"><link rel="stylesheet" href="refresh.css"><link rel="stylesheet" href="duels.css"></head><body>
+<link rel="preload" href="art/crew.webp" as="image"><link rel="preload" href="art/coast.webp" as="image"><link rel="stylesheet" href="style.css?v=island3d1"><link rel="stylesheet" href="kitchen.css?v=island3d1"><link rel="stylesheet" href="cafe.css?v=island3d1"><link rel="stylesheet" href="maze.css?v=island3d1"><link rel="stylesheet" href="island.css?v=island3d1"><link rel="stylesheet" href="booth.css?v=island3d1">
+<link rel="stylesheet" href="welcome.css?v=island3d1"><link rel="stylesheet" href="fitting.css?v=island3d1"><link rel="stylesheet" href="lobby.css?v=island3d1"><link rel="stylesheet" href="mobile.css?v=island3d1"><link rel="stylesheet" href="cook-panel.css?v=island3d1"><link rel="stylesheet" href="refresh.css?v=island3d1"><link rel="stylesheet" href="duels.css?v=island3d1"><link rel="stylesheet" href="island3d.css?v=island3d1"></head><body>
 <main id="gate"><div class="startLoad">Đang mở Đảo 3anhem…</div></main>
 <main id="lobby" hidden>
 <header><button id="profile" class="glass" data-act="profile"></button>
-<button id="cardLink" data-act="account">Mã chơi</button><div id="brand"><svg viewBox="0 0 404 118" role="img" aria-label="Anh 3">
+<button id="cardLink" data-act="account">Tài khoản</button><div id="brand"><svg viewBox="0 0 404 118" role="img" aria-label="Anh 3">
 <defs>
  <linearGradient id="cream" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#fff"/><stop offset=".50" stop-color="#c3f6ff"/><stop offset="1" stop-color="#52c1ff"/></linearGradient>
  <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffffae"/><stop offset=".48" stop-color="#ffe73a"/><stop offset=".51" stop-color="#ffbf1e"/><stop offset="1" stop-color="#ff781b"/></linearGradient>
@@ -39,12 +39,12 @@
  <use href="#glint" transform="translate(29 61) scale(.58)" stroke-width="5" fill="#fff"/>
  <use href="#glint" transform="translate(361 24) scale(.88)" stroke-width="4.5" fill="white"/>
 </g></svg></div>
-<div id="tools"><button data-act="wallet" class="currency" aria-label="Tạp hóa 3 Anh Em · Xu" title="Tạp hóa 3 Anh Em"></button><button data-act="gems" class="currency" aria-label="Tạp hóa 3 Anh Em · Kim cương" title="Tạp hóa 3 Anh Em"></button><button class="sq" data-act="sound" aria-label="Âm thanh"></button><button class="sq" data-act="settings" aria-label="Cài đặt" data-icon="gear"></button></div></header>
+<div id="tools"><button data-act="wallet" class="currency" aria-label="Tạp hóa 3 Anh Em · Vàng" title="Tạp hóa 3 Anh Em"></button><button data-act="gems" class="currency" aria-label="Tạp hóa 3 Anh Em · Kim cương" title="Tạp hóa 3 Anh Em"></button><button class="sq" data-act="sound" aria-label="Âm thanh"></button><button class="sq" data-act="settings" aria-label="Cài đặt" data-icon="gear"></button></div></header>
 <nav id="menu" aria-label="Trang bị"></nav>
 <div id="stage">
 <div id="base"></div><button id="hero" data-act="dress" aria-label="Mở tủ đồ"><canvas width="720" height="740"></canvas></button>
 <div id="switcher"><h1><button data-act="characters" id="heroName" title="Nhân vật của bạn"></button></h1></div>
-<div id="heroes"><button id="myOutfit" class="glass" data-act="dress" aria-label="Phối đồ cho nhân vật">Phối đồ</button></div>
+<div id="heroes"><button id="shopGold" data-act="store" class="yellow" aria-label="Cửa hàng"><span data-icon="bag"></span>Cửa hàng</button><button id="myOutfit" class="glass" data-act="dress" aria-label="Phối đồ cho nhân vật">Phối đồ</button></div>
 </div>
 <aside>
 <section id="party" class="glass"></section>
@@ -63,5 +63,5 @@
 <button id="boost" class="sq" data-act="boost" title="Tăng tốc · Shift" aria-label="Tăng tốc"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M14 2h13L17 14h10L7 31l5-13H4Z" fill="#ffea54" stroke="#572972" stroke-width="2" stroke-linejoin="round"/><path d="M16 4h6l-10 9Z" fill="white"/></svg><span>2/2</span></button><div id="ammo"></div><button id="reload" data-icon="reload" data-act="reload" class="sq" aria-label="Nạp đạn"></button>
 </main>
 <dialog id="modal"></dialog><div role="status" id="toast" popover="manual"></div>
-<script type="module" src="main.js?v=pixel3"></script>
+<script type="module" src="main.js?v=island3d1"></script>
 </body></html>

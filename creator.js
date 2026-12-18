@@ -1,21 +1,16 @@
-import {couture,sets} from './collection.js';
-import {choose,items} from './wardrobe.js';
-import {symbol} from './symbols.js';
-import {genders,choices,initialLook,player} from './player.js';
-import {options} from './closet.js';
-import {stage,portrait3d} from './doll.js';
+import {choose,items} from './wardrobe.js?v=island3d1';
+import {symbol} from './symbols.js?v=island3d1';
+import {genders,choices,initialLook,player} from './player.js?v=island3d1';
+import {options,starterChoices} from './closet.js?v=island3d1';
+import {stage,portrait3d} from './doll.js?v=island3d1';
 
 const tabs=[
- ['Da','skin',15],['Tóc','hair',7,8,9],['Mặt','face',10,11,12,16,17],
+ ['Da','skin',15],['Tóc','hair',7,8],['Mặt','face',12,10,11,13,40],
  ['Áo','shirt',21,22,48,49],['Quần','pants',23,46],['Giày','shoes',24,47],
- ['Đồ','extra',19,18,20],['Cỡ','size',29,30,31]
+ ['Cảm xúc','pose',37],['Cỡ','size',29,30,31]
 ];
 const views=[['turnL','Nghiêng trái'],['front','Chính diện'],['turnR','Nghiêng phải'],['back','Mặt sau'],['top','Nhìn từ trên'],['zoom','Cận mặt']];
-const preference=[
- {7:[2,1,3,4,5,6,7,0],21:[0,3,1,2,4],23:[1,3,0,2],24:[2,3,0,1],19:[0,3,2,1],20:[2,1,3,0]},
- {7:[0,1,5,6,2,3,4,7],21:[2,4,0,1,3],23:[0,2,1,3],24:[0,1,3,2],19:[1,0,2,3],20:[0,3,1,2]}
-];
-const frames={7:[1.31,.74],9:[1.32,.62],10:[1.27,.43],12:[1.3,.6],16:[1.25,.42],17:[1.31,.41],18:[1.3,.55],19:[1.46,.83],20:[1.37,.61],21:[.63,.5],23:[.371,.422],24:[.19,.337],48:[.64,.4]};
+const frames={37:[1.28,.58],13:[1.22,.4],7:[1.31,.74],9:[1.32,.62],10:[1.27,.43],12:[1.3,.6],16:[1.25,.42],17:[1.31,.41],18:[1.3,.55],19:[1.46,.83],20:[1.37,.61],21:[.63,.5],23:[.371,.422],24:[.19,.337],48:[.64,.4]};
 const iconsForView=list=>list.map(([k,label])=>'<button type="button" data-camera="'+k+'" aria-label="'+label+'" title="'+label+'">'+symbol(k)+'</button>').join('');
 const paint=n=>'#'+n.toString(16).padStart(6,'0');
 const pressed=b=>' aria-pressed="'+b+'"';
@@ -24,10 +19,12 @@ export function trio(root){
   const look=initialLook(hero);
   for(const slot of [19,20,29,30,31])look[slot]=0;
   if(i===2){
-   look[7]=4;look[8]=3;look[15]=7;look[21]=1;look[22]=5;look[23]=3;look[46]=5;look[47]=5;look[48]=3
+   look[7]=3;look[8]=3;look[15]=7;look[21]=1;look[22]=5;look[23]=3;look[46]=5;look[47]=5;look[48]=3
   }
   look[37]=[2,0,6][i];look[38]=[2,1,4][i];
-  portrait3d(root.children[i],hero,couture(look,[3,2,0][i]))
+  const canvas=root.children[i];
+  let frame=i;function draw(){if(!canvas.isConnected)return;if(frame-->0)requestAnimationFrame(draw);else portrait3d(canvas,hero,look)}
+  requestAnimationFrame(draw)
  }
 }
 export function createPlayer(root,draft,back,next){
@@ -42,18 +39,19 @@ export function createPlayer(root,draft,back,next){
    <small id="angleText" aria-live="polite">↔ Kéo để xoay</small>
   </div>
   <div class="sheet">
-   <div class="nameRow"><input type="text" id="firstName" maxlength="14" autocomplete="off" placeholder="Tên của bạn" aria-label="Tên của bạn">
-   <div id="gender" role="group" aria-label="Chọn một nhân vật cho mã chơi"></div></div>
+   <div class="nameRow"><input type="text" id="firstName" maxlength="14" autocomplete="off" placeholder="Tên nhân vật" aria-label="Tên nhân vật">
+   <div id="gender" role="group" aria-label="Chọn một nhân vật cho tài khoản"></div></div>
+   <div class="faceImport"><button id="faceAI" type="button">Chibi từ ảnh AI</button><input id="faceFile" type="file" accept="image/jpeg,image/png,image/webp" hidden><small aria-live="polite">Ảnh chỉ xử lý trên máy bạn</small></div>
    <div class="firstTabs"></div>
    <div id="firstOptions"></div>
    <p class="warn" role="alert"></p>
-   <button id="choosePin" type="button" class="sun">${symbol('key')} Tiếp theo · Đặt mã chơi ${symbol('next')}</button>
+   <button id="choosePin" type="button" class="sun">${symbol('key')} Tạo tài khoản ${symbol('next')}</button>
   </div></section>`;
  root.className='editing';
  const $=s=>root.querySelector(s),canvas=$('.fitView canvas'),v=stage(canvas),name=$('#firstName');
  name.value=u.name;let tab=0,x,yaw=0,tilt=0,zoom=false,dir='front',stopped=false;
  const repaint=()=>v.dress(u.hero,u.look,zoom);
- const resize=new ResizeObserver(repaint);resize.observe(canvas);
+ const resize=new ResizeObserver(()=>v.resize());resize.observe(canvas);
  const mini=document.createElement('canvas'),thumb=stage(mini,true,true),cache=new Map();
  let job=0;
  function done(){stopped=true;cancelAnimationFrame(job);resize.disconnect();thumb.dispose();v.dispose()}
@@ -108,7 +106,7 @@ export function createPlayer(root,draft,back,next){
    }
    if(queue.length)job=requestAnimationFrame(step)
   }
-  step()
+  job=requestAnimationFrame(step)
  }
  function show(){
   root.dataset.theme=u.hero===1?'ocean':'peach';
@@ -117,32 +115,28 @@ export function createPlayer(root,draft,back,next){
   const list=$('#firstOptions');
   list.innerHTML=tabs[tab].slice(2).map(slot=>{
    const o=options[slot-7],index=u.look[slot],colors=o.colors;
-   const order=slot===15?[6,1,7,0,8,9,2,10,3,11,12,4,13,14,5,15]:preference[u.hero][slot]||Array.from({length:o.free},(_,i)=>i);
+   const order=slot===15?[6,1,7,0,8,9,2,10,3,11,12,4,13,14,5,15]:starterChoices(u.hero,slot);
    return '<div class="part"><p>'+o.name+' <b>'+o.list[index]+'</b></p><div class="'+(slot===15?'skinGrid':colors?'inks':'cuts')+'">'+order.map(i=>{
     const swatch=colors?.[i],label=o.list[i];
     return '<button data-slot="'+slot+'" data-index="'+i+'" aria-label="'+o.name+' · '+label+'" title="'+label+'"'+pressed(i===index)+'>'+
      (colors?'<i style="--paint:'+(swatch?paint(swatch):'linear-gradient(135deg,#e5f2ff 46%,#cf5767 46% 54%,#fff 54%)')+'"></i>'+(slot===15?label:''):'<canvas width="100" height="100" aria-hidden="true"></canvas>')+'</button>'
    }).join('')+'</div></div>'
   }).join('');
-  if(tab===0||tab===3)list.insertAdjacentHTML('afterbegin','<div class="startSets">'+sets.map(([label,hue,pale],i)=>'<button type="button" data-set="'+i+'" style="--hue:'+hue+';--glow:'+pale+'"'+pressed(u.look[21]===7+i)+'><i>✦</i>'+label+'</button>').join('')+'</div>');
-  if(tab===7)list.insertAdjacentHTML('afterbegin','<div class="growthHint">★ Khởi đầu nhỏ xíu. Lớn dần sau 3, 6 và 10 nhiệm vụ.</div>');
-  if(tab===6)list.insertAdjacentHTML('beforeend','<div class="growthHint">'+symbol('lock')+' Làm nhiệm vụ để nhận Pet, cánh và vương miện.</div>');
+  if(tab===3||tab===6)list.insertAdjacentHTML('beforeend','<div class="growthHint">'+symbol('lock')+' Làm nhiệm vụ để mở thêm đồ, tích vàng để mua đồ hiệu ứng.</div>');
   repaint();previews()
  }
  $('.sheet').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
   const {h,t,slot,index}=b.dataset;
-  if(b.dataset.set!==undefined){
-   u.look=couture(u.look,+b.dataset.set);fitting.set(u.hero,u.look);zoom=false;point('front')
-  }else if(h!==undefined){
+  if(h!==undefined){
    if(u.hero===+h)return;
-   u.hero=+h;
+   u.hero=+h;beforeAI=null;ai.textContent='Chibi từ ảnh AI';note.textContent='Ảnh chỉ xử lý trên máy bạn';
    if(!fitting.has(u.hero))fitting.set(u.hero,initialLook(u.hero));
    u.look=fitting.get(u.hero);
    point('front')
   }else if(t!==undefined){
    tab=+t;$('#firstOptions').scrollTop=0;
-   zoom=tab===1||tab===2||tab===6;point('front')
+   zoom=false;point('front')
   }else if(slot!==undefined){
    u.look=choose(u.look,+slot,items(+slot)[+index]);fitting.set(u.hero,u.look);
    if(+slot===20&&+index)u.look[19]=0;
@@ -151,6 +145,24 @@ export function createPlayer(root,draft,back,next){
    if(+slot===7&&+index===6)point('turnR')
   }else return;
   show()
+ };
+ let beforeAI;
+ const ai=$('#faceAI'),file=$('#faceFile'),note=$('.faceImport small');
+ ai.onclick=()=>{
+  if(beforeAI){u.look=beforeAI;beforeAI=null;fitting.set(u.hero,u.look);show();ai.textContent='Chibi từ ảnh AI';note.textContent='Đã hoàn tác';return}
+  file.click()
+ };
+ file.onchange=async()=>{
+  const src=file.files[0];if(!src)return;
+  file.value='';ai.disabled=true;note.textContent='Đang nhận diện trên máy…';
+  const hero=u.hero;
+  try{
+   const {suggest}=await import('./portrait-ai.js?v=island3d1'),traits=await suggest(src);
+   if(stopped||hero!==u.hero)return;
+   beforeAI=u.look.slice();Object.assign(u.look,traits);tab=2;zoom=false;point('front');show();
+   ai.textContent='Hoàn tác AI';note.textContent='Đã tạo gợi ý. Bạn có thể chỉnh lại.'
+  }catch(e){note.textContent=e.message?.startsWith('Ảnh')?e.message:'Thử ảnh rõ mặt, nhìn thẳng nhé.'}
+  finally{ai.disabled=false}
  };
  $('#returnGate').onclick=()=>{done();back()};
  $('#choosePin').onclick=()=>{

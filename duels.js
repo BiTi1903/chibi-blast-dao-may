@@ -1,12 +1,12 @@
-import {card,review} from './service.js';
-import {unpack} from './cafe-net.js';
-import {roomHeaders,offline} from './profile.js?v=pixel3';
-import {side,winningLine} from './caro.js';
-const title={tea:'Trà sữa',pizza:'Pizza',caro:'Cờ caro',maze:'Mê cung',arena:'Pixel',bep:'Bếp',all:'Tất cả'};
+import {card,review} from './service.js?v=island3d1';
+import {unpack} from './cafe-net.js?v=island3d1';
+import {roomHeaders,offline} from './profile.js?v=island3d1';
+import {side,winningLine} from './caro.js?v=island3d1';
+const title={tea:'Trà sữa',pizza:'Pizza',caro:'Cờ caro',maze:'Mê cung',arena:'Đấu súng 3D',bep:'Bếp',all:'Tất cả'};
 const $=s=>document.querySelector(s);
 const button=(k,t,cl='light',v='')=>'<button class="'+cl+'" data-pvp="'+k+'" data-val="'+v+'">'+t+'</button>';
 async function request(data){
- const r=await fetch('https://anh-3-pixel-biti.thi-n-l-1697.chatgpt.site/api/duel',{credentials:'omit',referrerPolicy:'no-referrer',method:'POST',headers:{...roomHeaders('duel'),'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(10000)});
+ const r=await fetch('https://anh3-dao-may-3d.thi-n-l-1697.chatgpt.site/api/duel',{credentials:'omit',referrerPolicy:'no-referrer',method:'POST',headers:{...roomHeaders('duel'),'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(10000)});
  const ans=await r.json();
  if(!r.ok)throw Object.assign(new Error(ans.error),{status:r.status});
  return ans
@@ -16,7 +16,7 @@ export function bootDuels({user,save,panel,close,tone,toast,kitchen,esc,copy,bus
  let round,kind='caro',timer,cooking=false,joined=false,shift=0,previous='',working=false,pending,searching=false;
  function room(which='caro',code=''){
   if(busy()){toast('Rời phòng hiện tại trước nhé.');return}
-  kind=which;
+  kind='caro';
   const board=kind==='caro';
   panel(title[kind]+' · 1 đấu 1','<div class="duelMenu"><div class="versus '+kind+'">'+(board?'<b>✕</b> · · · <em>○</em>':kind==='pizza'?'🍕':'🧋')+'</div><strong>'+(board?'5 quân thẳng hàng':'Cùng một đơn • Nhiều sao hơn thắng')+'</strong>'+
   (offline?'':button('find','Tìm đối thủ','yellow')+button('create','Tạo phòng riêng')+'<div><input id="duelPin" placeholder="Mã phòng" aria-label="Mã phòng" maxlength="6" autocapitalize="characters" value="'+esc(code)+'">'+button('join','Vào','blue')+'</div>')+
@@ -24,13 +24,13 @@ export function bootDuels({user,save,panel,close,tone,toast,kitchen,esc,copy,bus
  }
  async function rank(kind='all'){
   if(offline){
-   const totals=['caro','pizza','tea'].map(k=>[title[k],k==='caro'?user.localStats:user.matches?.[k]]);
+   const totals=['caro'].map(k=>[title[k],k==='caro'?user.localStats:user.matches?.[k]]);
    panel('Xếp hạng · Cùng máy','<div class="duelMenu">'+totals.map(([label,stats])=>{
     const [x,o,d]=stats||[0,0,0];
     return '<div class="localScore"><b>'+label+'</b><span>1P &nbsp; '+(3*x+d)+' đ</span><span>2P &nbsp; '+(3*o+d)+' đ</span></div>'
    }).join('')+'<small>Thắng +3 &nbsp; · &nbsp; Hòa +1 &nbsp; · &nbsp; Thua +0</small></div>');return
   }
-  panel('Xếp hạng PvP','<div class="rankTabs">'+['all','caro','arena','bep','maze'].map(k=>button('rank',title[k],k===kind?'blue':'light',k)).join('')+'</div><section id="rankRows">Đang tải…</section><small>Thắng +3 &nbsp; · &nbsp; Hòa +1 &nbsp; · &nbsp; Thua +0</small>','ranks');
+  panel('Xếp hạng PvP','<div class="rankTabs">'+['all','caro','arena','maze'].map(k=>button('rank',title[k],k===kind?'blue':'light',k)).join('')+'</div><section id="rankRows">Đang tải…</section><small>Thắng +3 &nbsp; · &nbsp; Hòa +1 &nbsp; · &nbsp; Thua +0</small>','ranks');
   const el=$('#rankRows');
   try{
    const {rows}=await request({op:'rank',kind});
@@ -115,6 +115,7 @@ export function bootDuels({user,save,panel,close,tone,toast,kitchen,esc,copy,bus
   try{
    const menu=$('#modal .duelMenu');
    const data=await request({code:prev?.code,mid:prev?.mid,kind,op,...extra});
+   if(data.kind!=='caro'){toast('Mã này không phải phòng Caro.');return}
    if(!prev&&(round||!menu?.isConnected||!$('#modal').open)){
     request({op:'leave',code:data.code,mid:data.mid}).catch(()=>{});return
    }

@@ -130,10 +130,6 @@ body.largeTouch #battle .stick{width:clamp(86px,22vmin,148px);height:clamp(86px,
  .offline3 #lobby #hobbies{left:19%;width:62%}
 }
 @media(max-width:380px){#station #toolHead button{font-size:12px;padding:4px 5px}#station .ownerPlate{padding:5px}}
-.startSets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:3px 1px 10px}
-.startSets button{background:linear-gradient(160deg,var(--hue),#452a64);color:white;min-height:49px;border:2px solid #ffffff90;box-shadow:0 2px #392051;font:clamp(11px,1.65vw,14px) Nunito;flex-direction:column;gap:0;border-radius:13px}
-.startSets i{font:18px/1 sans-serif;color:var(--glow);text-shadow:0 0 6px var(--glow)}
-.startSets button[aria-pressed=true]{outline:2px solid #ffb22d;border-color:#fff5a4}
 #gate #playLocal{color:var(--deep,#214968);font:13px Nunito;padding:4px;border-radius:10px;background:#e5f9ff;min-height:32px}
 #gate .gateLinks{gap:5px;flex-wrap:wrap}
 #gate .subtitle:empty{display:none}

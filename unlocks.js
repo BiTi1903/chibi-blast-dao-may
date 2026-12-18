@@ -1,15 +1,16 @@
-import {options} from './closet.js';
-import {items,access} from './wardrobe.js';
-import {foods,rewards,earned} from './recipes.js';
-import {milestones,rank} from './growth.js';
-import {symbol} from './symbols.js';
+import {options,fits} from './closet.js?v=island3d1';
+import {items,access} from './wardrobe.js?v=island3d1';
+import {foods,rewards,earned} from './recipes.js?v=island3d1';
+import {milestones,rank} from './growth.js?v=island3d1';
+import {symbol} from './symbols.js?v=island3d1';
 
 export function unlocked(user){
  const set=new Map();
  for(let k=1;k<rank(user);k++)set.set('rank'+k,['size','Chibi cấp '+(k+1),milestones[k]]);
  for(const o of [...options].sort((a,b)=>Number(b.slot===32)-Number(a.slot===32))){
   for(const item of items(o.slot)){
-   if(!access(user,o.slot,item).owned)continue;
+   const state=access(user,o.slot,item);
+   if(!state.owned||state.price||!fits(user.hero,item.key,item.i))continue;
    const group=o.slot===32?'Pet':o.group===8?'Tạo dáng · '+o.name:'Tủ đồ · '+o.name;
    set.set(item.key+'-'+item.i,[['hair','face','skin','shirt','extra','size','pet','face','pose','extra'][o.group],group,item.name])
   }
@@ -24,7 +25,7 @@ export function newItems(previous,current){
 }
 export function showPrizes(list){
  // Use only trusted labels when replaying a previously saved reward list.
- const known=Array.from(unlocked({tasksDone:10,look:[]}).values());
+ const known=Array.from(unlocked({tasksDone:100,look:[]}).values());
  const safe=new Set(known.map(row=>JSON.stringify(row)));
  list=list.filter(row=>safe.has(JSON.stringify(row)));
  if(!list.length)return;
