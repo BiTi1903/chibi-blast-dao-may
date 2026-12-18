@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="vn.game3anhem.anh3" android:versionCode="3" android:versionName="2.0">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <application android:label="Anh 3" android:icon="@drawable/icon" android:theme="@style/Anh3Theme"
+        android:allowBackup="false" android:hardwareAccelerated="true"
+        android:usesCleartextTraffic="false" android:enableOnBackInvokedCallback="false">
+        <activity android:name="vn.game3anhem.anh3.GameActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode"
+            android:windowSoftInputMode="adjustResize" android:screenOrientation="fullUser">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

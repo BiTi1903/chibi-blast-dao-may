@@ -14,7 +14,6 @@ test('Victory milestones, ties, unique online ingredients, and old wins',()=>{
  profile.wins=4;
  assert.deepEqual(matchReward(profile,[winner,opponent],winner,false).newly,[rewards[2]]);
  assert.equal(earned(rewards[3],{wins:6}),false);
- profile.kills=5;profile.missionsDone=2;
  for(const r of rewards){
   const pizza=fresh('pizza'),tea=fresh('tea');
   assert.equal(change(pizza,r.pizza,{wins:0}),false);

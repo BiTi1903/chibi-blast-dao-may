@@ -1,0 +1,9 @@
+<resources>
+ <style name="Anh3Theme" parent="android:style/Theme.Material.NoActionBar">
+  <item name="android:windowBackground">#168ded</item>
+  <item name="android:windowNoTitle">true</item>
+  <item name="android:windowFullscreen">true</item>
+  <item name="android:colorAccent">#ffcf27</item>
+  <item name="android:navigationBarColor">#103569</item>
+ </style>
+</resources>

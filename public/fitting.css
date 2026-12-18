@@ -1,0 +1,59 @@
+/* Avatar creation and character progress */
+#gate[data-theme=ocean],body[data-theme=ocean]{--accent:#087eae;--deep:#104576;--soft:#d3f2ff;--warm:#b6f5e8;--base:#effcff}
+#gate[data-theme=peach],body[data-theme=peach]{--accent:#c43b72;--deep:#792651;--soft:#ffe2ee;--warm:#ffdac1;--base:#fff3fa}
+#gate:not(.editing) .symbol{width:23px;height:23px}
+#gate:not(.editing) #goBack .symbol{width:17px}
+#gate.editing{isolation:isolate}
+#gate.editing:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(165deg,color-mix(in srgb,var(--accent) 55%,transparent),transparent 50%,var(--warm))}
+#gate #firstFit .sheet{background:linear-gradient(152deg,#fff 25%,var(--base));border-color:var(--deep);box-shadow:0 5px var(--deep),0 11px 18px #1d184545}
+#firstFit .firstTitle button,#firstFit .firstTitle span{background:var(--deep)}
+#returnGate .symbol{width:24px;height:24px}
+#firstFit .firstTitle button{padding:0}
+#firstFit .fitView canvas{max-width:100%}
+#firstFit .angles{position:absolute;top:50%;transform:translateY(-50%);display:grid;gap:clamp(4px,1dvh,11px);z-index:2}
+#firstFit .sideL{left:4px}
+#firstFit .sideR{right:4px}
+#firstFit .angles button{width:clamp(39px,5.9dvh,52px);aspect-ratio:1;border:2px solid var(--deep);box-shadow:0 3px var(--deep),inset 0 2px white;border-radius:17px;background:#ffffffed;color:var(--deep)}
+#firstFit .angles .symbol{width:60%;height:60%}
+#firstFit .fitView small{right:auto;bottom:1%;padding:4px 12px;background:var(--deep);font-size:11px}
+#gate #gender,.firstTabs{background:var(--soft)}
+#gate #gender button{gap:4px;font-size:13px;padding:2px 7px}
+#gender svg{width:24px;height:24px}
+#gate .firstTabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));margin:8px 0 2px;gap:1px;padding:3px}
+#gate .firstTabs button{flex-direction:column;min-width:0;gap:1px;font-size:11px;padding:3px 0}
+.firstTabs .symbol{width:26px;height:26px}
+#gate #firstFit [aria-pressed=true]:not(.inks button,.skinGrid button,.angles button,.cuts button){background:var(--accent);color:white;box-shadow:inset 0 2px #ffffff49,0 2px var(--deep)}
+#gate #firstFit .angles button[aria-pressed=true]{background:#ffe269;color:#613d1b;box-shadow:0 3px var(--deep)}
+#firstOptions{padding-right:2px}
+#gate #firstFit .cuts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#gate #firstFit .cuts:has(:nth-child(6)),#gate #firstFit .cuts:not(:has(:nth-child(5))){grid-template-columns:repeat(4,minmax(0,1fr))}
+#gate #firstFit .cuts button{width:100%;padding:0;overflow:hidden;min-width:0;border:2px solid var(--soft);border-radius:14px;position:relative;height:clamp(52px,7.7dvh,79px);background:linear-gradient(#fff,var(--base))}
+.cuts canvas{width:100%;height:100%;object-fit:contain}
+#gate #firstFit .cuts button[aria-pressed=true]{background:var(--soft);border-color:var(--accent);box-shadow:inset 0 0 0 2px white}
+.cuts [aria-pressed=true]:after{content:"✓";position:absolute;right:0;bottom:0;background:var(--accent);width:17px;height:17px;font:13px Nunito;color:white;border-radius:9px 0 0 0}
+#gate .firstTabs button:hover{transform:none}
+#gate #choosePin{gap:9px}
+#choosePin svg{width:1.2em;height:1.2em}
+.growthHint{font:13px/1.4 Text;color:var(--deep);background:var(--soft);padding:7px 9px;border-radius:12px;margin:6px 0 0;display:flex;align-items:center;gap:4px}
+#firstFit .part b{color:var(--accent)}
+#gate .skinGrid button[aria-pressed=true]{border-color:var(--accent)}
+#gate #gender button[aria-pressed=false]{color:var(--deep)}
+#gate input#firstName{border-color:var(--accent)}
+#gate .inks button[aria-pressed=true] i{outline-color:var(--accent)}
+.growthTrack{display:grid;gap:.38em;margin:.8em 0;padding:.85em .9em;background:var(--soft);border-radius:1em;color:var(--deep);font-size:.92em}
+.growthTrack div{display:flex;gap:.2em;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.growthTrack small{font: .88em/1.4 Text}
+.growthTrack span{font: .77em/1.3 Text;background:#fff;border-radius:.5em;padding:.35em .45em}
+.growthTrack .reached{background:var(--accent);color:#fff}
+.growthTrack progress{width:100%;height:10px;flex:none;border-color:var(--deep)}
+.growthTrack progress::-webkit-progress-value{background:#ffc844}
+#lobby #myOutfit{background:linear-gradient(var(--accent),var(--deep));border-color:white;color:white}
+body[data-theme=peach] #lobby #profile,body[data-theme=peach] #lobby #menu button:not(.kitchenDoor,.mazeDoor){background:linear-gradient(#c55491,#873272 70%,#662e66)}
+body[data-theme=peach] #lobby #party{background:linear-gradient(145deg,#973a77f7,#462053f7)}
+.custom10.oceanWard .modal-head,.oceanWard #categories10 .set,.oceanWard .mirror button,.custom10.peachWard .modal-head,.peachWard #categories10 .set,.peachWard .mirror button{background:linear-gradient(var(--accent),var(--deep))}
+.custom10 .mirror{background:radial-gradient(ellipse 38% 7% at 50% 89%,#ffc45c 76%,#ef8945 80%,#ef8945 90%,transparent 93%),radial-gradient(circle,#fff 0,var(--soft) 65%,var(--warm))}
+.custom10 #swatch10 button.set{border-color:var(--accent);background:var(--soft);box-shadow:none}
+.wardBuy button:disabled{background:#ece5f0;opacity:1;filter:none;color:#564062;border-color:#89759b;box-shadow:none}
+@media(max-width:370px){#gate #gender button{padding-inline:5px;gap:2px}#gender svg{width:21px}#firstFit .firstTitle h1{font-size:21px}#gate #choosePin{font-size:15px}}
+@media(max-height:720px){#gate .firstTabs button span{display:none}#gate .firstTabs{margin-top:5px}#gate #firstFit .cuts button{height:48px}#firstFit .fitView small{font-size:10px;padding:3px 9px}}
+@media(orientation:landscape) and (max-height:410px){#firstFit .angles button{width:37px}#gate .firstTabs button{min-height:33px}#gate #firstName{height:38px}#gate #gender button{min-height:32px}}

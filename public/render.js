@@ -1,0 +1,122 @@
+import * as T from './three.module.min.js';
+
+// Use the same scene, meshes, depth testing, perspective and interaction coordinates
+// on browsers where the GPU or WebGL is unavailable.
+export function rendererFor(canvas,alpha=false){
+ const opts={alpha,antialias:true,powerPreference:'high-performance'};
+ const context=canvas.getContext('webgl2',opts)||canvas.getContext('webgl',opts);
+ if(context)return new T.WebGLRenderer({...opts,canvas,context});
+ return software(canvas,alpha)
+}
+export function software(canvas,alpha,pixelLimit=302000){
+ const ctx=canvas.getContext('2d',{alpha}),maps=new WeakMap(),clip=new T.Matrix4(),mat=new T.Matrix4(),norm=new T.Matrix3();
+ let W,H,buffer,pixels,zbuf,view=new Float32Array(0);
+ const dataOf=t=>{
+  if(maps.has(t))return maps.get(t);
+  const img=t.image,a=img.getContext('2d').getImageData(0,0,img.width,img.height);
+  const raw={width:a.width,height:a.height,data:a.data};maps.set(t,raw);return raw
+ };
+ const colors=new Uint8Array(1025);
+ for(let i=0;i<1025;i++)colors[i]=Math.round(255*Math.pow(i/1024,.45));
+ const tint=c=>colors[Math.min(1024,Math.max(0,c*1024|0))];
+ function render(scene,cam){
+  if(!W||!H)return;
+  const bg=scene.background||new T.Color(0x83d6ff);
+  const r0=tint(bg.r),g0=tint(bg.g),b0=tint(bg.b);
+  zbuf.fill(1e9);
+  for(let i=0;i<pixels.length;i+=4){pixels[i]=r0;pixels[i+1]=g0;pixels[i+2]=b0;pixels[i+3]=alpha&&!scene.background?0:255}
+  scene.updateMatrixWorld();cam.updateMatrixWorld();clip.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
+  const transparent=[],frustum=new T.Frustum().setFromProjectionMatrix(clip);
+  function draw(m){
+   if(!m.geometry||!m.material||!m.material.visible||!frustum.intersectsObject(m))return;
+   const geo=m.geometry,attrs=geo.attributes,pos=attrs.position,normal=attrs.normal,col=attrs.color,uv=attrs.uv;
+   if(!pos||!normal)return;
+   const material=m.material,tex=material.map,index=geo.index?.array,c=material.color;
+   const map=tex?dataOf(tex):null,light=material.isMeshLambertMaterial;
+   const e=mat.multiplyMatrices(clip,m.matrixWorld).elements,f=norm.getNormalMatrix(m.matrixWorld).elements;
+   const size=pos.count*9,near=cam.near;
+   if(view.length<size)view=new Float32Array(size+36);
+   const a=view,src=pos.array,nr=normal.array,stride=pos.data?.stride||3,no=normal.offset||0,cc=col?.offset||0;
+   for(let i=0,j=0,k=0;i<size;i+=9,j+=stride,k+=2){
+    const x=src[j],y=src[j+1],z=src[j+2],w=e[3]*x+e[7]*y+e[11]*z+e[15],inv=w<near?-1:1/w;
+    a[i]=(1+(e[0]*x+e[4]*y+e[8]*z+e[12])*inv)*W*.5;
+    a[i+1]=(1-(e[1]*x+e[5]*y+e[9]*z+e[13])*inv)*H*.5;
+    a[i+2]=(e[2]*x+e[6]*y+e[10]*z+e[14])*inv;
+    a[i+3]=w;
+    if(w<near){a[i]=(1-(e[0]*x+e[4]*y+e[8]*z+e[12]))*W*.5;a[i+1]=(1+(e[1]*x+e[5]*y+e[9]*z+e[13]))*H*.5}
+    if(tex){a[i+4]=uv.array[k]*inv;a[i+5]=uv.array[k+1]*inv}
+    let br=1;
+    if(light){
+     const xx=nr[j+no],yy=nr[j+no+1],zz=nr[j+no+2];
+     const nx=f[0]*xx+f[3]*yy+f[6]*zz,ny=f[1]*xx+f[4]*yy+f[7]*zz,nz=f[2]*xx+f[5]*yy+f[8]*zz;
+     br=.631+.59*Math.max(0,(nx*.38+ny*.87+nz*.36)/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1))
+    }
+    a[i+6]=tint((col?src[j+cc]:c.r)*br);a[i+7]=tint((col?src[j+cc+1]:c.g)*br*.976);a[i+8]=tint((col?src[j+cc+2]:c.b)*br*.934)
+   }
+   const count=index?.length||pos.count;
+   // Clip triangles crossing the eye plane before division. Invisible geometry
+   // behind the camera must never cover the player's hands or fill the frame.
+   function cut(i,j,out){
+    const wi=a[i+3],wj=a[j+3],t=(near-wi)/(wj-wi),fi=wi<near?-1:wi,fj=wj<near?-1:wj;
+    for(let k=0;k<9;k++){
+     const o=k===0?W/2:k===1?H/2:0;
+     a[out+k]=k>=6?a[i+k]*(1-t)+a[j+k]*t:o+((a[i+k]-o)*fi*(1-t)+(a[j+k]-o)*fj*t)/near
+    }
+    a[out+2]=-1;a[out+3]=near
+   }
+   for(let n=0;n<count;n+=3){
+    const i=index?index[n]*9:n*9,j=index?index[n+1]*9:i+9,k=index?index[n+2]*9:i+18;
+    const u=a[i+3]<near,v=a[j+3]<near,w=a[k+3]<near;
+    if(!u&&!v&&!w){triangle(i,j,k);continue}
+    if(u&&v&&w)continue;
+    const poly=[i,j,k];let out=size;
+    for(let q=0;q<3;q++){
+     const A=poly[q],B=poly[(q+1)%3];
+     if(a[A+3]>=near){for(let r=0;r<9;r++)a[out+r]=a[A+r];out+=9}
+     if((a[A+3]>=near)!==(a[B+3]>=near)){cut(A,B,out);out+=9}
+    }
+    triangle(size,size+9,size+18);if(out>size+27)triangle(size,size+18,size+27)
+   }
+   function triangle(i,j,k){
+    const x=a[i],y=a[i+1],u=a[j],v=a[j+1],s=a[k],t=a[k+1];
+    if((x<0&&u<0&&s<0)||(x>=W&&u>=W&&s>=W)||(y<0&&v<0&&t<0)||(y>=H&&v>=H&&t>=H))return;
+    if(a[i+2]<-1&&a[j+2]<-1&&a[k+2]<-1)return;
+    const det=(v-t)*(x-s)+(s-u)*(y-t);
+    if(det>=-.02)return;
+    const L=Math.max(0,Math.ceil(Math.min(x,u,s))),R=Math.min(W-1,Math.floor(Math.max(x,u,s)));
+    const top=Math.max(0,Math.ceil(Math.min(y,v,t))),bot=Math.min(H-1,Math.floor(Math.max(y,v,t)));
+    const ax=(v-t)/det,ay=(s-u)/det,bx=(t-y)/det,by=(x-s)/det;
+    for(let py=top;py<=bot;py++){
+     let A=ax*(L-s)+ay*(py-t),B=bx*(L-s)+by*(py-t),off=py*W+L;
+     for(let px=L;px<=R;px++,A+=ax,B+=bx,off++){
+      if(A<-.00001||B<-.00001||A+B>1.00001)continue;
+      const C=1-A-B,d=A*a[i+2]+B*a[j+2]+C*a[k+2];
+      if(d< -1||d>1||d>zbuf[off]+.0000001)continue;
+      let r,g,b,opacity=material.opacity;
+      if(map){
+       const inv=1/(A/a[i+3]+B/a[j+3]+C/a[k+3]);
+       const tx=Math.floor((A*a[i+4]+B*a[j+4]+C*a[k+4])*inv*tex.repeat.x*map.width);
+       const ty=Math.floor((1-(A*a[i+5]+B*a[j+5]+C*a[k+5])*inv)*tex.repeat.y*map.height);
+       const o=4*((map.width+tx%map.width)%map.width+((map.height+ty%map.height)%map.height)*map.width);
+       opacity*=map.data[o+3]/255;if(opacity<.012)continue;
+       r=map.data[o];g=map.data[o+1];b=map.data[o+2]
+      }else{
+       r=A*a[i+6]+B*a[j+6]+C*a[k+6];g=A*a[i+7]+B*a[j+7]+C*a[k+7];b=A*a[i+8]+B*a[j+8]+C*a[k+8]
+      }
+      if(material.depthWrite)zbuf[off]=d;
+      const p=off*4;
+      pixels[p]=r*opacity+pixels[p]*(1-opacity);pixels[p+1]=g*opacity+pixels[p+1]*(1-opacity);pixels[p+2]=b*opacity+pixels[p+2]*(1-opacity);pixels[p+3]=255
+     }
+    }
+   }
+  }
+  scene.traverseVisible(m=>{if(m.isMesh){if(m.material.transparent)transparent.push(m);else draw(m)}});
+  for(const m of transparent)draw(m);
+  ctx.putImageData(buffer,0,0)
+ }
+ return {cpu:true,render,setPixelRatio(){},setSize(w,h){
+  const r=Math.min(1.4,Math.sqrt(pixelLimit/Math.max(1,w*h)));
+  W=canvas.width=Math.max(1,Math.round(w*r));H=canvas.height=Math.max(1,Math.round(h*r));
+  buffer=ctx.createImageData(W,H);pixels=buffer.data;zbuf=new Float32Array(W*H)
+ },dispose(){view=buffer=pixels=zbuf=null},forceContextLoss(){}}
+}

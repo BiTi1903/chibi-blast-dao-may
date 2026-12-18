@@ -1,0 +1,37 @@
+#menu{gap:calc(1.55 * var(--u));top:49%}
+#menu .mazeDoor{background:linear-gradient(174deg,#2bcdb3,#079985 51%,#067f72 53%,#026254);text-shadow:0 2px 2px #004335}
+.mazeDoor>svg{width:4.02em;height:4.24em;margin:0 .5em 0 -.49em;filter:drop-shadow(0 .134em .057em #15223b)}
+#inGarden{position:absolute;right:0;bottom:-.82em;background:#704ea6;color:white;padding:.1em .62em;border:2px solid white;border-radius:1em;font:normal .66em Nunito}
+@media(max-aspect-ratio:1/1){
+ #menu{top:35.9%;font-size:min(3.03vw,1.29dvh);gap:1.42dvh}
+ #menu .mazeDoor svg{margin:0;width:4.32em;height:4.32em}
+}
+#maze{font-size:clamp(13px,min(1.45vw,2.28dvh),22px);background:#235946;touch-action:none;isolation:isolate}
+.mazeView{display:block;position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}
+.mazeView:active{cursor:grabbing}
+.mHeader,#mTask,#mFriends,#mGuide,.mStick{position:absolute}
+.mHeader{inset:2.42% 2% auto;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.mHeader button,.mHeader strong,#mTask,#mFriends span,#mGuide{font-size:1em;border:2px solid #103330;box-shadow:inset 0 .15em #ffffff30,0 .16em #0c3433,0 .31em .64em #16433848;border-radius:1em;padding:.65em .98em;background:#123634ed;color:#fffceb;pointer-events:auto}
+.mHeader button:last-child{background:linear-gradient(#1cb89b,#037673)}
+.mHeader #mTime{font-size:1.42em;letter-spacing:.024em;color:#ffdc54;padding:.32em 1em;min-width:4.9em;text-align:center}
+#mTask{left:2%;top:max(12%,4.9em);display:flex;align-items:center;gap:.33em;padding:.58em .88em;pointer-events:none}
+#mTask b{margin-right:.32em}#mTask span{margin-left:.2em;color:#feefb5}
+#mTask svg{filter:drop-shadow(0 .08em #152838)}
+#mFriends{left:2%;top:max(22%,8.63em);display:grid;justify-items:start;gap:.39em;pointer-events:none}
+#mFriends span{font-size:.87em;pointer-events:none}
+.mStick{width:min(15vw,20dvh);aspect-ratio:1;border:.19em solid #ffffd591;border-radius:50%;background:#1c372f6b;bottom:6%;left:4%;display:grid;place-items:center;touch-action:none}
+.mStick i{pointer-events:none;width:46%;aspect-ratio:1;background:#fff6d5;border-radius:50%;border:.14em solid #e7a85e;box-shadow:0 .21em #8c502e}
+#mGuide{left:50%;translate:-50% 0;bottom:6%;width:max-content;max-width:52%;text-align:center;pointer-events:none;border-radius:2em;border-color:#ffffff35}
+#mWin{position:absolute;inset:0;background:#15274471;backdrop-filter:blur(4px);display:grid;place-items:center}
+#mWin>div{display:grid;justify-items:center;gap:.89em;color:#17393c;background:#fff5d7;box-shadow:0 .42em #113536,0 .94em 2em #103e4740;border:.24em solid #153537;border-radius:1.67em;padding:1.7em 2.26em;text-align:center;max-width:93%}
+#mWin h2{font-size:1.92em;color:#126b60}
+#mWin b{font-size:1.24em;display:flex;align-items:center;gap:.4em;color:#904914}
+#mWin button{width:100%}
+@media(max-aspect-ratio:1/1){
+ #maze{font-size:min(3.3vw,1.85dvh)}
+ #mGuide{max-width:90%;bottom:25%;font-size:.97em}
+ .mStick{width:30vw}#mTask{padding:.62em .52em}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #maze{font-size:3.1dvh}
+}

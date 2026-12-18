@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 let now=0, tick;
 const handlers={};
-const g=new Proxy({},{get:(_,k)=>k==='createLinearGradient'?()=>({addColorStop(){}}):()=>{}});
+const g=new Proxy({},{get:(_,k)=>()=>{}});
 const el={getContext:()=>g,firstElementChild:{style:{}}};
 globalThis.document={querySelector:()=>el,createElement:()=>el};
 globalThis.window={addEventListener:(k,fn)=>handlers[k]=fn};
@@ -13,13 +13,13 @@ globalThis.cancelAnimationFrame=()=>{};
 globalThis.setInterval=f=>{tick=f;return 1};
 globalThis.clearInterval=()=>{};
 globalThis.performance={now:()=>now};
-const {startGame,stopGame,gameFrame,gunStats,pauseGame}=await import('../public/play.js');
+const {startGame,stopGame,gameFrame,gunStats,pauseGame,boost,advanceShot,arenaNames,bulletSpeed}=await import('../public/play.js');
 const people=[0,1,2,3].map(id=>({id,name:'Pilot '+id,look:[0,0,0,0,0,0,0],hero:id,gun:[0,0,0],ctrl:[0,0,0,0,0,0]}));
 const options={me:0,owner:true,user:{assist:true},tone(){},getPlayers:()=>people};
 function advance(ms,step=25){while(ms>0){const d=Math.min(ms,step);now+=d;ms-=d;tick();if(!gameFrame())return}}
-test('Timer, pause and full solo battle with auto aim on all three maps',()=>{
- for(let arena=0;arena<3;arena++){
-  let result;startGame({...options,arena,rules:{bots:3},members:people.slice(0,1),end:f=>result=f});
+test('Timer, pause and full solo battle with auto aim on all eight maps',()=>{
+ for(let arena=0;arena<arenaNames.length;arena++){
+  let result;startGame({...options,arena,members:people.slice(0,1),end:f=>result=f});
   pauseGame(true);advance(3000);assert.equal(gameFrame().time,93);pauseGame(false);
   handlers.keydown({code:'Space',preventDefault(){}});
   advance(5000,250);assert.equal(gameFrame().time,88);
@@ -33,73 +33,32 @@ test('Timer, pause and full solo battle with auto aim on all three maps',()=>{
 test('Four real slots, fire, damage, reloading, movement and upgrade effects',()=>{
  startGame({...options,arena:0,members:people,end:()=>{}});
  assert.equal(gameFrame().p.some(p=>p.bot),false);
- const gun=gunStats([4,4,4]);assert.ok(gun.damage>18&&gun.delay<.2&&gun.mag>16);
+ const gun=gunStats([4,4,4]);assert.ok(gun.damage===2&&gun.reload<1.2&&gun.delay<.2&&gun.mag>16);
  people[1].ctrl=[-1,0,-1,0,1,0];advance(4200);
  const player=gameFrame().p[1];assert.ok(player.x<1222&&player.ammo<16);
  assert.equal(gameFrame().p[2].ammo,16);stopGame()
 })
-
-test('Cloud Island uses the chosen round, bot count, keys and cooldowns',()=>{
- const user={...options.user,keys:{dash:'KeyX',burst:'KeyQ'}};
- const rules={duration:60,goal:5,bots:1,difficulty:0};
- startGame({...options,arena:3,user,rules,members:[people[0]],end:()=>{}});
- assert.equal(gameFrame().time,63);
- assert.equal(gameFrame().p.length,2);
- advance(3100);
- const press=code=>handlers.keydown({code,preventDefault(){}});
- press('KeyD');press('KeyX');press('KeyQ');
- advance(50);
- const state=gameFrame();
- assert.ok(state.p[0].x>120);
- assert.ok(state.p[0].dashCD>3);
- assert.equal(state.b.filter(b=>b.power).length,7);
- press('KeyQ');advance(50);
- assert.ok(gameFrame().p[0].skillCD<state.p[0].skillCD);
- advance(3500);
- assert.equal(gameFrame().p[0].dashCD,0);
- stopGame()
+test('Slower shots rebound once on walls and stop on the next collision',()=>{
+ assert.ok(bulletSpeed<795);assert.equal(arenaNames.length,8);
+ const b={x:36,y:120,dx:bulletSpeed,dy:0,bounces:0,life:3};
+ advanceShot(b,.18,[[100,90,40,100]]);
+ assert.equal(b.bounces,1);assert.ok(b.dx<0&&b.x<100);
+ advanceShot(b,.2,[]);assert.equal(b.life,0)
 });
-
-test('Remote skill button edges are consumed only once across repeated frames',()=>{
- const guest={...people[1],ctrl:[0,0,-1,0,0,0,0,1]};
- const members=[people[0],guest];
- startGame({...options,arena:3,members,getPlayers:()=>members,end:()=>{}});
- advance(3250);
- assert.ok(gameFrame().p[1].active>2);
- advance(12500);
- assert.equal(gameFrame().p[1].active,0);
- assert.equal(gameFrame().p[1].skillCD,0);
- guest.ctrl[7]++;
- advance(100);
- assert.ok(gameFrame().p[1].active>2);
- stopGame()
+test('Each player has 10 HP, a two-charge speed boost and cannot spend charges twice from one tap',()=>{
+ for(const p of people)p.ctrl=[0,0,0,0,0,0];
+ startGame({...options,arena:0,members:people,end(){}});
+ assert.ok(gameFrame().p.every(p=>p.health===10&&p.boosts===2));
+ advance(3050);boost();advance(250);const boosted=gameFrame().p[0];
+ assert.equal(boosted.boosts,1);assert.ok(boosted.sprint>1.5);advance(2010);
+ boost();advance(250);assert.equal(gameFrame().p[0].boosts,0);advance(2050);boost();advance(100);
+ assert.equal(gameFrame().p[0].sprint,0);stopGame()
 });
-
-test('Moon shield blocks incoming fire, roar heals the caster and damages close opponents',()=>{
- for(const hero of [2,3]){
-  const members=people.slice(0,3).map(p=>({...p,ctrl:[0,0,0,0,0,0]}));
-  members[0].hero=hero;
-  members[2].ctrl[0]=-1;
-  startGame({...options,arena:3,members,getPlayers:()=>members,end:()=>{}});
-  advance(7300);
-  members[2].ctrl=[0,0,-1,0,1,0];
-  assert.ok(gameFrame().p[2].x-gameFrame().p[0].x<190);
-  const skill=()=>handlers.keydown({code:'KeyE',preventDefault(){}});
-  if(hero===2)skill();
-  advance(260);
-  members[2].ctrl[4]=0;
-  if(hero===2){
-   assert.equal(gameFrame().p[0].health,100);
-   advance(3100);
-   members[2].ctrl[4]=1;
-   advance(260);
-   assert.ok(gameFrame().p[0].health<100);
-  }else{
-   assert.ok(gameFrame().p[0].health<100);
-   skill();advance(35);
-   assert.equal(gameFrame().p[0].health,100);
-   assert.equal(gameFrame().p[2].health,68);
-  }
-  stopGame();
- }
-});
+test('A hit costs exactly 2 HP and respawn restores the two speed charges',()=>{
+ for(const p of people)p.ctrl=[0,0,0,0,0,0];
+ startGame({...options,arena:0,members:people,end(){}});
+ people[3].ctrl=[0,0,0,-1,1,0];
+ advance(3050);boost();advance(1150);assert.equal(gameFrame().p[0].health,8);
+ advance(900);assert.ok(gameFrame().p[0].dead>0);people[3].ctrl=[0,0,0,0,0,0];
+ advance(2600);assert.equal(gameFrame().p[0].health,10);assert.equal(gameFrame().p[0].boosts,2);stopGame()
+})

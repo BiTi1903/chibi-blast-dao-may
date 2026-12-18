@@ -1,1 +1,12 @@
-{"name":"chibi-blast","private":true,"type":"module","scripts":{"dev":"node scripts/dev.mjs","build":"node scripts/build.mjs && node scripts/validate-artifact.mjs","test":"node --test tests/*.test.mjs"}}
+{
+  "name": "game3anhem",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/build.mjs && node scripts/validate-artifact.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "pages:check": "node scripts/check-pages.mjs",
+    "autopush": "git config --local core.hooksPath .githooks"
+  }
+}

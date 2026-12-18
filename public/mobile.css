@@ -1,0 +1,90 @@
+/* The frame stays edge-to-edge. Touch targets stay inside the safe area. */
+:root{--notch:env(safe-area-inset-top,0px);--home:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px)}
+body{overscroll-behavior:none;-webkit-user-select:none;-webkit-text-size-adjust:100%}
+input,textarea,.photo10 img,#bpResult img{-webkit-user-select:text;user-select:text}
+button,.stick,.mStick,#joy{-webkit-touch-callout:none}
+.gateLinks{display:flex;align-items:center;justify-content:space-evenly;gap:3px;margin:13px -6px -6px}
+#gate .gateLinks #migrate,#gate .gateLinks #installGame{margin:0;padding:0 7px;font:14px Text;color:#20557f;min-height:44px;white-space:nowrap;width:auto;gap:5px}
+#gate .gateLinks #installGame{font-family:Nunito;color:#085ca0}
+#installGame svg{width:18px}
+#installGuide{width:min(92vw,396px);background:#fffaf0;max-height:89dvh}
+.installTop{display:flex;gap:.85em;align-items:center;padding:1.15em;background:linear-gradient(135deg,#1957ae,#0c94c3);color:white;border-bottom:3px solid #123564}
+.installTop img{box-shadow:0 3px #103871;border:2px solid #fff;border-radius:22%}
+.installTop h2{font-size:1.55em;text-shadow:0 2px #103871}
+.installTop small{font-size:.72em;letter-spacing:.1em;color:#d8f7ff}
+.installTop .exit{margin-left:auto;min-width:40px;min-height:40px;font-size:24px}
+.installBody{padding:1em 1.1em 1.2em}
+.devices{display:grid;grid-template-columns:1fr 1fr;gap:.28em;padding:.27em;background:#dfedfa;border-radius:16px}
+.devices button{color:#235081;min-height:44px;border-radius:13px;font-size:15px}
+.devices button[aria-pressed=true]{background:#155caa;box-shadow:0 2px #0e3370;color:#fff}
+#mobileHow{font:16px/1.45 Text;color:#254463}
+#mobileHow ol{list-style:none;counter-reset:how;padding:0;margin:1em 0}
+#mobileHow li{position:relative;margin:.75em 0;padding-left:2.38em;counter-increment:how}
+#mobileHow li:before{content:counter(how);position:absolute;left:0;top:-1px;width:1.7em;height:1.7em;background:#ffdb5a;border:1px solid #bc7526;color:#734008;display:grid;place-content:center;border-radius:50%;font: .94em Nunito}
+#mobileHow b{font-family:Nunito;color:#103661}
+#mobileHow li svg{display:inline-block;vertical-align:middle;color:#1672ce;margin:0 1px}
+#mobileHow small{display:block;text-align:center;color:#45607d;font-size:13px}
+.apkGet,.playNow{display:flex;align-items:center;justify-content:center;text-align:center;gap:.45em;width:100%;min-height:48px;font:17px Nunito;border-radius:14px;border:2px solid #112c4c;box-shadow:0 3px #123250;text-decoration:none}
+.apkGet{background:linear-gradient(#ffe868,#ffba1e);color:#522d0a;box-shadow:0 3px #993f10;border-color:#623016;margin:1em auto .64em}
+.playNow{background:linear-gradient(#38bafa,#1273c9);color:white;text-shadow:0 2px #155286;margin-top:1em}
+.phoneNote{font:14px/1.45 Text;padding:.75em .94em;background:#e7f2fc;color:#27496b;border-radius:12px}
+@media(max-width:360px){#gate .gateLinks #migrate,#gate .gateLinks #installGame{font-size:13px;padding-inline:4px}#mobileHow{font-size:15px}}
+@media(pointer:coarse),(max-width:820px),(max-height:540px){
+ :root{--pad:max(3.8vw,calc(var(--safe-l) + 8px),calc(var(--safe-r) + 8px))}
+ #lobby header{top:max(2%,calc(var(--notch) + 5px))}
+ #gate{padding-inline:max(12px,var(--safe-l)) max(12px,var(--safe-r))}
+ #lobby .sq,#hud .sq{min-width:40px;min-height:40px}
+ #lobby #help,#lobby #myOutfit{min-height:36px}
+ #hud{left:max(2%,calc(var(--safe-l) + 6px));right:max(2%,calc(var(--safe-r) + 6px));top:max(1.9%,calc(var(--notch) + 5px))}
+ #battle{--ctl:clamp(80px,min(26vw,22dvh),125px);--ctl-y:max(4dvh,calc(var(--home) + 12px),var(--host-space,0px));--off-l:max(4vw,calc(var(--safe-l) + 10px));--off-r:max(4vw,calc(var(--safe-r) + 10px))}
+ .largeTouch #battle{--ctl:clamp(96px,min(32vw,27dvh),151px)}
+ #battle .stick{width:var(--ctl);bottom:var(--ctl-y);touch-action:none;box-shadow:inset 0 2px 10px #001a414a,0 3px 0 #16395f85;background:#102f5866;border:3px solid #ffffffcf}
+ #battle #touchMove{left:var(--off-l)}
+ #battle #touchAim{right:var(--off-r)}
+ #battle .stick:active{border-color:white;background:#0f255391}
+ #battle .stick i{width:49%;pointer-events:none}
+ #battle #touchAim i{background:linear-gradient(#ffe456,#ff9b18);font-size:19px}
+ #battle #touchMove i{background:linear-gradient(#45baff,#1673d6)}
+ #battle #touchMove i:after{content:"";width:38%;aspect-ratio:1;border-radius:50%;border:2px solid #fff9}
+ #battle :is(#boost,#reload){height:49px;width:49px;border-radius:16px;left:auto;right:auto;bottom:calc(var(--ctl-y) + var(--ctl) + 12px)}
+ .largeTouch #battle :is(#boost,#reload){width:56px;height:56px}
+ #battle #reload{right:var(--off-r);font-size:20px}
+ #battle #boost{left:var(--off-l);font-size:16px}
+ #battle #ammo{bottom:var(--ctl-y);font-size:14px;white-space:nowrap;padding:.55em .76em}
+ #battle #feed{top:calc(var(--notch) + 55px);right:var(--off-r)}
+ #maze .mHeader{top:max(2%,calc(var(--notch) + 5px));left:max(2%,var(--safe-l));right:max(2%,var(--safe-r))}
+ #maze .mHeader button,#maze #mMusic{min-height:43px}
+ #maze :is(#mMusic,#mTask){top:max(12%,calc(var(--notch) + 59px))}
+ #maze #mMusic{right:max(2%,var(--safe-r))}
+ #maze :is(#mTask,#mFriends){left:max(2%,var(--safe-l))}
+ #maze #mFriends{top:max(23%,calc(var(--notch) + 112px))}
+ #maze .mStick,#kitchen #joy{left:max(4vw,calc(var(--safe-l) + 10px));touch-action:none}
+ .largeTouch #maze .mStick{width:clamp(102px,min(33vw,27dvh),148px)}
+ #maze .mStick{bottom:max(6%,calc(var(--home) + 12px))}
+ .largeTouch #kitchen #joy{width:clamp(87px,min(27vw,23dvh),126px)}
+ #kitchen #shopTop{padding-inline-start:max(1.5%,var(--safe-l));padding-inline-end:max(1.5%,var(--safe-r));top:max(1%,var(--notch))}
+ #maze .mStick i,#kitchen #joy b{pointer-events:none}
+ #kitchen #floorHud{bottom:max(3dvh,calc(var(--home) + 10px))}
+}
+@media(orientation:portrait) and (pointer:coarse){
+ #lobby #menu{top:calc(37.85% + min(2.5dvh,var(--notch)))}
+ #lobby header #brand{top:115%;width:48%;left:26%}
+ #lobby #help{bottom:35%}
+ #lobby aside{bottom:max(2.6%,calc(var(--home) + 6px))}
+ .largeTouch #lobby #menu button{min-height:min(48px,7.2dvh)}
+ #battle #ammo{bottom:calc(var(--ctl-y) + 5px)}
+ #kitchen #joy{bottom:max(22dvh,calc(var(--host-space,0px) + 16dvh))}
+}
+@media(orientation:landscape) and (pointer:coarse){
+ #battle {--ctl-y:max(4dvh,calc(var(--home) + 7px),var(--host-space,0px))}
+ #battle #boost{left:calc(var(--off-l) + var(--ctl) + 11px);bottom:var(--ctl-y)}
+ #battle #reload{right:calc(var(--off-r) + var(--ctl) + 11px);bottom:var(--ctl-y)}
+ #battle #ammo{bottom:max(4dvh,calc(var(--home) + 6px))}
+ #lobby #tools{gap:5px}
+ #lobby header{left:max(2%,var(--safe-l));right:max(2%,var(--safe-r))}
+ #lobby header #brand{max-width:30vw}
+ #maze #mFriends{font-size:.86em;gap:.2em}
+ #maze #mFriends span{padding:.31em .58em}
+ #maze #mGuide{bottom:max(6%,calc(var(--home) + 6px))}
+ #kitchen #joy{bottom:max(5%,calc(var(--home) + 6px))}
+}

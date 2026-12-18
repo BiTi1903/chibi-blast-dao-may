@@ -1,45 +1,48 @@
-# Chibi Blast · Đảo Mây
+# Anh 3 · Đảo 3anhem
 
-Bản chơi chính ở https://chibi-blast-dao-may.netlify.app/
+[Tải Anh 3 Pixel cho Android](https://github.com/BiTi1903/chibi-blast-dao-may/raw/refs/heads/main/public/anh-3.apk)
 
-Bản web tiếng Việt cho tối đa 4 người. Sảnh, đấu trường, phòng mời, chat, Bếp Chibi và Quán Mây đều dùng chung hồ sơ trên trình duyệt.
+APK 2.0 cài riêng dưới tên Anh 3 Pixel. Game chạy trên thiết bị, không cần đăng nhập hoặc kết nối mạng. Dữ liệu sẽ mất khi xóa ứng dụng. Dùng Android 8 trở lên có Android System WebView được cập nhật. Bản APK này dùng khóa thử nghiệm riêng. Để cập nhật đè, cần cùng tên gói và khóa ký.
 
-## Chạy trên máy
+## Chơi
 
-Cài Node.js 24 hoặc mới hơn. Giải nén thư mục, mở terminal ở thư mục có package.json rồi chạy
+* Chọn một trong bốn bộ ở màn hình tạo nhân vật. Tủ đồ cho phép thay từng lớp, chỉnh màu, hoàn tác và lưu bốn bộ gần nhất. Chạm nhân vật ở sảnh để mở tủ.
+* Bắn súng 2D có tám bản đồ. Giữ cần phải để tự nhắm, kéo cần để chỉnh hướng. Có thể đổi âm lượng trong Cài đặt.
+* Kéo hoặc chạm để làm bánh và pha trà. Ở chế độ theo đơn, kệ đầu ưu tiên nguyên liệu cần dùng nếu bạn chưa tự xếp kệ.
+* Hai người có thể chơi Caro hoặc thay phiên làm cùng một đơn trên một máy. Caro cần năm quân liền nhau. Đấu bếp so số sao rồi so thời gian nếu bằng sao.
+
+## Chạy web và máy chủ
+
+Dùng Node.js 24 và chạy `npm run dev`. Mở http://localhost:3000 để tạo tài khoản hoặc chọn chơi trên máy. Bản web sử dụng bộ nhớ cục bộ riêng khi mở `/?may=1`. Chạy `npm test` và `npm run build` trước khi phát hành.
+
+Web có API phòng, hồ sơ và đấu hạng. Đăng nhập hai tài khoản khác nhau để thử. Bắn súng và đua mê cung dùng mã phòng ở sảnh. Caro và đấu bếp có tìm đối thủ và mã riêng. Xếp hạng PvP cộng 3 điểm khi thắng, 1 khi hòa và 0 khi thua. Trận với máy và điểm cùng thiết bị được tách riêng. Bảng online dành cho nhóm bạn. Máy chủ kiểm tra lượt Caro và chấm món, nhưng vẫn dùng dữ liệu trận bắn súng từ chủ phòng và vị trí mê cung do thiết bị gửi.
+
+## Cloudflare Pages
+
+Tạo hoặc chọn D1, điền `database_id` thật và tên cơ sở dữ liệu tương ứng trong `wrangler.json`. Không chép cơ sở dữ liệu thật vào Git. Dùng lệnh sau khi triển khai lần đầu hoặc nâng cấp. Tên mặc định là `game3anhem`. Kiểm tra và sao lưu D1 hiện có trước khi chạy migration.
 
 ```sh
-npm run dev
+npm run pages:check
+npx wrangler d1 migrations apply game3anhem --remote
+npx wrangler pages deploy public --project-name game3anhem
 ```
 
-Mở http://localhost:3000. Máy chủ thử nghiệm dùng SQLite trong bộ nhớ, khởi động lại sẽ đóng các phòng. Mở hai cửa sổ riêng, chọn Tạo phòng, sao chép liên kết và thử tham gia. Khi thử qua LAN, mở bằng địa chỉ IP của máy chủ để đường dẫn mời đúng máy.
+Thư mục web là `public`. Thư mục `functions/api` chạy các API trên Pages với binding `DB`. Migration `drizzle/0005_ranked.sql` tạo bảng đấu và điểm. Chỉ chạy khi đã chọn đúng tài khoản và dự án. Với các trang tĩnh không có API, dùng Chơi trên máy. Đăng nhập, PvP qua mạng và xếp hạng liên thiết bị cần máy chủ.
+
+## Android
+
+Dùng JDK 17 trở lên, Android SDK Platform 35, Build Tools 35.0.0. Đặt `ANDROID_HOME`, `ANH3_KEYSTORE` (đường dẫn tuyệt đối đến PKCS12, alias anh3) và `ANH3_STORE_PASS` ở môi trường build riêng. Không lưu chúng trong kho. Lệnh sau tạo APK ngoại tuyến, đóng gói trực tiếp thư mục game và không yêu cầu quyền Internet.
 
 ```sh
-npm test
-npm run build
-node scripts/netlify.mjs
+ANH3_HOST=appassets.androidplatform.net bash android/build.sh
 ```
 
-Trò chơi không cần tải thư viện bên ngoài khi chạy. Mã nguồn chính, hình vẽ, phông chữ và giấy phép phông nằm trong public. Tệp .openai/hosting.json là cấu hình của dự án Sites gốc. Bản sao không có quyền triển khai vào dự án gốc nếu chưa đăng nhập đúng tài khoản.
+Để tạo bản kết nối máy chủ, đặt `ANH3_HOST` thành tên miền HTTPS của bản web đã triển khai, không kèm giao thức hoặc đường dẫn. Chạy lại `bash android/build.sh`. Bản online có tên gói khác và cần dùng khóa phát hành tương ứng. Có thể đặt `APK_OUT` thành đường dẫn tuyệt đối để lưu bản build riêng.
 
-## Sửa game
+## GitHub
 
-- public/main.js quản lý tài khoản cục bộ, giao diện, mời bạn, đồng bộ phòng và kết quả.
-- public/world.js dựng nhân vật 3D, ánh sáng, khách, bàn, ghế và quán bằng Three.js r160. public/view.js theo dõi màn hình hiện tại và chuyển sang 2D khi thiếu WebGL. Thư viện đã đóng gói trong public/three.js cùng giấy phép MIT tại public/art/Three-LICENSE.txt. Vuốt để xoay ở sảnh, chạm để chỉnh nhân vật hoặc tắt 3D trong Cài đặt. Đấu trường, giao diện chế biến và bộ Siêu sao dùng đồ họa 2D.
-- public/doll.js và public/art.js vẽ nhân vật. public/closet.js quy định mốc mở khóa. Khi thêm trường ngoại hình, cập nhật cả hàm outfit trong worker/index.js.
-- public/studio.js quản lý tạo hình, đổi phím và luật đấu. public/play.js điều khiển vật lý, bot, hiệu ứng và kỹ năng.
-- public/kitchen.js và public/cafe.js triển khai quầy pizza, trà sữa, hành lang chung. public/talk.js vận hành chat theo phòng.
-- public/diner.js quản lý ca, bàn ghế, thoại và sổ món. public/orders.js chứa menu, tọa độ ảnh mẫu, giá tiền và chấm sao. public/plate.js và public/food-art.js vẽ món từ nguyên liệu. public/art/menu.webp chứa 12 ảnh đại diện theo lưới 4 × 3.
-- public/diner.css, public/cloud.css và các tệp CSS cùng thư mục điều chỉnh bố cục điện thoại, máy tính.
+Nhánh chính là `main`. Để tự push sau mỗi commit đã qua kiểm tra trên bản clone của mình, chạy `npm run autopush` một lần trong clone đó. Hook chỉ áp dụng cho nhánh chính của kho này và dừng khi có lỗi. Để tắt, chạy `git config --local --unset core.hooksPath`. Nếu đã cài hook riêng, kết hợp thủ công để giữ cấu hình cũ.
 
-## Máy chủ và xuất bản
+## Đồ họa và tài liệu
 
-Bản Netlify dùng thư mục dist/netlify-site sau khi chạy node scripts/netlify.mjs. Cấu hình netlify.toml chọn thư mục game để xuất bản. Tệp _redirects chuyển POST /api/room đến Worker của Đảo Mây. Nếu đổi máy chủ thì đổi hằng game trong scripts/netlify.mjs và đóng gói lại. Không tải toàn bộ mã nguồn hoặc ZIP vào thư mục web công khai.
-
-Để tách khỏi máy chủ hiện có, dùng npm run build, triển khai dist/server/index.js dưới dạng Cloudflare Worker ES module. Tạo D1 riêng, chạy drizzle/0000_rooms.sql và gắn cơ sở dữ liệu vào Worker bằng tên DB. Có thể dùng luôn địa chỉ Worker cho cả web và API. Bản cục bộ không đòi tài khoản Cloudflare.
-
-Mã phòng gồm 6 ký tự. Chủ phòng điều khiển trận, đóng phòng khi rời. Phòng hết hạn khi chủ mất kết nối khoảng 50 giây. Tên, ngoại hình, điểm nhân viên, tin nhắn gần nhất và trạng thái trận được gửi tới máy chủ phòng. Tin nhắn trong phòng có thể được mọi người trong phòng đọc, kể cả khi ghi tên một người. Tránh gửi thông tin nhạy cảm. Mỗi người quản lý bàn, đơn và doanh thu quán riêng. Số dư, điểm và vật phẩm lưu trong localStorage theo thiết bị và tên miền, chưa có chống gian lận hoặc đồng bộ tài khoản. Máy chủ thử nghiệm và dịch vụ miễn phí có giới hạn tài nguyên.
-
-## Quán Mây
-
-Vào Bếp Chibi rồi chọn Mở quán. Bấm Xếp bàn ghế để kéo đồ đạc theo ý thích. Mở ca và chạm khách hoặc bàn để xem ảnh. Tìm món trong thực đơn, chọn vị, bấm nguyên liệu rồi chạm lên đĩa. Kéo để đổi chỗ, xoay hoặc chỉnh cỡ. Ghim nguyên liệu lên kệ sao và dùng mũi tên để xếp lại. Khách chấm sao sau khi ăn. Xếp đúng vị trí, đúng loại, đúng vị và phục vụ nhanh để có thêm tiền boa. Sau 6 khách, chốt ca để xem doanh thu. Bếp tự do cho phép lưu riêng tối đa 32 món.
+Nhân vật, phụ kiện mới, bối cảnh pixel và âm thanh được tạo trong mã nguồn. Giữ giấy phép Three.js và phông chữ tại `public/three-LICENSE.txt` và `public/art/*LICENSE.txt`. Ý tưởng lưu trọn bộ và phối thử được tham khảo từ [Fashion Templates](https://www.guildwars2.com/en/news/coming-soon-fashion-templates/). [Tiny Battle](https://kenney-assets.itch.io/tiny-battle) là tài liệu tham khảo về pixel art. Không dùng sprite hoặc mã nguồn của hai trò chơi này.

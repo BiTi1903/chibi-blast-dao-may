@@ -1,0 +1,62 @@
+#kitchen{--board:clamp(244px,34vw,408px);--cookH:min(38dvh,355px);--wood:#583126;--mint:#007369}
+#kitchen[data-view=work] #shopView{width:calc(100% - var(--board));height:100%}
+#kitchen[data-view=work] #shopTop,#kitchen[data-view=work] #crowd,#station #shelf9,.duelKitchen :is(#tools10,#shopTop,#crowd,#joy){display:none}
+#station #toolHead{inset:max(8px,var(--notch)) calc(var(--board) + 10px) auto max(10px,var(--safe-l));z-index:2;font:14px Nunito}
+#station #toolHead button{min-height:40px;padding:6px 10px;gap:5px;background:#492a23ed;border:2px solid #fff0d5;border-radius:15px}
+#station #toolHead [data-k=sort]{margin-left:auto;background:#176c66}
+#station #hint9,#station #meter9{left:calc((100% - var(--board))/2);max-width:53vw}
+#station #hint9{font:14px Nunito;padding:6px 14px;background:#46231edf;border:0;bottom:max(5%,calc(var(--home) + 9px))}
+#station #meter9{width:min(36vw,240px);bottom:max(1.4%,var(--home));height:9px}
+#quickCook,.wrongStation{pointer-events:auto;position:absolute;inset:0 0 0 auto;width:var(--board);display:flex;flex-direction:column;gap:10px;background:linear-gradient(155deg,#fffdf7,#ffefda);border-left:4px solid #975134;box-shadow:-8px 0 28px #64221d29;padding:max(12px,var(--notch)) max(12px,var(--safe-r)) max(12px,var(--home)) 12px;font:15px/1.15 Nunito;color:var(--wood);touch-action:pan-y}
+.wrongStation{justify-content:center}
+.recipeTop{width:100%;flex:none;display:flex;gap:9px;text-align:left;justify-content:start}
+.recipeTop strong,.recipeTop small{display:block}.recipeTop strong{font-size:1.23em}
+.recipeTop small{font:13px/1.25 Text;color:#885139;margin-top:3px}
+.recipeTop b{background:#ffe3b3;color:#7b3e1f;padding:6px 8px;border-radius:10px;margin-left:auto;white-space:nowrap}
+.recipeTop canvas,.recipeTop .cookIcon{width:clamp(44px,12dvh,72px);flex-shrink:0;aspect-ratio:1;filter:drop-shadow(0 3px 1px #79351231)}
+.recipeTrack{display:flex;gap:4px;flex:none}
+.recipeTrack i{flex:1;background:#ecd5c2;border-radius:9px;height:6px}
+.recipeTrack i.done{background:#1fa28d}.recipeTrack i.now{background:#ff953e}
+.cookBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;display:flex;flex-direction:column;gap:7px;padding:2px 2px 4px}
+.pickGrid{display:grid;grid-template-columns:repeat(var(--per),minmax(0,1fr));gap:7px;flex:none}
+.ingredient{position:relative;background:#fffcf8;border-radius:15px;border:2px solid #e8c6a2;display:flex;flex-direction:column;gap:3px;min-height:60px;box-shadow:0 2px #e7c8ad;padding:6px 1px;touch-action:pan-y}
+.ingredient>span{font-size:13px;line-height:1.05;overflow-wrap:anywhere}
+.ingredient canvas,.ingredient i{width:clamp(30px,7.8dvh,54px);height:clamp(30px,7.8dvh,54px);font:normal clamp(24px,6.4dvh,40px)/1 Nunito;display:grid;place-items:center}
+.ingredient i.paint{border-radius:50%;box-shadow:inset 0 -5px #36152120}
+.ingredient.wanted{border-color:#ffaa29;background:#fff5d1}.ingredient.taken{background:#dbfaf0;border-color:var(--mint);color:#005e59}
+.ingredient svg{position:absolute;top:1px;right:1px;width:17px;height:17px;border-radius:50%;padding:2px;background:#ffaf29;color:#722e00}
+.ingredient.taken svg{background:var(--mint);color:white}
+.cookBottom,.shelfPager{display:flex;align-items:center;gap:6px;flex:none;justify-content:center}
+.cookBottom:empty,.subCue:empty{display:none}
+.cookBottom button{border-radius:13px;min-height:44px;min-width:41px;background:white;border:2px solid #ebc89e;box-shadow:0 2px #d8b48c}
+.cookBottom .cookCTA{flex:1;background:linear-gradient(#12aa90,#047369);color:#fff;border-color:#035d57;box-shadow:0 3px #034944;font-size:16px}
+.shelfPager{gap:3px;font-size:14px}.shelfPager button{min-width:36px}
+.measure{display:grid;align-items:center;grid-template-columns:53px 1fr 40px;gap:4px;font-size:13px;text-align:left}
+.measure input,.mixer input{min-width:0;margin:0;padding:0;accent-color:var(--mint,#056ed3);height:31px;touch-action:pan-y}
+.gestureMark{font-size:clamp(44px,16dvh,100px);color:#028877;line-height:1;margin:auto;text-shadow:0 3px #d4eee4}
+.subCue{color:#8f4023;font-size:14px}
+@media(orientation:landscape) and (max-height:535px){
+ #quickCook{font-size:14px;padding-block:max(7px,var(--notch)) max(8px,var(--home));gap:6px}
+ .ingredient{min-height:55px;padding:3px 1px;gap:2px}.ingredient span{font-size:12px}
+ .recipeTop small{font-size:12px}.recipeTop strong{font-size:17px}
+ #quickCook[data-step=mix] .cookBody{gap:2px}
+ #quickCook[data-step=mix] .ingredient{min-height:42px;flex-direction:row;flex-wrap:wrap}
+ #quickCook[data-step=mix] .ingredient :is(canvas,i){width:24px;height:24px;font-size:21px}
+ .measure input{height:27px}
+}
+@media(orientation:portrait){
+ #kitchen{--board:100%;--cookH:clamp(238px,37dvh,365px)}
+ #kitchen[data-view=work] #shopView{width:100%;height:calc(100% - var(--cookH))}
+ #quickCook,.wrongStation{inset:auto 0 0;height:var(--cookH);border-left:0;border-top:3px solid #98542f;box-shadow:0 -5px 15px #64221d2b;padding:9px 12px max(11px,var(--home));gap:6px}
+ #station #toolHead{right:10px}
+ #station #hint9,#station #meter9{left:50%;max-width:90%;bottom:calc(var(--cookH) + 22px)}
+ #station #meter9{bottom:calc(var(--cookH) + 6px)}
+ .recipeTop canvas,.recipeTop .cookIcon{width:44px}
+ .pickGrid{grid-template-columns:repeat(auto-fit,minmax(65px,1fr));gap:5px}
+ .ingredient{min-height:60px;padding:4px 1px}
+ .ingredient i,.ingredient canvas{width:34px;height:34px;font-size:26px}
+ #quickCook[data-step=mix] .cookBody{gap:0}
+ #quickCook[data-step=mix] .pickGrid{grid-template-columns:repeat(auto-fit,minmax(53px,1fr));gap:4px}
+ .measure input{height:29px}
+ .gestureMark{font-size:56px}
+}

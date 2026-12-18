@@ -1,77 +1,52 @@
-import test from 'node:test';
+import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {
- STARTER_DISHES,RANKS,STAFF,FACILITIES,ensureSushiShop,dishPrice,
- shopScores,nextRankInfo,promoteShop,unlockDish,upgradeDish,
- upgradeStaff,upgradeFacility,cookDuration,patienceLimit,tipBonus,vipChance
-} from '../public/sushi-shop.js';
-
-test('ensureSushiShop migrates legacy shop state and initializes starter menu, staff, facilities', () => {
- const user={coins:500,shop:{count:4,sum:19,revenue:320,days:1}};
- const shop=ensureSushiShop(user);
- assert.equal(shop.count,4);
- assert.equal(shop.revenue,320);
- assert.equal(shop.rank,0);
- assert.deepEqual(shop.unlocked,STARTER_DISHES);
- assert.equal(shop.dishLv[6],1);
- assert.equal(shop.staff.chef,0);
- assert.equal(shop.fac.belt,0);
- assert.ok(shop.ideas>=3);
+import {begin,ticket,outcome,valid,route,progress,take,previewReady,stepList} from '../public/shop.js';
+import {put} from '../public/recipes.js';
+const takeAll=(j,...items)=>items.forEach(k=>assert.equal(take(j,k,{}),true));
+function advance(j,next){
+ const [k]=route(j);
+ assert.ok(progress(j,k),'Failed step '+j.step);
+ assert.equal(j.step,next)
+}
+test('A fresh pizza has no ingredients and cannot skip preparation or operate the wrong station',()=>{
+ const j=begin('pizza'),d=j.d;
+ assert.deepEqual(j.items,[]);assert.deepEqual(d.pieces,[]);
+ assert.equal(d.sauce,'');assert.equal(d.base,'');assert.equal(d.cheese,0);
+ assert.equal(outcome(j,ticket('pizza',0)),null);
+ assert.equal(progress(j,'flour'),false);
+ takeAll(j,'water','flour','salt','yeast');
+ assert.equal(progress(j,'oven'),false);
+ advance(j,'knead');advance(j,'roll');
+ assert.equal(progress(j,'bench'),false);
+ assert.equal(take(j,'rainbow',{wins:3}),false);
+ takeAll(j,'thin');advance(j,'fill');
+ takeAll(j,'cheese','tomato');
+ assert.equal(progress(j,'cold'),false);
+ takeAll(j,'pepperoni','basil');advance(j,'spread');
+ assert.equal(previewReady(j),false);
+ d.cheese=70;advance(j,'decorate');assert.equal(previewReady(j),true);
+ assert.equal(progress(j,'bench'),false);put(d,'pepperoni',0,0);
+ advance(j,'bake');advance(j,'ready');
+ j.guest=0;assert.equal(outcome(j,ticket('pizza',0)).coins,120);
+ j.guest=3;assert.equal(outcome(j,ticket('pizza',0)).coins,65)
 });
-
-test('Menu research, dish upgrades, staff hiring, facility upgrades and rank promotion flow', () => {
- const user={coins:5000,shop:{count:0,sum:0,revenue:0,days:0}};
- const shop=ensureSushiShop(user);
- const baseSushiPrice=dishPrice(shop,6);
-
- // Unlock a new dish (id 2: Banh kem)
- const u=unlockDish(user,2);
- assert.equal(u.ok,true);
- assert.ok(shop.unlocked.includes(2));
-
- // Upgrade Sushi to level 2
- const upD=upgradeDish(user,6);
- assert.equal(upD.ok,true);
- assert.equal(shop.dishLv[6],2);
- assert.ok(dishPrice(shop,6)>baseSushiPrice);
-
- // Hire Chef & Waiter
- const oldCook=cookDuration(shop,false);
- assert.equal(upgradeStaff(user,'chef').ok,true);
- assert.equal(upgradeStaff(user,'waiter').ok,true);
- assert.ok(cookDuration(shop,false)<oldCook);
-
- // Upgrade belt and decor
- const oldPatience=patienceLimit(shop);
- const oldVip=vipChance(shop);
- assert.equal(upgradeFacility(user,'belt').ok,true);
- assert.equal(upgradeFacility(user,'decor').ok,true);
- assert.ok(patienceLimit(shop)>oldPatience);
- assert.ok(vipChance(shop)>oldVip);
-
- // Check 3 scores & promote to Bronze II
- const scores=shopScores(shop);
- assert.ok(scores.facility>=RANKS[1].facility);
- assert.ok(scores.service>=RANKS[1].service);
- assert.ok(scores.food>=RANKS[1].food);
- const info=nextRankInfo(shop);
- assert.equal(info.ready,true);
-
- const coinsBefore=user.coins;
- const promo=promoteShop(user);
- assert.equal(promo.ok,true);
- assert.equal(shop.rank,1);
- assert.equal(user.coins,coinsBefore+RANKS[1].reward);
- assert.ok(tipBonus(shop,true,true,3)>tipBonus(shop,false,false,0));
+test('A drink requires a cup, leaves, brewing, milk, flavor, mixing and a straw',()=>{
+ const j=begin('tea'),d=j.d;
+ assert.equal(d.tea,-1);assert.equal(d.flavor,'');assert.equal(d.milk+d.sugar+d.ice,0);
+ assert.equal(valid(j),false);takeAll(j,'cup');assert.equal(valid(j),false);
+ takeAll(j,'leaf2');advance(j,'water');advance(j,'steep');advance(j,'mix');
+ assert.equal(take(j,'crystal',{}),false);
+ takeAll(j,'berry','pearl','pearl');assert.equal(valid(j),false);assert.equal(d.amount.pearl,2);
+ d.milk=55;advance(j,'pour');advance(j,'shake');advance(j,'decant');advance(j,'finish');
+ assert.equal(valid(j),false);j.style=true;advance(j,'ready');j.guest=1;
+ assert.equal(outcome(j,ticket('tea',0)).matched,true);
+ assert.equal(outcome(j,ticket('tea',1)).matched,false)
 });
-
-test('Insufficient coins or ideas cleanly reject upgrades without mutating state', () => {
- const user={coins:10,shop:{count:0,sum:0,revenue:0,days:0,ideas:0}};
- ensureSushiShop(user);
- assert.equal(unlockDish(user,4).ok,false);
- assert.equal(upgradeDish(user,6).ok,false);
- assert.equal(upgradeStaff(user,'greeter').ok,false);
- assert.equal(upgradeFacility(user,'tables').ok,false);
- assert.equal(promoteShop(user).ok,false);
- assert.equal(user.coins,10);
-});
+test('All steps have real stations and role-specific orders rotate',()=>{
+ for(const kind of ['pizza','tea']){
+  for(const step of stepList(kind))assert.equal(route({step}).length,2);
+  const orders=Array.from({length:5},(_,i)=>ticket(kind,i));
+  assert.equal(new Set(orders.map(o=>o.name)).size,5);
+  assert.equal(new Set(orders.map(o=>o.guest)).size,4)
+ }
+})
