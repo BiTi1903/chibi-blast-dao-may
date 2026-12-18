@@ -1,8 +1,8 @@
-import {installButton,bindInstall} from './mobile.js?v=island3d4';
-import {symbol} from './symbols.js?v=island3d4';
-import {player,genders} from './player.js?v=island3d4';
-import {createPlayer,trio} from './creator.js?v=island3d4';
-import {portrait3d} from './doll.js?v=island3d4';
+import {installButton,bindInstall} from './mobile.js?v=island3d5';
+import {symbol} from './symbols.js?v=island3d5';
+import {player,genders} from './player.js?v=island3d5';
+import {createPlayer,trio} from './creator.js?v=island3d5';
+import {portrait3d} from './doll.js?v=island3d5';
 
 const read=(k,def=null)=>{try{return JSON.parse(localStorage.getItem(k))??def}catch{return def}};
 const remove=k=>{try{localStorage.removeItem(k)}catch{}};
@@ -14,7 +14,7 @@ export function roomHeaders(op){
 async function api(op,payload={},pin=''){
  const body=JSON.stringify({op,...payload});
  const auth=op==='save'?{'X-Game-Session':session}:{'X-Player-Key':pin};
- const response=await fetch('https://anh3-dao-may-3d.thi-n-l-1697.chatgpt.site/api/profile',{credentials:'omit',referrerPolicy:'no-referrer',method:'POST',headers:{'Content-Type':'application/json',...auth},body,
+ const response=await fetch('https://game-3anhem-646790841215.asia-south1.run.app/api/profile',{credentials:'omit',referrerPolicy:'no-referrer',method:'POST',headers:{'Content-Type':'application/json',...auth},body,
   redirect:'error',cache:'no-store',signal:AbortSignal.timeout(16000),keepalive:op==='save'&&new Blob([body]).size<60000});
  const r=await response.json();
  if(!response.ok)throw Object.assign(new Error(r.error),{status:response.status,rev:r.rev});

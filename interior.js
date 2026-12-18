@@ -1,6 +1,6 @@
-import * as T from './three.module.min.js?v=island3d4';
-import {pi,group,red,oat,ivory,brass,espresso,navy,peach,green,wood,honey} from './models.js?v=island3d4';
-import {places} from './shop.js?v=island3d4';
+import * as T from './three.module.min.js?v=island3d5';
+import {pi,group,red,oat,ivory,brass,espresso,navy,peach,green,wood,honey} from './models.js?v=island3d5';
+import {places} from './shop.js?v=island3d5';
 
 export function buildShop(scene,S,background,icons,chefs=["3 Anh Em"]){
  const {box,ball,ring,bar,cyl,plant,bottle,cup,tex,flat,label,shade,glow,batch}=S;

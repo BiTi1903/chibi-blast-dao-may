@@ -1,11 +1,11 @@
-import {nightScore} from './score.js?v=island3d4';
-import {rendererFor} from './render.js?v=island3d4';
-import * as T from './three.module.min.js?v=island3d4';
-import {garden,timeCode,vanishMs} from './garden.js?v=island3d4';
-import {mazeActions} from './maze-actions.js?v=island3d4';
-import {studio,group,pi,ivory,wood,brass} from './models.js?v=island3d4';
-import {hands} from './hands.js?v=island3d4';
-import {ic} from './art.js?v=island3d4';
+import {nightScore} from './score.js?v=island3d5';
+import {rendererFor} from './render.js?v=island3d5';
+import * as T from './three.module.min.js?v=island3d5';
+import {garden,timeCode,vanishMs} from './garden.js?v=island3d5';
+import {mazeActions} from './maze-actions.js?v=island3d5';
+import {studio,group,pi,ivory,wood,brass} from './models.js?v=island3d5';
+import {hands} from './hands.js?v=island3d5';
+import {ic} from './art.js?v=island3d5';
 const V=(...a)=>new T.Vector3(...a);
 const unit=2.43,lemon=0xffdc49;
 export const gardens=[

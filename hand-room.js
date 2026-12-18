@@ -1,8 +1,8 @@
-import * as T from './three.module.min.js?v=island3d4';
-import {rendererFor,software} from './render.js?v=island3d4';
-import {hand,animateHand,food} from './pantry-art.js?v=island3d4';
-import {handTabs,handCatalog,handAccess,wornHands,purchaseHand,equipHands} from './hand-fashion.js?v=island3d4';
-import {ic} from './art.js?v=island3d4';
+import * as T from './three.module.min.js?v=island3d5';
+import {rendererFor,software} from './render.js?v=island3d5';
+import {hand,animateHand,food} from './pantry-art.js?v=island3d5';
+import {handTabs,handCatalog,handAccess,wornHands,purchaseHand,equipHands} from './hand-fashion.js?v=island3d5';
+import {ic} from './art.js?v=island3d5';
 
 export function handStage(canvas,user,tile=false){
  const renderer=tile?software(canvas,true,20000):rendererFor(canvas,true);

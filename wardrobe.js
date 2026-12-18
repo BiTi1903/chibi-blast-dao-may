@@ -1,4 +1,4 @@
-import {options,offer,fits} from './closet.js?v=island3d4';
+import {options,offer,fits} from './closet.js?v=island3d5';
 const outfits=[
 ['Tóc gốc','Đào tuyết','Xanh biển','Bạch kim xưa'],
 ['Không đội','Mầm non','Vòng thiên sứ','Vương miện cổ'],

@@ -1,4 +1,4 @@
-import {priceOf} from './closet.js?v=island3d4';
+import {priceOf} from './closet.js?v=island3d5';
 
 // Extra cuts use the same coordinates, dye channels and material cache as the base
 // doll. Batch moving groups separately so skating, flapping and twinkling survive
