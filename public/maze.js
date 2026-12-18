@@ -1,12 +1,11 @@
 import {nightScore} from './score.js';
-import {rendererFor} from './render.js';
+import {gameSurface,followPose} from './render.js';
 import * as T from './three.module.min.js';
 import {garden,timeCode,vanishMs,variant} from './garden.js';
 import {mazeActions} from './maze-actions.js';
 import {studio,group,pi,ivory,wood,brass} from './models.js';
 import {hands} from './hands.js';
 import {ic} from './art.js';
-const V=(...a)=>new T.Vector3(...a);
 const unit=2.43,lemon=0xffdc49;
 export const gardens=[
  ['Rừng đom đóm',0x19485b,0x47b6a1,0x385484],
@@ -130,6 +129,7 @@ function gardenScene(scene,S,world,level,players,race){
   const t=rand()*pi*2,r=10+rand()*4,s=.021+rand()*.052;
   ball(moon,r*Math.cos(t),5+rand()*11,r*Math.sin(t),s,s,s,glow(i%2?0xffffcb:0xc7e7ff),5)
  }
+ S.batch(moon,true);
  // Only keep detailed geometry for recent sight lines. A stable tile seed
  // keeps flowers, lamps and wall signs in the same place when revisiting.
  for(let z=0;z<n;z++)for(let x=0;x<n;x++){
@@ -153,7 +153,7 @@ function gardenScene(scene,S,world,level,players,race){
   if(!grid[z][x]){
    box(walls,u,-.036,v,unit-.032,.076,unit-.032,(x+z)%2?floor:new T.Color(floor).lerp(new T.Color(crown),.12),.026);
    for(let k=0;k<6;k++)box(walls,u+(rand()-.5)*2,.005,v+(rand()-.5)*2,.095,.009,.054,rand()>.5?0xf4c377:0xffefb8).rotation.y=k*2.4;
-   S.batch(walls);return walls
+   S.batch(walls);S.batch(walls,true);return walls
   }
   box(walls,u,.219,v,unit,.45,unit,0x193062,.114);
   box(walls,u,h/2+.17,v,unit+.056,h-.12,unit+.056,(x+z)%2?leaf:new T.Color(leaf).multiplyScalar(.85),.23);
@@ -190,7 +190,7 @@ function gardenScene(scene,S,world,level,players,race){
     }
    }
   }
-  S.batch(walls);return walls
+  S.batch(walls);S.batch(walls,true);return walls
  }
  const cache=new Map();
  S.batch(land);
@@ -229,7 +229,7 @@ function gardenScene(scene,S,world,level,players,race){
   const cell=world.cells[i];if(i%2===0)continue;
   ball(fireflies,cell.x*unit+rand()-.5,rand()*1.8+.25,cell.z*unit+rand()-.5,.028,.03,.028,glow([0xffea80,0xffb2ef,0x86ffe7][palette]),6)
  }
- S.batch(fireflies);
+ S.batch(fireflies,true);
  const animateGate=exitGate(scene,S,world,leaf,crown);
  return {animateGate,moon,fireflies,visibility}
 }
@@ -237,14 +237,14 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
  const score=nightScore(audio),race=!!live(),theme=()=>race?variant(code()):level,title=()=>gardens[theme()-1][0];
  root.innerHTML='<canvas class="mazeView"></canvas><div class="mHeader"><button data-m="exit">'+ic('door')+' Về sảnh</button><strong id="mTime">0:00</strong><button data-act="invite">'+ic('users')+' Mời bạn</button></div>'+
  '<div id="mTask"></div><button id="mMusic" data-m="music"></button><div id="mFriends"></div><div class="mStick"><i></i></div><div id="mGuide"></div><div id="countIn" hidden></div><section id="mWin" hidden></section>';
- const $=q=>root.querySelector(q),canvas=$('.mazeView'),renderer=rendererFor(canvas);
+ const $=q=>root.querySelector(q),canvas=$('.mazeView'),{renderer,size}=gameSurface(canvas);
  const camera=new T.PerspectiveCamera(72,1,.028,115);camera.rotation.order='YXZ';
  function musicLabel(){
   const b=$('#mMusic'),on=user.sound&&user.mazeMusic!==false;
   b.innerHTML=ic(on?'sound':'mute')+' Nhạc';b.setAttribute('aria-pressed',String(on))
  }
  musicLabel();
- const S=studio(),scene=new T.Scene(),friends=new Map(),keys=new Set(),stick=$('.mStick');
+ const S=studio({compact:true}),scene=new T.Scene(),friends=new Map(),keys=new Set(),stick=$('.mStick');
  let level=live()?.map||initial||people().find(a=>a.maze)?.maze?.level||1,world,art,p,start,elapsed,frame,prior=clock(),stamp=0,bob=0,won=false,look;
  let stickId=null,joy={x:0,y:0},room=code(),arms,actions,ready=false,crossed=false,now=0;
  const listeners=new AbortController();
@@ -252,7 +252,7 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
  function resize(){
   const w=root.clientWidth,h=root.clientHeight;
   camera.aspect=w/h;camera.fov=w<h?84:71;camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(1080000/(w*h))));renderer.setSize(w,h,false)
+  size(w,h)
  }
  function spawn(){
   p={...world.start,yaw:world.free(2,1)?-pi/2:pi,pitch:-.113};
@@ -274,18 +274,25 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
   const peers=people().filter(a=>a.id!==me()&&a.maze?.level===level&&Number.isFinite(a.maze.x));
   for(const [id,f] of friends)if(!peers.some(a=>a.id===id&&a.name===f.name&&JSON.stringify(a.look)===f.key)){S.clear(f.model.a);f.model.a.removeFromParent();friends.delete(id)}
   if(!crossed&&!won)actions?.receive(peers);
-  const peersBox=$('#mFriends');peersBox.replaceChildren();
+  const peersBox=$('#mFriends');
+  const labels=peers.map(q=>q.name+(race?'':q.maze.time?' · '+timeCode(q.maze.time):''));
+  const tag=JSON.stringify(labels);
+  if(peersBox.dataset.tag!==tag){
+   peersBox.dataset.tag=tag;
+   peersBox.replaceChildren(...labels.map(text=>{const b=document.createElement('span');b.textContent=text;return b}))
+  }
   for(const q of peers){
    const c=q.maze;
    if(!friends.has(q.id)){
     const model=S.chef(scene,q.hero,q.look,'',true);
     S.label(model.a,0,2.159,0,1.36,.28,q.name,'#fff','#196464');
+    model.a.position.set(c.x*unit/100,0,c.z*unit/100);
+    model.a.rotation.y=c.yaw*pi/180+pi;
     friends.set(q.id,{model,name:q.name,key:JSON.stringify(q.look)})
    }
    const f=friends.get(q.id);f.goal={x:c.x/100,z:c.z/100};
    f.vanish=c.vanish;f.jab=c.jab?.at;
-   f.model.a.rotation.y=c.yaw*pi/180+pi;
-   const b=document.createElement('span');b.textContent=q.name+(race?'':c.time?' · '+timeCode(c.time):'');peersBox.append(b)
+   f.yaw=c.yaw*pi/180+pi;
   }
  }
  function finish(result){
@@ -332,7 +339,8 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
     const waiting=now<start;count.hidden=!waiting;
     if(waiting){count.textContent='Chuẩn bị xuất phát…';run=false;elapsed=0}
     else if(!won)elapsed=Math.max(0,now-start);
-    $('#mGuide').textContent=crossed?'Đang xác nhận về đích…':'Ai tới cổng trước sẽ thắng!'
+    const hint=crossed?'Đang xác nhận về đích…':'Ai tới cổng trước sẽ thắng!';
+    if($('#mGuide').textContent!==hint)$('#mGuide').textContent=hint
    }
   }
   actions?.tick(now,!!start&&now>=start&&!won&&!crossed);
@@ -353,7 +361,7 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
    }
   }
   if(t-stamp>170){stamp=t;syncFriends();$('#mTime').textContent='⏱ '+timeCode(elapsed)}
-  if(won)return;
+  if(won||document.hidden||paused)return;
   if(!crossed&&elapsed>4800)$('#mGuide').hidden=true;
   if(crossed)$('#mGuide').hidden=false;
   score.pulse(run&&user.sound&&user.mazeMusic!==false,Math.min(level,5),Math.hypot(p.x-world.gate.x,p.z-world.gate.z));
@@ -373,13 +381,13 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
   for(const f of friends.values()){
    const a=f.model.a,g=f.goal;
    const d=Math.hypot(a.position.x-g.x*unit,a.position.z-g.z*unit);
-   a.position.lerp(V(g.x*unit,0,g.z*unit),Math.min(1,dt*10));
+   followPose(a,g.x*unit,g.z*unit,f.yaw,dt);
    a.visible=!(f.vanish&&now<f.vanish+vanishMs)&&Math.hypot(a.position.x-camera.position.x,a.position.z-camera.position.z)>1.18;
    f.model.move(d>.15?Math.sin(t*.013)*.51:null);
    const punch=actions?.swing(f.jab);
    if(punch)f.model.limbs[1].rotation.set(-punch*1.55,0,0)
   }
-  renderer.render(scene,camera)
+  size(root.clientWidth,root.clientHeight,dt);renderer.render(scene,camera)
  }
  listen(window,'resize',resize);
  listen(window,'keydown',e=>{

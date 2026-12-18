@@ -8,7 +8,8 @@ Bản Android 3.0 dùng Internet và Android System WebView từ Android 8. Cài
 
 * Đăng ký bằng tên tài khoản và mật khẩu 6 chữ số. Chọn **Dùng mã cũ** để xác thực mã và mật khẩu trên máy chủ Pixel, rồi sao chép hồ sơ một lần. Không chia sẻ mật khẩu hoặc mã cá nhân.
 * Chọn nam hoặc nữ, đổi ngoại hình rồi mở thêm đồ qua nhiệm vụ. **Chibi từ ảnh AI** phân tích một chân dung trên thiết bị, gợi ý vài đặc điểm gần giống từ các tùy chọn có sẵn. Game chỉ lưu mã lựa chọn. Vào **Cửa hàng** để thử và mua đồ hiệu ứng bằng vàng.
-* Đấu súng 3D có tám bản đồ. Di chuyển bằng WASD hoặc cần trái, vuốt để quay, giữ nút bắn, V để đổi góc nhìn. Đua mê cung có đấm (F), tàng hình 5 giây (Q) và sơn chữ (G).
+* Khi vào phòng, chat mặc định gửi trong phòng. Chọn Sảnh để nhắn cho mọi người. Tin nhắn hiện lại trên màn hình của cả người gửi.
+* Đấu súng 3D có tám bản đồ. Dùng WASD hoặc kéo ở ⅓ màn hình bên trái để đi. Vuốt ngang, dọc bên phải để ngắm ở góc nhìn thứ nhất. Giữ nút đỏ để bắn và kéo ngay trên nút để chỉnh hướng. Đua mê cung có đấm (F), tàng hình 5 giây (Q) và sơn chữ (G).
 * **Bếp** có **Làm tự do** và **Mở quán**. Tạo phòng hoặc vào lại mã bắt đầu bằng B. Một quán online có tối đa bốn người, tự lưu độc lập với sảnh đấu. Mã bếp ngoại tuyến chỉ dùng được trên máy. Ai biết mã bếp đều có thể vào và thay đổi bố trí.
 * Kéo để nhìn hoặc dùng các phím mũi tên. Chạm vào chỗ muốn đặt, nhấn E để dùng tâm ngắm. Chọn nguyên liệu, chạm để rót hết hoặc giữ Rót để đong. Chạm vết đổ để lau. Đổi vị trí nguyên liệu trên kệ hoặc xếp quán trên lưới 9×8. Đổi góc nhìn bằng **Góc 1 / Góc 3**.
 * **Sổ món** cho phép ghim từng bước gợi ý. Bếp có sẵn trà đã ủ, bột đã ủ và cốt bánh đã nướng. Chọn **Dụng cụ** để khuấy, đóng nắp, nướng, cắt hoặc lưu món. Trong quán, xem đơn trên đầu khách, mang món tới gần bàn và chạm vào khách. Khách ăn xong mới để lại đánh giá và vàng nếu đạt yêu cầu.

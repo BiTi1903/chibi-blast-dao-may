@@ -136,3 +136,71 @@ test('First shelf prioritizes the order but keeps the same stock and respects ma
   }
  })
 });
+
+test('Room chat requires a live seat, stays out of the lobby and isolates different rooms',async()=>{
+ const api=(i,op,data={},status=200)=>call(i,op,data,status,room);
+ const host=await api(0,'create',{name:'Mai'}),code=host.code;
+ const guest=await api(1,'join',{code,name:'Mây'});
+ const channel={kind:'arena',code};
+ await api(-1,'roomChat',channel,401);
+ await api(2,'roomChat',{...channel,text:'stranger'},403);
+ await api(0,'roomChat',{...channel,kind:'kitchen'},403);
+ const a=await api(0,'roomChat',{...channel,text:'Xin chào',name:'Other'});
+ assert.equal(a.chat[0].from,a.me);assert.equal(a.chat[0].name,'Mai');
+ const read={...channel,last:a.chat[0].id,count:1};
+ assert.equal((await api(1,'roomChat',read)).unchanged,true);
+ const b=await api(1,'roomChat',{...channel,emote:'heart'});
+ assert.equal((await api(1,'roomChat',read)).chat.length,2);
+ assert.equal(b.chat.length,2);assert.equal(b.chat[0].text,'Xin chào');
+ assert.equal((await api(0,'roomChat',channel)).chat.at(-1).emote,'heart');
+ assert.deepEqual((await api(2,'plaza')).chat,[]);
+ await api(2,'plaza',{text:'lobby'});
+ assert.equal((await api(1,'roomChat',channel)).chat.length,2);
+ const other=await api(0,'create');
+ assert.deepEqual((await api(0,'roomChat',{...channel,code:other.code})).chat,[]);
+ await api(1,'leave',{code,token:guest.token,me:guest.me});
+ await api(1,'roomChat',channel,403);
+ db.prepare("UPDATE rooms SET p0=json_set(p0,'$.t',0) WHERE code=?").run(code);
+ await api(0,'roomChat',channel,403)
+});
+
+test('Caro publishes equipped looks and only seated players can read Caro and kitchen conversations',async()=>{
+ const chat=(i,data,status=200)=>call(i,'roomChat',data,status,room);
+ const {code,mid}=await call(0,'create',{kind:'caro'});
+ const joined=await call(1,'join',{code});
+ assert.deepEqual(joined.players.map(p=>p.look),[lookFor(0,[]),lookFor(1,[])]);
+ const channel={code,kind:'caro'};
+ await chat(1,{...channel,text:'X'});
+ assert.equal((await chat(0,channel)).chat[0].text,'X');
+ await chat(2,channel,403);
+ await call(1,'leave',{code,mid});
+ await chat(1,channel,403);
+ const kitchen=await call(0,'pantry',{action:'create',mode:'free'},200,room);
+ const k={code:kitchen.code,kind:'kitchen'};
+ await call(1,'pantry',{code:k.code,action:'join'},200,room);
+ await chat(0,{...k,text:'tea'});
+ assert.equal((await chat(1,k)).chat[0].text,'tea');
+ await chat(2,k,403);
+ await call(1,'pantry',{code:k.code,action:'leave'},200,room);
+ await chat(1,k,403)
+});
+
+test('Input-only battle sync preserves the seat and returns full players again on lobby reset',async()=>{
+ const api=(i,op,data)=>call(i,op,data,200,room);
+ const a=await api(0,'create',{name:'Chủ phòng'}),code=a.code;
+ const b=await api(1,'join',{code,name:'Mai'});
+ const host={code,me:a.me,token:a.token},guest={code,me:b.me,token:b.token};
+ const start=await api(0,'start',host);
+ assert.ok(start.inputSync&&!start.inputsOnly);
+ const ctrl=[0,0,1,0,1,0,1,.35];
+ await api(1,'sync',{...guest,inputsOnly:true,ctrl});
+ const compact=await api(0,'sync',{...host,inputsOnly:true,frame:{time:86}});
+ assert.ok(compact.inputsOnly);
+ assert.deepEqual(compact.players[1],{id:1,ctrl});
+ assert.ok(JSON.stringify(compact.players).length<JSON.stringify(start.players).length);
+ await api(0,'reset',host);
+ const full=await api(1,'sync',{...guest,inputsOnly:true});
+ assert.ok(!full.inputsOnly);
+ assert.equal(full.players[1].name,'Mai');
+ assert.deepEqual(full.players[1].look,start.players[1].look)
+});

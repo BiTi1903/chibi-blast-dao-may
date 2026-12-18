@@ -57,7 +57,7 @@ const people=()=>connection?.players||[{id:0,...info()}];
 const gunNames=['Kẹo Nổ','Sấm Xanh','Tia Tím','Rồng Con'];
 const cloud=playerCloud({user,toast,panel,act,close});
 const kitchen=bootKitchen({offline,copy,inviteOnline:()=>plaza.pickFriends(),request:extra=>call('pantry',extra),groupPhoto,earn,me,people,playerName,roomCode:()=>connection?.code,user,save,panel,close,toast,chime,tone,esc,onBack:()=>{$('#lobby').hidden=false;refresh()}});
-const duels=bootDuels({user,save:()=>{save();if(offline)party()},panel,close,tone,toast,kitchen,esc,inviteOnline:()=>plaza.pickFriends(),busy:()=>!!connection||busy||running});
+const duels=bootDuels({user,save:()=>{save();if(offline)party()},panel,close,tone,toast,esc,inviteOnline:()=>plaza.pickFriends(),busy:()=>!!connection||busy||running});
 const diffGame=bootDiff({user,save,toast,tone,chime,onBack:()=>{$('#lobby').hidden=false;refresh()}});
 const mazeIcon='<svg viewBox="0 0 80 80" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(-9 40 40)"><rect x="8" y="9" width="64" height="64" rx="15" fill="#1e5971" stroke="#11214b" stroke-width="6"/><rect x="9" y="6" width="62" height="61" rx="13" fill="#136855" stroke="#a9e957" stroke-width="6"/><path d="M24 7v29h30v17M39 22h17V7M10 51h28v15M68 35h-3" stroke="#c6fc73" stroke-width="7"/><path d="M49 61V48a10 10 0 1 1 20 0v13Z" fill="#25d791" stroke="#fff39e" stroke-width="5"/></g></svg>';
 const diffIcon='<svg viewBox="0 0 80 80" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="14" width="32" height="44" rx="9" fill="#4cc9ff" stroke="#11214b" stroke-width="5"/><rect x="41" y="22" width="32" height="44" rx="9" fill="#ffd84d" stroke="#11214b" stroke-width="5"/><circle cx="23" cy="36" r="8" fill="#fff"/><circle cx="57" cy="44" r="8" fill="#ff5484"/></svg>';
@@ -200,7 +200,7 @@ function settings(){
   el.onchange=()=>{save();tone()}
  })
 }
-function help(){panel('Cách chơi','<div class="guide"><p><b>Bắn súng</b> · Cần trái để đi, vuốt để ngắm, giữ nút đỏ để bắn (kéo ngay trên nút đỏ để xoay ngắm). Phím V đổi góc nhìn.</p><p><b>Bếp</b> · Tạo hoặc vào phòng bằng mã. Kéo để nhìn, chạm để nhặt và đặt. Mở sổ món khi cần gợi ý.</p><p><b>Mê cung</b> · Vuốt để nhìn, tìm cổng xanh thật nhanh.</p><p><b>Caro</b> · Xếp 5 quân liền nhau.</p></div>'+act('revisit','Xem giới thiệu','yellow primary'),'help')}
+function help(){panel('Cách chơi','<div class="guide"><p><b>Bắn súng</b> · Chạm và kéo ở ⅓ bên trái để đi, vuốt ngang hoặc dọc bên phải để ngắm, giữ nút đỏ để bắn (kéo ngay trên nút đỏ để xoay ngắm). Chơi ở góc nhìn thứ nhất.</p><p><b>Bếp</b> · Tạo hoặc vào phòng bằng mã. Kéo để nhìn, chạm để nhặt và đặt. Mở sổ món khi cần gợi ý.</p><p><b>Mê cung</b> · Vuốt để nhìn, tìm cổng xanh thật nhanh.</p><p><b>Caro</b> · Xếp 5 quân liền nhau.</p></div>'+act('revisit','Xem giới thiệu','yellow primary'),'help')}
 function maps(){
  panel('Chọn bản đồ','<div class="arenaGrid">'+arenaNames.map((s,i)=>act('arena',miniMap(i)+'<span>'+s+(map===i?ic('check'):'')+'</span>',map===i?'chosen':'',i,!owner())).join('')+'</div>'+(!owner()?'<p class="note">Chủ phòng chọn bản đồ.</p>':''),'map',true)
 }
@@ -228,6 +228,8 @@ async function call(op,extra={}){
  let payload;
  if(op==='join')payload={...info(),op,code:extra.code.trim().toUpperCase()};
  else if(op==='leave')payload={op,...seat};
+ else if(op==='sync'&&connection?.inputSync&&running)payload={op,...seat,arena:map,inputsOnly:true,...extra};
+ else if(op==='roomChat')payload={op,...extra};
  else if(op==='plaza')payload={op,name:playerName(),hero:user.hero,...extra};
  else if(op==='pantry')payload={...info(),op,handStyle:wornHands(user),...extra};
  else{
@@ -242,12 +244,14 @@ async function call(op,extra={}){
 }
 function setRoom(r){
  // Creation and joining issue the seat credential once. Sync sends only the public state.
+ if(r.code!==connection?.code)queueMicrotask(()=>plaza.refresh());
+ if(r.inputsOnly)r.players=r.players.map(p=>({...connection.players.find(q=>q.id===p.id),...p}));
  connection={...r,token:r.token??connection?.token};
  if(r.race){
   if(inMaze()&&maze&&!maze.racing)closeMaze();
   r.race.received=performance.now();
   if(!inMaze()&&!running){close();kitchen.hide();openMaze(r.race.map)}
- }if(!owner())map=r.arena;if(!running&&!kitchen.active())party();
+ }if(!owner())map=r.arena;if(!running&&!kitchen.active()&&!inMaze())party();
  if(!owner()&&r.phase==='playing'&&lastRound!==r.round){
   lastRound=r.round;launch(r.players);
  }
@@ -306,7 +310,7 @@ async function perform(op,extra={},forPhoto=false){
  finally{busy=false;party();schedule()}
 }
 function dropRoom(){
- serial++;clearTimeout(pollTimer);connection=null;lastRound=-1;badSince=0;completed=false;stopGame();goHome()
+ serial++;clearTimeout(pollTimer);connection=null;plaza.refresh();lastRound=-1;badSince=0;completed=false;stopGame();goHome()
 }
 function goHome(){closeMaze();kitchen.hide();running=false;stats=null;close();$('#battle').hidden=true;$('#lobby').hidden=false;refresh()}
 function join(code=''){
@@ -466,7 +470,7 @@ let linkedKitchen=query.get('bep')==='1';
 const linked=query.get('phong');
 const invitedKitchen=query.get('bep');
 if(invitationDuel||linked||invitedKitchen?.length===6)history.replaceState(null,'',location.pathname);
-if(invitationDuel&&!offline)duels.room('caro',invitationDuel.slice(0,6));
+if(invitationDuel&&!offline)duels.room(invitationDuel.slice(0,6));
 if(linked)join(linked.slice(0,6));
 if(firstVisit&&!modal.open)await tour(tone);
 if(invitedKitchen?.length===6&&!modal.open)kitchen.menu(invitedKitchen);

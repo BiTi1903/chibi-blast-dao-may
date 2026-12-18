@@ -62,3 +62,19 @@ test('A hit costs exactly 2 HP and respawn restores the two speed charges',()=>{
  advance(900);assert.ok(gameFrame().p[0].dead>0);people[3].ctrl=[0,0,0,0,0,0];
  advance(2600);assert.equal(gameFrame().p[0].health,10);assert.equal(gameFrame().p[0].boosts,2);stopGame()
 })
+
+test('Vertical aim affects shots, cover, ground impacts and hits on other players',()=>{
+ const shot={x:36,y:120,dx:bulletSpeed,dy:0,bounces:0,life:3,height:1.63};
+ const down={...shot,rise:-10},up={...shot,rise:10};
+ for(const b of [up,down])advanceShot(b,.2,[[100,90,40,100]]);
+ assert.equal(down.life,0);assert.equal(down.height,0);
+ assert.ok(up.height>3&&up.x>100);assert.equal(up.bounces,0);
+ for(const p of people)p.ctrl=[0,0,0,0,0,0];
+ people[3].ctrl=[0,0,0,-1,1,0,0,.35];
+ startGame({...options,arena:0,members:people,end(){}});
+ advance(4500);
+ assert.equal(gameFrame().p[0].health,10);assert.ok(gameFrame().b.some(b=>b.height>3));
+ people[3].ctrl[7]=0;advance(1550);
+ assert.ok(gameFrame().p[0].health<10);
+ stopGame()
+});

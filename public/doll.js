@@ -57,8 +57,8 @@ export function stage(canvas,thumb=false,tile=false){
  }
  return {dress,resize:render,interact:k=>petAction(model.a,k),view(yaw,pitch,close){angle=yaw;tilt=pitch;zoom=close;if(!tile)render()},turn(dx){angle+=dx;render()},front(back=false){angle=back?Math.PI-.15:-.15},dispose(){cancelAnimationFrame(frame);S.dispose(scene);renderer.dispose();renderer.forceContextLoss()}}
 }
-export function portrait3d(el,i,look,armed=false){
- const tmp=document.createElement('canvas'),v=stage(tmp,true);v.dress(i,look,false,armed);
+export function portrait3d(el,i,look,armed=false,tile=false){
+ const tmp=document.createElement('canvas'),v=stage(tmp,true,tile);v.dress(i,look,false,armed);
  el.getContext('2d').drawImage(tmp,0,0,el.width,el.height);v.dispose()
 }
 
