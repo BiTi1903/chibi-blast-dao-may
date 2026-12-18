@@ -1,0 +1,17 @@
+.git/
+.github/
+.gitignore
+.gcloudignore
+.env*
+android/
+tests/
+dist/
+*.sqlite*
+*.p12
+*.jks
+*.keystore
+*.pass
+public/check-local.html
+public/anh-3.apk
+public/anh-3-3d.apk
+node_modules/.cache/
