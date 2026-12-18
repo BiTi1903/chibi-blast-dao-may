@@ -24,9 +24,9 @@ function showInstall(){
   if(device==='android'){
    // Only offer a native APK that is actually published on this server.
    const target=d.querySelector('#androidApk');
-   fetch('/anh-3.apk',{method:'HEAD',cache:'no-store'}).then(r=>{
+   fetch('./anh-3.apk',{method:'HEAD',cache:'no-store'}).then(r=>{
     if(r.ok && /application\/vnd\.android\.package-archive/i.test(r.headers.get('content-type')||'') && target.isConnected){
-     target.innerHTML='<a class="apkGet" href="/anh-3.apk" download="Anh-3.apk">'+down+' Tải APK Pixel · Chơi trên máy</a>';
+     target.innerHTML='<a class="apkGet" href="./anh-3.apk" download="Anh-3.apk">'+down+' Tải APK Pixel · Chơi trên máy</a>';
     }
    }).catch(()=>{})
   }
@@ -63,7 +63,7 @@ window.anh3Back=()=>{
  return false
 };
 if('serviceWorker' in navigator && window.top===window.self&&!androidApp){
- const register=()=>navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(()=>{});
+ const register=()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
  if(document.readyState==='complete')register();
  else window.addEventListener('load',register,{once:true})
 }

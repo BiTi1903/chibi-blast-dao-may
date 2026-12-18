@@ -1,8 +1,9 @@
+const base=new URL(self.registration.scope).pathname;
 // The game needs an internet connection for all player and room state.
 // Only reusable public images and fonts are cached. Code always comes from the server.
-const prefix='anh3-art-', cacheName=prefix+'3';
-const offline='/app/offline.html';
-const warm=[offline,'/app/anh3-180.png','/app/anh3-192.png','/art/coast.webp','/art/bold.ttf','/art/nunito.ttf','/art/titan.ttf'];
+const prefix='anh3-art-'+base+'-', cacheName=prefix+'3';
+const offline='./app/offline.html';
+const warm=[offline,'./app/anh3-180.png','./app/anh3-192.png','./art/coast.webp','./art/bold.ttf','./art/nunito.ttf','./art/titan.ttf'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(warm)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(const name of await caches.keys())if(name.startsWith(prefix)&&name!==cacheName)await caches.delete(name);
@@ -10,8 +11,8 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 })()));
 self.addEventListener('fetch',event=>{
  const req=event.request,u=new URL(req.url);
- if(req.method!=='GET'||u.origin!==location.origin||u.pathname.startsWith('/api/'))return;
- if(req.mode==='navigate'&&['/','/index.html','/doc.html'].includes(u.pathname)){
+ if(req.method!=='GET'||u.origin!==location.origin||!u.pathname.startsWith(base)||u.pathname.startsWith(base+'api/'))return;
+ if(req.mode==='navigate'&&['/','/index.html','/doc.html'].includes(u.pathname.slice(base.length-1))){
   event.respondWith(fetch(req).catch(async()=>{
    const page=await caches.match(offline);
    // The hosting service may redirect pretty URLs.
@@ -21,7 +22,7 @@ self.addEventListener('fetch',event=>{
    })
   }));return
  }
- if(u.search||!/^\/(art|app)\/[a-z0-9-]+\.(png|ttf|webp)$/i.test(u.pathname))return;
+ if(u.search||!/^\/(art|app)\/[a-z0-9-]+\.(png|ttf|webp)$/i.test(u.pathname.slice(base.length-1)))return;
  const update=caches.open(cacheName).then(async cache=>{
   const res=await fetch(req);
   if(res.ok&&res.type==='basic'&&!res.redirected&&/^(image|font|application\/octet-stream)/.test(res.headers.get('Content-Type')||'')){
