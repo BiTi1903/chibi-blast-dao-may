@@ -195,3 +195,21 @@
 .savedAccItem{display:flex;align-items:center;justify-content:space-between;gap:.6em;background:#f7f1ff;border:2px solid #d8c4f4;border-radius:1em;padding:.45em .75em;font-size:.9em}
 .savedAccItem b{color:#492b75}
 .savedAccItem small{color:#7859a8}
+
+/* 3D First-Person Walkable Kitchen HUD */
+#fpKitchen{position:absolute;inset:0;z-index:45;overflow:hidden;background:#f7e4c4}
+#fpCanvasWrap{position:absolute;inset:0;cursor:grab}
+#fpCanvasWrap:active{cursor:grabbing}
+#fpCrosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:2.5px solid #fff8d8dd;background:#592b1444;color:#fff8d8;font:700 18px/23px Nunito;text-align:center;pointer-events:none;box-shadow:0 0 8px #00000044}
+#fpPrompt{position:absolute;left:50%;top:calc(50% + 26px);transform:translateX(-50%);background:#3d1f0fe6;color:#fff5d6;border:2px solid #ffcf5c;border-radius:1.4em;padding:.38em .95em;font:700 .95em Nunito;white-space:nowrap;pointer-events:none;box-shadow:0 .2em .7em #00000044}
+#fpHudTop{position:absolute;left:50%;top:11%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.45em;max-width:94%;z-index:5}
+#fpHold{background:#fff8e6ee;color:#5a2610;border:2px solid #a85b2c;border-radius:1.4em;padding:.38em 1em;font:700 .92em Nunito;text-align:center;box-shadow:0 .2em #7c3b1933}
+.fpBtns{display:flex;flex-wrap:wrap;justify-content:center;gap:.45em}
+.fpBtns button{padding:.44em .88em;border-radius:1.1em;font-size:.88em;min-height:2.4em}
+.fpBtns button.on{background:#ffca3a;border-color:#8a3d14;color:#4f1f0a}
+#fpPad{position:absolute;left:50%;bottom:2.6%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.3em;z-index:5}
+#fpPad>div{display:flex;align-items:center;gap:.35em}
+#fpPad button{min-width:2.8em;min-height:2.5em;border-radius:1em;padding:.35em .75em;background:#fff8e6dd;border:2px solid #8a4420;color:#5a2610;font-weight:700;touch-action:none}
+#fpPad button.yellow{background:linear-gradient(#ffe366,#ffb32c);min-width:9.5em}
+#kitchen:has(#fpKitchen:not([hidden])) .kHead{z-index:60}
+

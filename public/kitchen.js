@@ -2,6 +2,7 @@ import {diner} from './diner.js';
 import {skin} from './closet.js';
 import {decorate} from './cloud.js';
 import {setupCafe} from './cafe.js';
+import {createKitchen3D} from './kitchen3d.js';
 import {renderDish3D} from './view.js';
 import {ic,face,drawFaces,names,sprite} from './art.js';
 import {
@@ -54,7 +55,9 @@ export function bootKitchen({user,save,panel,close,toast,chime,tone,esc,onBack,o
  const dish=()=>state[kind],pizza=()=>kind==='pizza',sub=()=>tab[kind],canvas=()=>$('#platter'),ready=()=>stage==='done';
  const who=()=>esc(names[guest]);
 
+ let fp3d=null;
  const cafe=setupCafe({root,user,me,people,roomCode,playerName,esc,guestArt,tone,panel,save,summary,stage:()=>stage,dish,enter(k,recipe){
+  fp3d?.unmount();
   guest=user.hero;erase=false;drag=null;view3D=false;
   if(recipe){replace(recipe);return}
   if(k!==kind)stage='edit';
@@ -65,40 +68,62 @@ export function bootKitchen({user,save,panel,close,toast,chime,tone,esc,onBack,o
   const b=e.target.closest('[data-shop]');
   if(!b||b.disabled)return;
   if(b.dataset.shop==='floor'){toast('Tính năng mở quán đang tạm đóng.');return}
+  fp3d?.unmount();
   restaurant.open(b.dataset.shop);
  });
 
+ function syncFP3D(){
+  const box=$('#fpKitchen');
+  if(!box)return;
+  const want=user.pov==='1st'&&cafe.isHall()&&!restaurant.active();
+  if(!want){fp3d?.unmount();return}
+  if(!fp3d){
+   if(!window.WebGLRenderingContext)return;
+   fp3d=createKitchen3D({
+    container:box,user,
+    getDishes:()=>state,
+    onUpdateDish:k=>{if(k===kind&&!cafe.isHall())paint()},
+    onOpenDetail:k=>{fp3d?.unmount();cafe.visit(k)},
+    onSave:save,toast,tone,chime
+   });
+  }
+  if(!fp3d.isActive())fp3d.mount();
+  else fp3d.refreshDishTextures();
+ }
+
  function back(){
-  if(restaurant.active()){restaurant.back();return}
+  if(restaurant.active()){restaurant.back();syncFP3D();return}
   if(root.hidden)return;
   if(cafe.isHall()){hide();onBack();return}
   if(stage==='cooking'){toast('Món sắp xong rồi!');return}
   view3D=false;renderDish3D(null);
-  drag=null;cafe.showHall()
+  drag=null;cafe.showHall();syncFP3D()
  }
 
  function syncPovUI(){
   root.dataset.pov=user.pov||'3rd';
   const b=$('#kPov');
-  if(b)b.textContent=user.pov==='1st'?'👁 Góc nhìn 1':'👁 Góc nhìn 3';
+  if(b)b.textContent=user.pov==='1st'?'👁 1P 3D':'👁 3P';
+  syncFP3D();
  }
 
  function open(){
-  guest=user.hero;view3D=false;
+  guest=user.hero;view3D=false;fp3d=null;
   $('#lobby').hidden=true;root.hidden=false;
   root.innerHTML='<div class="kHead">'+option('back',ic('door')+' Về sảnh','','glass').replace('<button','<button id="kBack"')+'<h2>Bếp <span>Chibi</span></h2><div>'+
-   option('pov',user.pov==='1st'?'👁 Góc nhìn 1':'👁 Góc nhìn 3','','glass').replace('<button','<button id="kPov"')+
+   option('pov',user.pov==='1st'?'👁 1P 3D':'👁 3P','','glass').replace('<button','<button id="kPov"')+
    option('awards',cookIcon(3)+'Mở khóa PvP','','glass')+
    option('book',cookIcon(2)+'Nhật ký món','','glass')+'</div></div>'+
   '<div class="kScene"><section id="customer"></section><div id="dishArea"><div id="dishTitle"></div><div class="kFood"><canvas id="platter" aria-label="Bàn trang trí món ăn" width="900" height="900"></canvas><div id="dish3d" hidden></div></div><div id="kHint"></div></div><div id="kTools"></div></div>'+
-  '<section id="pantry"><div id="foodTypes"></div><div id="foodTabs"></div><div id="supplies"></div><div id="cookFoot"></div></section>';
-  syncPovUI();
+  '<section id="pantry"><div id="foodTypes"></div><div id="foodTabs"></div><div id="supplies"></div><div id="cookFoot"></div></section>'+
+  '<section id="fpKitchen" hidden></section>';
   const c=canvas();c.addEventListener('pointerdown',begin);c.addEventListener('pointermove',dragPoint);c.addEventListener('lostpointercapture',end);
-  cafe.mount()
+  cafe.mount();
+  syncPovUI();
  }
 
  function hide(){
-  view3D=false;renderDish3D(null);
+  view3D=false;renderDish3D(null);fp3d?.unmount();fp3d=null;
   restaurant.close();cafe.close();clearTimeout(timer);stage='edit';drag=null;root.hidden=true;root.replaceChildren()
  }
 
