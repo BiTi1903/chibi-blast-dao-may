@@ -1,0 +1,32 @@
+import game from './index.js';
+import {ready} from './bootstrap.js';
+import rooms from '../drizzle/0000_rooms.sql';
+import profiles from '../drizzle/0001_profiles.sql';
+import codes from '../drizzle/0002_game_codes.sql';
+import maze from '../drizzle/0003_maze.sql';
+import password from '../drizzle/0004_password.sql';
+import ranked from '../drizzle/0005_ranked.sql';
+
+const schema = [
+  ['0000_rooms.sql', rooms], ['0001_profiles.sql', profiles],
+  ['0002_game_codes.sql', codes], ['0003_maze.sql', maze],
+  ['0004_password.sql', password], ['0005_ranked.sql', ranked]
+];
+const routes = new Set(['/api/profile', '/api/duel', '/api/room']);
+export default {
+  async fetch(request, env) {
+    const path = new URL(request.url).pathname;
+    if (!routes.has(path)) {
+      if (path.startsWith('/api/')) return new Response(null, {status:404});
+      return env.ASSETS.fetch(request);
+    }
+    if (request.method !== 'POST') return new Response(null, {status:405, headers:{Allow:'POST'}});
+    try {
+      await ready(env.DB, schema);
+    } catch {
+      return Response.json({error:'Chưa kết nối được dữ liệu game.'},
+        {status:503, headers:{'cache-control':'no-store'}});
+    }
+    return game.fetch(request, env);
+  }
+};

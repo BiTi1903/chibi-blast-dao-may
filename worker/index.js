@@ -267,8 +267,7 @@ export async function profile(req,db,ip='local',original=null){
  return answer({error:'Thiết bị khác đã lưu bản mới hơn.',rev:current?.rev},409)
 }
 
-export default {
- async fetch(request,env){
+async function serve(request,env){
   const url=new URL(request.url);
   if(url.pathname==='/api/duel'){try{return await duelApi(request,env.DB)}catch{return error('Chưa kết nối được bảng đấu.',503)}}
   if(url.pathname==='/api/profile'){try{return await profile(request,env.DB,request.headers.get('cf-connecting-ip')||'local')}catch{return error('Chưa kết nối được kho lưu game.',503)}}
@@ -276,5 +275,25 @@ export default {
    try{return await room(request,env.DB)}catch{return error('Chưa kết nối được phòng. Vui lòng thử lại.',503)}
   }
   return asset(url.pathname);
+}
+// Only our published game may access the API from a different origin.
+// The client uses game-specific headers, never another site's cookies.
+const gameOrigin='https://biti1903.github.io';
+const endpoints=new Set(['/api/room','/api/duel','/api/profile']);
+export default {
+ async fetch(request,env){
+  const path=new URL(request.url).pathname;
+  if(!endpoints.has(path)||request.headers.get('Origin')!==gameOrigin)return serve(request,env);
+  const headers={
+   'Access-Control-Allow-Origin':gameOrigin,
+   'Access-Control-Allow-Methods':'POST',
+   'Access-Control-Allow-Headers':'Content-Type, X-Game-Session, X-Player-Key',
+   'Access-Control-Max-Age':'600',
+   'Vary':'Origin'
+  };
+  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
+  const response=await serve(request,env);
+  for(const [key,value] of Object.entries(headers))response.headers.set(key,value);
+  return response
  }
 };

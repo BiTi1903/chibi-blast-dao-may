@@ -1,6 +1,6 @@
 # Anh 3 · Đảo 3anhem
 
-[Tải Anh 3 Pixel cho Android](https://github.com/BiTi1903/chibi-blast-dao-may/raw/refs/heads/main/public/anh-3.apk)
+[Chơi web trên GitHub Pages](https://biti1903.github.io/chibi-blast-dao-may/) · [Tải Anh 3 Pixel cho Android](https://github.com/BiTi1903/chibi-blast-dao-may/raw/refs/heads/main/public/anh-3.apk)
 
 APK 2.0 cài riêng dưới tên Anh 3 Pixel. Game chạy trên thiết bị, không cần đăng nhập hoặc kết nối mạng. Dữ liệu sẽ mất khi xóa ứng dụng. Dùng Android 8 trở lên có Android System WebView được cập nhật. Bản APK này dùng khóa thử nghiệm riêng. Để cập nhật đè, cần cùng tên gói và khóa ký.
 
@@ -17,17 +17,25 @@ Dùng Node.js 24 và chạy `npm run dev`. Mở http://localhost:3000 để tạ
 
 Web có API phòng, hồ sơ và đấu hạng. Đăng nhập hai tài khoản khác nhau để thử. Bắn súng và đua mê cung dùng mã phòng ở sảnh. Caro và đấu bếp có tìm đối thủ và mã riêng. Xếp hạng PvP cộng 3 điểm khi thắng, 1 khi hòa và 0 khi thua. Trận với máy và điểm cùng thiết bị được tách riêng. Bảng online dành cho nhóm bạn. Máy chủ kiểm tra lượt Caro và chấm món, nhưng vẫn dùng dữ liệu trận bắn súng từ chủ phòng và vị trí mê cung do thiết bị gửi.
 
+## Link miễn phí trên GitHub Pages
+
+Thư mục gốc của nhánh `gh-pages` chứa đầu ra của `npm run build:github`. Script chỉnh lại đường dẫn cho trang dự án. Người chơi mở liên kết GitHub để chơi và mời bạn. Các chức năng trực tuyến dùng máy chủ chung của Anh 3 Pixel trên ChatGPT Sites. Bản chơi trên máy cũng mở được bằng [liên kết chơi cục bộ](https://biti1903.github.io/chibi-blast-dao-may/?may=1).
+
+Để cập nhật trang web sau khi sửa mã, kiểm tra bản dựng rồi xuất bản đúng nội dung của `dist/github/` lên nhánh `gh-pages`. Nếu đổi máy chủ, cập nhật biến `api` trong `scripts/build-github.mjs`. Máy chủ phải cho phép yêu cầu từ `https://biti1903.github.io`.
+
+## Cloudflare Workers
+
+Để chạy cả web và API trên `workers.dev`, kết nối nhánh `main` với Workers Builds và dùng lệnh triển khai `npm run deploy`. Hoặc chạy lệnh này trong bản clone đã đăng nhập Wrangler. Cấu hình mặc định phục vụ tài nguyên từ `public` và dùng D1 với tên `anh3-pixel-biti`. Cloudflare có thể tạo D1 khi bắt đầu triển khai. Khi liên kết một D1 đã có, kiểm tra và sao lưu dữ liệu trước. Cơ sở dữ liệu mới trống sẽ tự tạo các bảng và ghi nhận sáu migration vào lần gọi API đầu tiên. Dữ liệu giữa hai máy chủ độc lập.
+
 ## Cloudflare Pages
 
-Tạo hoặc chọn D1, điền `database_id` thật và tên cơ sở dữ liệu tương ứng trong `wrangler.json`. Không chép cơ sở dữ liệu thật vào Git. Dùng lệnh sau khi triển khai lần đầu hoặc nâng cấp. Tên mặc định là `game3anhem`. Kiểm tra và sao lưu D1 hiện có trước khi chạy migration.
+Nếu dùng Pages, cấu hình `wrangler.pages.json` riêng với đúng tên và ID D1 của tài khoản. Các API trong `functions/api` dùng binding `DB`. Từ thư mục gốc, chạy các lệnh sau khi đã kiểm tra và sao lưu D1 đích.
 
 ```sh
 npm run pages:check
-npx wrangler d1 migrations apply game3anhem --remote
-npx wrangler pages deploy public --project-name game3anhem
+npx wrangler d1 migrations apply DB --remote --config wrangler.pages.json
+npx wrangler pages deploy public --project-name game3anhem --config wrangler.pages.json
 ```
-
-Thư mục web là `public`. Thư mục `functions/api` chạy các API trên Pages với binding `DB`. Migration `drizzle/0005_ranked.sql` tạo bảng đấu và điểm. Chỉ chạy khi đã chọn đúng tài khoản và dự án. Với các trang tĩnh không có API, dùng Chơi trên máy. Đăng nhập, PvP qua mạng và xếp hạng liên thiết bị cần máy chủ.
 
 ## Android
 

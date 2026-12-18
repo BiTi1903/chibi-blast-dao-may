@@ -7,6 +7,8 @@
     "build": "node scripts/build.mjs && node scripts/validate-artifact.mjs",
     "test": "node --test tests/*.test.mjs",
     "pages:check": "node scripts/check-pages.mjs",
-    "autopush": "git config --local core.hooksPath .githooks"
+    "autopush": "git config --local core.hooksPath .githooks",
+    "build:github": "node scripts/build-github.mjs",
+    "deploy": "npx --yes wrangler@4.176.0 deploy"
   }
 }
