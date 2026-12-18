@@ -1,20 +1,17 @@
-const EMOTES={
- wave:['👋','vẫy tay chào'],
- heart:['❤️','thả tim cho'],
- sparkle:['✨','khen đồ đẹp'],
- cheer:['🔥','cổ vũ'],
- laugh:['😂','cười vui'],
- food:['🧋','mời trà sữa'],
- invite:['🎮','mời vào phòng']
-};
+import {roomInvites,visibleChat,inviteKind} from './room-invites.js';
+import {bootGameChat,chatCursor,EMOTES,reactions} from './game-chat.js';
 
-export function bootPlaza({offline,call,info,roomCode,joinRoom,inviteRoom,toast,tone,chime,esc,busy}){
+export function bootPlaza({offline,call,info,roomCode,currentRoom,joinRoom,inviteRoom,copy,toast,tone,chime,esc}){
  const onlineBar=document.querySelector('#onlineBar');
  const chatBox=document.querySelector('#plazaChat');
  const heroStage=document.querySelector('#stage');
  if(!onlineBar||!chatBox)return {refresh(){},stop(){},trigger(){}};
 
- let meId='',users=[],chat=[],lastSeq=0,unread=0,chatOpen=false,listOpen=false,selected=null,timer=0,stopped=false,inflight=false;
+ const accept=chatCursor();
+ let meId=offline?'local':'',users=[],chat=[],request=0,chatOpen=false,listOpen=false,selected=null,timer=0,stopped=false,inflight=0,gameChat;
+
+ const unreadIds=new Set();
+ const invites=offline?null:roomInvites({currentRoom,createRoom:inviteRoom,join:joinRoom,copy,send,toast,chime,esc,getState:()=>({me:meId,users}),readInvite(id){unreadIds.delete(id);renderChat()}});
 
  function spawnFloat(host,emoji){
   if(!host)return;
@@ -79,7 +76,9 @@ export function bootPlaza({offline,call,info,roomCode,joinRoom,inviteRoom,toast,
    '</div>'
  }
 
- function renderChat(){
+ function renderChat(fresh=[]){
+  const unread=unreadIds.size;
+  gameChat?.update(chat,meId,unread,fresh);
   const toggleBtn=chatBox.querySelector('.plazaToggle');
   const badge=toggleBtn?.querySelector('i');
   if(badge){badge.hidden=!unread||chatOpen;badge.textContent=unread>9?'9+':String(unread)}
@@ -92,7 +91,7 @@ export function bootPlaza({offline,call,info,roomCode,joinRoom,inviteRoom,toast,
   }
   feed.innerHTML=chat.slice(-18).map(m=>{
    const emo=m.emote?EMOTES[m.emote]:null;
-   const joinBtn=m.emote==='invite'&&m.roomCode&&m.from!==meId?' <button type="button" class="pJoinLink" data-plaza-join="'+esc(m.roomCode)+'">Vào '+esc(m.roomCode)+'</button>':'';
+   const joinBtn=m.emote==='invite'&&m.roomCode&&currentRoom()?.code!==m.roomCode&&m.from!==meId?' <button type="button" class="pJoinLink" data-invite-msg="'+esc(m.id)+'">Vào '+esc(m.roomCode)+'</button>':'';
    const line=m.text?esc(m.text):emo?emo[0]+' '+emo[1]+(m.targetName?' '+esc(m.targetName):''):'';
    return '<div class="pMsg'+(m.from===meId?' mine':'')+'"><b>'+esc(m.name)+'</b><span>'+line+joinBtn+'</span></div>'
   }).join('');
@@ -103,9 +102,9 @@ export function bootPlaza({offline,call,info,roomCode,joinRoom,inviteRoom,toast,
   chatBox.innerHTML='<button type="button" class="plazaToggle glass" aria-label="Mở chat sảnh">💬 <span>Chat</span><i hidden></i></button>'+
    '<div class="plazaPanel glass"><div class="plazaPanelHead"><b>💬 Trò chuyện 3 Anh Em</b><button type="button" class="plazaMin" aria-label="Thu gọn">−</button></div>'+
    '<div class="plazaFeed" aria-live="polite"></div>'+
-   '<div class="plazaQuick">'+['wave','heart','sparkle','cheer','laugh','food'].map(k=>'<button type="button" data-plaza-quick="'+k+'" title="'+EMOTES[k][1]+'">'+EMOTES[k][0]+'</button>').join('')+'</div>'+
+   '<div class="plazaQuick">'+reactions.map(k=>'<button type="button" data-plaza-quick="'+k+'" title="'+EMOTES[k][1]+'">'+EMOTES[k][0]+'</button>').join('')+'</div>'+
    '<form class="plazaForm"><input type="text" maxlength="80" placeholder="'+(offline?'Gửi cảm xúc trên máy…':'Nhắn tin với mọi người…')+'" autocomplete="off"><button type="submit" class="yellow">Gửi</button></form></div>';
-  chatBox.querySelector('.plazaToggle').onclick=()=>{chatOpen=!chatOpen;if(chatOpen){unread=0;listOpen=false;selected=null;renderOnline()}tone();renderChat();if(chatOpen)chatBox.querySelector('input')?.focus()};
+  chatBox.querySelector('.plazaToggle').onclick=()=>{chatOpen=!chatOpen;if(chatOpen){unreadIds.clear();listOpen=false;selected=null;renderOnline()}tone();renderChat();if(chatOpen)chatBox.querySelector('input')?.focus()};
   chatBox.querySelector('.plazaMin').onclick=()=>{chatOpen=false;tone();renderChat()};
   chatBox.querySelector('.plazaForm').onsubmit=e=>{
    e.preventDefault();
@@ -118,20 +117,8 @@ export function bootPlaza({offline,call,info,roomCode,joinRoom,inviteRoom,toast,
   chatBox.onclick=e=>{
    const q=e.target.closest('[data-plaza-quick]');
    if(q){send({emote:q.dataset.plazaQuick});return}
-   const j=e.target.closest('[data-plaza-join]');
-   if(j){chatOpen=false;renderChat();joinRoom(j.dataset.plazaJoin)}
-  }
- }
-
- async function inviteTarget(uid){
-  if(!roomCode()){
-   toast('Đang tạo phòng để mời bạn…');
-   await inviteRoom();
-  }
-  const code=roomCode();
-  if(code){
-   await send({emote:'invite',target:uid,roomCode:code});
-   toast('Đã gửi lời mời vào phòng '+code+'!')
+   const j=e.target.closest('[data-invite-msg]');
+   if(j){chatOpen=false;renderChat();invites?.accept(chat.find(m=>String(m.id)===j.dataset.inviteMsg))}
   }
  }
 
@@ -143,7 +130,7 @@ export function bootPlaza({offline,call,info,roomCode,joinRoom,inviteRoom,toast,
   const j=e.target.closest('[data-plaza-join]');
   if(j){selected=null;listOpen=false;renderOnline();joinRoom(j.dataset.plazaJoin);return}
   const inv=e.target.closest('[data-plaza-invite]');
-  if(inv){const uid=inv.dataset.plazaInvite;selected=null;listOpen=false;renderOnline();inviteTarget(uid);return}
+  if(inv){const uid=inv.dataset.plazaInvite;selected=null;listOpen=false;renderOnline();invites?.invite(uid);return}
   const qt=e.target.closest('[data-plaza-quick-to]');
   if(qt){send({emote:qt.dataset.emo,target:qt.dataset.plazaQuickTo});return}
   const actBtn=e.target.closest('[data-plaza-act]');
@@ -162,29 +149,35 @@ export function bootPlaza({offline,call,info,roomCode,joinRoom,inviteRoom,toast,
  async function send(payload={}){
   if(payload.emote){
    tone(payload.emote==='sparkle'?780:620,.09,1080);
-   spawnFloat(heroStage,EMOTES[payload.emote][0])
+   if(!gameChat.active())spawnFloat(heroStage,EMOTES[payload.emote][0])
   }
   if(offline){
    if(payload.text||payload.emote){
-    chat.push({id:++lastSeq,from:'local',name:info().name,hero:info().hero,text:payload.text||'',emote:payload.emote||'',at:Date.now()});
+    chat.push({id:++request,from:meId,name:info().name,hero:info().hero,text:payload.text||'',emote:payload.emote||'',at:Date.now()});
     if(chat.length>24)chat.shift();
-    renderChat()
+    renderChat([chat.at(-1)])
    }
-   return
+   return true
   }
   if(inflight&&!payload.text&&!payload.emote)return;
-  inflight=true;
+  const id=++request;
+  inflight++;
   try{
    const data=await call('plaza',{...info(),roomCode:roomCode()||'',...payload});
+   const raw=Array.isArray(data.chat)?data.chat:[];
+   const nextChat=visibleChat(raw,data.me||meId);
+   const fresh=accept(nextChat,id);
+   if(!fresh)return true;
    meId=data.me||meId;
-   users=Array.isArray(data.users)?data.users:[];
-   const nextChat=Array.isArray(data.chat)?data.chat:[];
-   const fresh=nextChat.filter(m=>m.id>lastSeq);
-   if(lastSeq>0&&fresh.length){
+   // An invite temporarily sets the sender's presence code, even for a
+   // different service. Only display general room codes as public lobby links.
+   const special=new Set(raw.filter(m=>m.emote==='invite'&&['kitchen','caro'].includes(inviteKind(m))).map(m=>m.roomCode));
+   users=(Array.isArray(data.users)?data.users:[]).map(u=>special.has(u.roomCode)?{...u,roomCode:''}:u);
+   if(fresh.length){
     for(const m of fresh){
      if(m.from!==meId){
-      if(!chatOpen)unread++;
-      if(m.target===meId&&m.emote){
+      if(!chatOpen&&!gameChat.open())unreadIds.add(m.id);
+      if(!gameChat.active()&&m.target===meId&&m.emote&&m.emote!=='invite'){
        chime();
        spawnFloat(heroStage,EMOTES[m.emote]?.[0]||'✨');
        toast(m.name+' vừa '+(EMOTES[m.emote]?.[1]||'tương tác')+(m.roomCode?' · Phòng '+m.roomCode:' bạn!'))
@@ -192,29 +185,40 @@ export function bootPlaza({offline,call,info,roomCode,joinRoom,inviteRoom,toast,
      }
     }
    }
-   if(nextChat.length)lastSeq=Math.max(lastSeq,nextChat.at(-1).id);
    chat=nextChat;
-   renderOnline();renderChat()
+   for(const id of unreadIds)if(!nextChat.some(m=>m.id===id))unreadIds.delete(id);
+   invites.receive(fresh);
+   if(!gameChat.active())renderOnline();
+   renderChat(fresh);
+   return true
   }catch{
    if(payload.text||payload.emote)toast('Chưa gửi được, thử lại nhé.')
-  }finally{inflight=false}
+   return false
+  }finally{inflight--}
  }
 
  function schedule(){
   clearTimeout(timer);
   if(stopped||offline)return;
   timer=setTimeout(async()=>{
-   if(!stopped&&!document.hidden&&!busy())await send();
+   if(!stopped&&!document.hidden)await send();
    schedule()
-  },3600)
+  },gameChat?.active()?2000:3600)
  }
 
  mountChat();
+ gameChat=bootGameChat({
+  offline,send,tone,currentRoom,accept:m=>invites?.accept(m),
+  markRead(){unreadIds.clear();renderChat();schedule()},
+  enter(){chatOpen=false;listOpen=false;selected=null;renderChat();schedule()}
+ });
  renderOnline();
  renderChat();
  if(!offline){send();schedule()}
 
  return {
+  pickFriends:()=>invites?.pick(),
+  showFriends:()=>invites?.refresh(),
   refresh(){renderOnline();renderChat()},
   stop(){stopped=true;clearTimeout(timer)},
   trigger(emote){send({emote})}

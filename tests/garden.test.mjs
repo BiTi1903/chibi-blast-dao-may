@@ -74,3 +74,43 @@ test('The runner packet limits paint and expires a repeated hide action at 5 sec
  assert.equal(runner(packet,now+5000).vanish,undefined);
  assert.equal(runner(packet,now-60000).vanish,undefined)
 });
+
+function measure(world){
+ const id=(x,z)=>x+z*world.n;
+ const q=[world.start],dist=new Map([[id(1,1),0]]);
+ let edges=0;
+ for(const p of q){
+  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   const x=p.x+dx,z=p.z+dz;
+   if(!world.free(x,z))continue;
+   edges++;
+   if(dist.has(id(x,z)))continue;
+   dist.set(id(x,z),dist.get(id(p.x,p.z))+1);
+   q.push({x,z})
+  }
+ }
+ assert.equal(dist.size,world.cells.length);
+ assert.deepEqual(world.cells.filter(({x,z})=>!x||!z||x===world.n-1||z===world.n-1),[world.gate]);
+ return {length:dist.get(id(world.gate.x,world.gate.z)),loops:edges/2-dist.size+1}
+}
+
+test('The nine extra solo gardens are fully connected, branch into loops and have long solutions',()=>{
+ for(let level=4;level<=12;level++){
+  const world=garden('CHIBI',level),m=measure(world);
+  assert.ok(m.loops>=25);
+  assert.ok(m.length>=67+(level-4)*11);
+  assert.deepEqual(garden('CHIBI',level).grid,world.grid)
+ }
+});
+
+test('Race layouts vary across rooms but preserve the server finish and match on every client',()=>{
+ const layouts=new Set();
+ for(let i=0;i<250;i++){
+  const code='ROOM'+i,world=garden(code,3,true),m=measure(world);
+  assert.deepEqual(world.gate,garden(code,3).gate);
+  assert.deepEqual(world.grid,garden(code,3,true).grid);
+  assert.ok(m.loops>=15&&m.length>=67);
+  layouts.add(JSON.stringify(world.grid))
+ }
+ assert.equal(layouts.size,250)
+});

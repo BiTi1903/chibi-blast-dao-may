@@ -70,6 +70,8 @@ export async function shareRoom(link,copy){
 window.anh3Back=()=>{
  const d=Array.from(document.querySelectorAll('dialog[open]')).at(-1);
  if(d){if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true}
+ const chat=document.querySelector('#gameChat:not([hidden]) .gcClose');
+ if(chat){chat.click();return true}
  const b=document.querySelector('#returnGate,#goBack,#duels:not([hidden]) [data-pvp=back],#battle:not([hidden]) [data-act=pause],#maze:not([hidden]) [data-m=exit]');
  if(b){b.click();return true}
  if(document.querySelector('#kitchen:not([hidden])')){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return true}

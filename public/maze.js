@@ -1,7 +1,7 @@
 import {nightScore} from './score.js';
 import {rendererFor} from './render.js';
 import * as T from './three.module.min.js';
-import {garden,timeCode,vanishMs} from './garden.js';
+import {garden,timeCode,vanishMs,variant} from './garden.js';
 import {mazeActions} from './maze-actions.js';
 import {studio,group,pi,ivory,wood,brass} from './models.js';
 import {hands} from './hands.js';
@@ -11,7 +11,16 @@ const unit=2.43,lemon=0xffdc49;
 export const gardens=[
  ['Rừng đom đóm',0x19485b,0x47b6a1,0x385484],
  ['Trăng tím',0x412d72,0x9871cf,0x514674],
- ['Đêm cực quang',0x143760,0x4aa8c0,0x365878]
+ ['Đêm cực quang',0x143760,0x4aa8c0,0x365878],
+ ['Hồ san hô',0x643658,0xf68d93,0x533f70],
+ ['Đồi hổ phách',0x604632,0xeeb966,0x604c54],
+ ['Khe ngọc bích',0x095954,0x4bdeb7,0x2e5669],
+ ['Vườn mây',0x41478c,0xada5fc,0x485587],
+ ['Rừng sao băng',0x174583,0x6fcbff,0x334076],
+ ['Ngõ hoa đào',0x793757,0xf496cf,0x623d64],
+ ['Đảo lửa',0x6e303c,0xff8352,0x55384f],
+ ['Đầm nguyệt thực',0x383163,0xa576ed,0x39375e],
+ ['Vực vô tận',0x103353,0x30dacb,0x243461]
 ];
 const clock=()=>performance.now();
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -96,14 +105,16 @@ function exitGate(scene,S,world,leaf,crown){
 }
 function gardenScene(scene,S,world,level,players,race){
  const [,leaf,crown,floor]=gardens[level-1];
+ const palette=(level-1)%3;
+ const accent=level<=3?[0x5beaba,0xf490ee,0x6ce6ff][palette]:crown;
  const {box,cyl,bar,ball,glow,label}=S;
  const {n,grid,rand}=world;
  const sx=world.free(2,1)?1:0,sz=1-sx;
  let corridor=1;
  while(world.free(1+sx*corridor,1+sz*corridor))corridor++;
  const land=group(scene),tiles=Array.from({length:n},()=>Array(n));
- scene.background=new T.Color([0x0c1838,0x20133c,0x061633][level-1]);
- scene.fog=new T.FogExp2([0x12254e,0x291842,0x122852][level-1],.049);
+ scene.background=new T.Color([0x0c1838,0x20133c,0x061633][palette]);
+ scene.fog=new T.FogExp2([0x12254e,0x291842,0x122852][palette],.049);
  const sun=new T.DirectionalLight(0xabceff,1.52);sun.position.set(-7,11,-4);
  scene.add(new T.HemisphereLight(0xbedbff,0xbb87d6,1.46),sun);
  const center=(n-1)*unit/2;
@@ -119,35 +130,41 @@ function gardenScene(scene,S,world,level,players,race){
   const t=rand()*pi*2,r=10+rand()*4,s=.021+rand()*.052;
   ball(moon,r*Math.cos(t),5+rand()*11,r*Math.sin(t),s,s,s,glow(i%2?0xffffcb:0xc7e7ff),5)
  }
+ // Only keep detailed geometry for recent sight lines. A stable tile seed
+ // keeps flowers, lamps and wall signs in the same place when revisiting.
  for(let z=0;z<n;z++)for(let x=0;x<n;x++){
-  const u=x*unit,v=z*unit,walls=tiles[z][x]=group(scene);
-  if(!grid[z][x]){
-   box(walls,u,-.036,v,unit-.032,.076,unit-.032,(x+z)%2?floor:new T.Color(floor).lerp(new T.Color(crown),.12),.026);
-   for(let k=0;k<6;k++)box(walls,u+(rand()-.5)*2,.005,v+(rand()-.5)*2,.095,.009,.054,rand()>.5?0xf4c377:0xffefb8).rotation.y=k*2.4;
-   continue
-  }
+  const u=x*unit,v=z*unit;
   const edge=x===0||z===0||x===n-1||z===n-1;
   const h=edge?2.89:2.145+rand()*.26;
-  box(walls,u,.219,v,unit,.45,unit,0x193062,.114);
-  box(walls,u,h/2+.17,v,unit+.056,h-.12,unit+.056,(x+z)%2?leaf:new T.Color(leaf).multiplyScalar(.85),.23);
-  // Keep the canopy and a cheap silhouette in the distance, even where the
-  // foliage and lamps below it are occluded by another hedge.
+  tiles[z][x]={x,z,h,seed:Math.floor(rand()*4294967296)};
+  if(!grid[z][x])continue;
   box(land,u,h/2,v,unit-.16,h,unit-.16,leaf);
   box(land,u,h+.107,v,unit-.04,.385,unit-.04,crown);
-  box(walls,u,h+.107,v,unit+.089,.46,unit+.089,crown,.196);
   if(edge&&rand()<.47){
    const height=h+rand()*2.78;
    cyl(land,u,h+.63,v,.146,3.07,wood);
    ball(land,u,h+1.78,v,1.23,1.46,1.23,leaf,9);
    ball(land,u,height+1.03,v,1,1,1,crown,8)
   }
+ }
+ function detail({x,z,h,seed}){
+  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  const u=x*unit,v=z*unit,walls=group(scene);
+  if(!grid[z][x]){
+   box(walls,u,-.036,v,unit-.032,.076,unit-.032,(x+z)%2?floor:new T.Color(floor).lerp(new T.Color(crown),.12),.026);
+   for(let k=0;k<6;k++)box(walls,u+(rand()-.5)*2,.005,v+(rand()-.5)*2,.095,.009,.054,rand()>.5?0xf4c377:0xffefb8).rotation.y=k*2.4;
+   S.batch(walls);return walls
+  }
+  box(walls,u,.219,v,unit,.45,unit,0x193062,.114);
+  box(walls,u,h/2+.17,v,unit+.056,h-.12,unit+.056,(x+z)%2?leaf:new T.Color(leaf).multiplyScalar(.85),.23);
+  box(walls,u,h+.107,v,unit+.089,.46,unit+.089,crown,.196);
   for(let t=0;t<4;t++){
    const dx=Math.round(Math.sin(t*pi/2)),dz=Math.round(Math.cos(t*pi/2));
    if(!world.free(x+dx,z+dz))continue;
    const hgroup=group(walls,u+dx*unit*.5,0,v+dz*unit*.5);
    hgroup.rotation.y=t*pi/2;
    box(hgroup,0,.112,.053,unit,.211,.14,0x2e2c4e,.053);
-   box(hgroup,0,.225,.043,unit,.076,.186,glow([0x5beaba,0xf490ee,0x6ce6ff][level-1]),.032);
+   box(hgroup,0,.225,.043,unit,.076,.186,glow(accent),.032);
    if(!race&&((x===1+sx*corridor&&z===1+sz*corridor&&dx===-sx&&dz===-sz)||
       (x+dx+z+dz>3&&(x*17+z*13+t*5)%11===1))){
     const i=x+z*3+t,who=players[x===1+sx*corridor&&z===1+sz*corridor?0:i%players.length]||'3 Anh Em';
@@ -173,8 +190,9 @@ function gardenScene(scene,S,world,level,players,race){
     }
    }
   }
+  S.batch(walls);return walls
  }
- for(const row of tiles)for(const tile of row)S.batch(tile);
+ const cache=new Map();
  S.batch(land);
  // Sample sight lines only when moving. Include the adjacent tiles so foliage
  // at the edges of an opening doesn't pop in when turning a corner.
@@ -182,7 +200,8 @@ function gardenScene(scene,S,world,level,players,race){
  function visibility(x,z){
   if(Math.hypot(x-lastX,z-lastZ)<.11)return;
   lastX=x;lastZ=z;
-  for(const row of tiles)for(const tile of row)tile.visible=false;
+  const visible=new Set();
+  for(const tile of cache.values())tile.visible=false;
   for(let i=0;i<72;i++){
    const dx=Math.sin(i*pi/36)*.125,dz=Math.cos(i*pi/36)*.125;
    let px=-1,pz=-1;
@@ -192,21 +211,30 @@ function gardenScene(scene,S,world,level,players,race){
     if(!world.free(u,v))break;
     px=u;pz=v;
     for(let j=Math.max(0,v-1);j<=Math.min(v+1,n-1);j++){
-     for(let k=Math.max(0,u-1);k<=Math.min(u+1,n-1);k++)tiles[j][k].visible=true
+     for(let k=Math.max(0,u-1);k<=Math.min(u+1,n-1);k++)visible.add(tiles[j][k])
     }
    }
+  }
+  for(const cell of visible){
+   const tile=cache.get(cell)||detail(cell);
+   tile.visible=true;cache.delete(cell);cache.set(cell,tile)
+  }
+  while(cache.size>Math.max(88,visible.size)){
+   const [cell,tile]=cache.entries().next().value;
+   S.clear(tile);tile.removeFromParent();cache.delete(cell)
   }
  }
  const fireflies=group(scene);
  for(let i=0;i<world.cells.length;i++){
   const cell=world.cells[i];if(i%2===0)continue;
-  ball(fireflies,cell.x*unit+rand()-.5,rand()*1.8+.25,cell.z*unit+rand()-.5,.028,.03,.028,glow([0xffea80,0xffb2ef,0x86ffe7][level-1]),6)
+  ball(fireflies,cell.x*unit+rand()-.5,rand()*1.8+.25,cell.z*unit+rand()-.5,.028,.03,.028,glow([0xffea80,0xffb2ef,0x86ffe7][palette]),6)
  }
+ S.batch(fireflies);
  const animateGate=exitGate(scene,S,world,leaf,crown);
  return {animateGate,moon,fireflies,visibility}
 }
 export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone,chime,toast,initial,live,submit}){
- const score=nightScore(audio),race=!!live(),title=()=>gardens[level-1][0];
+ const score=nightScore(audio),race=!!live(),theme=()=>race?variant(code()):level,title=()=>gardens[theme()-1][0];
  root.innerHTML='<canvas class="mazeView"></canvas><div class="mHeader"><button data-m="exit">'+ic('door')+' Về sảnh</button><strong id="mTime">0:00</strong><button data-act="invite">'+ic('users')+' Mời bạn</button></div>'+
  '<div id="mTask"></div><button id="mMusic" data-m="music"></button><div id="mFriends"></div><div class="mStick"><i></i></div><div id="mGuide"></div><div id="countIn" hidden></div><section id="mWin" hidden></section>';
  const $=q=>root.querySelector(q),canvas=$('.mazeView'),renderer=rendererFor(canvas);
@@ -232,12 +260,13 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
  }
  function begin(){
   S.clear(scene);friends.clear();camera.clear();
-  world=garden(room||'CHIBI',level);art=gardenScene(scene,S,world,level,people().map(p=>p.name),race);
+  world=garden(room||'CHIBI',level,race);art=gardenScene(scene,S,world,theme(),people().map(p=>p.name),race);
   scene.add(camera);arms=hands(S,camera,user);
   if(race)actions=mazeActions({world,scene,unit,root,actor:()=>p,submit,tone,toast});
   spawn();stamp=-500;bob=0;
   $('#mWin').hidden=true;$('#mGuide').hidden=false;$('#mTask').hidden=false;
-  $('#mTask').textContent=(race?'Đua '+live().seats+' người · ':'')+title();
+  $('[data-act=invite]').hidden=!race&&level>3;
+  $('#mTask').textContent=(race?'Đua · Khó · ':level+' · ')+title();
   $('#mGuide').textContent='Tìm cổng xanh · Kéo để nhìn quanh';
   resize()
  }
@@ -268,14 +297,14 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
   const scope=race?'duel'+level:'solo'+level;
   if(win){
    user.gardenTimes[scope]=Math.min(user.gardenTimes[scope]||Infinity,Math.max(1,Math.round(elapsed)));
-   const solos=[1,2,3].map(n=>user.gardenTimes['solo'+n]).filter(v=>Number.isFinite(v)&&v>0);
+   const solos=gardens.map((_,i)=>user.gardenTimes['solo'+(i+1)]).filter(v=>Number.isFinite(v)&&v>0);
    user.mazeStages=solos.length;
    user.mazeBestTime=solos.length?Math.round((solos.reduce((a,b)=>a+b,0)/1000)*10)/10:0;
   }
   save();$('#mGuide').hidden=true;$('#mTask').hidden=true;
   const screen=$('#mWin');screen.hidden=false;
   screen.innerHTML='<div><span>'+title()+'</span><h2>'+(win?race?'Bạn về nhất!':'Đã thoát mê cung!':'Bạn về sau')+'</h2><h3></h3><b>'+ic('coin')+' +'+coins+' vàng · +'+(win?25:5)+' XP</b>'+
-   (race?'':'<button data-m="next" class="yellow primary">'+(level===gardens.length?'Chơi từ đầu':'Vườn tiếp theo')+'</button>')+'<button data-m="exit" class="light primary">Về sảnh</button></div>';
+   (race?'':'<button data-m="next" class="yellow primary">'+(level===(room?3:gardens.length)?'Chơi từ đầu':'Vườn tiếp theo')+'</button>')+'<button data-m="exit" class="light primary">Về sảnh</button></div>';
   screen.querySelector('h3').textContent=result?(people().find(p=>p.id===result.winner)?.name||'Đối thủ')+' về đích sau '+(result.ms/1000).toFixed(2)+' giây':timeCode(elapsed)+' · Kỷ lục '+timeCode(user.gardenTimes[scope])
  }
  function tick(t){
@@ -327,7 +356,7 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
   if(won)return;
   if(!crossed&&elapsed>4800)$('#mGuide').hidden=true;
   if(crossed)$('#mGuide').hidden=false;
-  score.pulse(run&&user.sound&&user.mazeMusic!==false,level,Math.hypot(p.x-world.gate.x,p.z-world.gate.z));
+  score.pulse(run&&user.sound&&user.mazeMusic!==false,Math.min(level,5),Math.hypot(p.x-world.gate.x,p.z-world.gate.z));
   camera.position.set(p.x*unit,1.413+Math.sin(bob)*.037,p.z*unit);
   art.moon.position.copy(camera.position);
   art.fireflies.position.set(Math.cos(t*.001)*.17,Math.sin(t*.002)*.12,Math.sin(t*.001)*.17);
@@ -388,7 +417,7 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
    musicLabel();save()
   }
   if(b.dataset.m==='ready'){ready=true;submit()}
-  if(b.dataset.m==='next'&&won){level=level%gardens.length+1;begin()}
+  if(b.dataset.m==='next'&&won){level=level%(room?3:gardens.length)+1;begin()}
  });
  begin();frame=requestAnimationFrame(tick);
  return {racing:race,send:()=>({x:Math.round(p.x*100),z:Math.round(p.z*100),level,yaw:Math.round(p.yaw*180/pi)%360,ready,time:won?Math.round(elapsed):0,...actions?.send()}),
