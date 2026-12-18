@@ -1,6 +1,6 @@
-import {ic} from './art.js?v=island3d5';
-import {stock,counters,rackKeys as stockKeys,rackStock,ingredient,vessels,specials,center,defaultLayout,furniture,carried,operate,startRoom,drinks} from './pantry.js?v=island3d5';
-import {fresh} from './recipes.js?v=island3d5';
+import {ic} from './art.js?v=island3d6';
+import {stock,counters,rackKeys as stockKeys,rackStock,ingredient,vessels,specials,center,defaultLayout,furniture,carried,operate,startRoom,drinks} from './pantry.js?v=island3d6';
+import {fresh} from './recipes.js?v=island3d6';
 
 export const kitchenButton='<span class="kBadge"><span class="cookIcon cook0"></span><span class="cookIcon cook1"></span></span><span class="shopName">Bếp</span>';
 const btn=(key,name,v='',active=false)=>'<button type="button" data-pan="'+key+'" data-value="'+v+'" class="'+(active?'on':'')+'">'+name+'</button>';
@@ -49,7 +49,7 @@ export function bootKitchen({earn,offline,copy,request,user,save,toast,panel,clo
   try{
    const [r,lib]=await Promise.all([
     offline?null:request({action:key?'join':'create',code:key,mode}),
-    import('./restaurant.js?v=island3d5')
+    import('./restaurant.js?v=island3d6')
    ]);
    if(id!==epoch||!m('.pan3')||!modal.open)return;
    if(offline){
@@ -282,7 +282,7 @@ export function bootKitchen({earn,offline,copy,request,user,save,toast,panel,clo
   if(k==='get'){const amount=+m('#qty3').value;close();send({type:'create',kind:'part',key:v,amount,...view.at});return}
   if(k==='hands'){
    const id=epoch;
-   import('./hand-room.js?v=island3d5').then(({handRoom})=>{
+   import('./hand-room.js?v=island3d6').then(({handRoom})=>{
     if(visible&&epoch===id&&!modal.open)handRoom({user,panel,close,save,toast,tone})
    });return
   }

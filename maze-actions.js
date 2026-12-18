@@ -1,5 +1,5 @@
-import * as T from './three.module.min.js?v=island3d5';
-import {cleanPaint,vanishMs} from './garden.js?v=island3d5';
+import * as T from './three.module.min.js?v=island3d6';
+import {cleanPaint,vanishMs} from './garden.js?v=island3d6';
 
 const palette=['#fff483','#77ffe0','#ff92b8','#e5aaff','#fffef6'];
 const inkNames=['Vàng','Ngọc','Hồng','Tím','Trắng'];

@@ -1,15 +1,15 @@
-import {installButton,bindInstall} from './mobile.js?v=island3d5';
-import {symbol} from './symbols.js?v=island3d5';
-import {player,genders} from './player.js?v=island3d5';
-import {createPlayer,trio} from './creator.js?v=island3d5';
-import {portrait3d} from './doll.js?v=island3d5';
+import {installButton,bindInstall} from './mobile.js?v=island3d6';
+import {symbol} from './symbols.js?v=island3d6';
+import {player,genders} from './player.js?v=island3d6';
+import {createPlayer,trio} from './creator.js?v=island3d6';
+import {portrait3d} from './doll.js?v=island3d6';
 
 const read=(k,def=null)=>{try{return JSON.parse(localStorage.getItem(k))??def}catch{return def}};
 const remove=k=>{try{localStorage.removeItem(k)}catch{}};
 const guest='chibiblast.user2',slot='chibi.card';
 let session='',rev=0,dirty=false,status='',inFlight,timer,last='',cacheKey='',conflict=false,serverRev=0,expired=false;
 export function roomHeaders(op){
- return (op==='create'||op==='join'||op==='duel'||op==='pantry')?{'X-Game-Session':session}:{}
+ return (op==='create'||op==='join'||op==='duel'||op==='pantry'||op==='plaza')?{'X-Game-Session':session}:{}
 }
 async function api(op,payload={},pin=''){
  const body=JSON.stringify({op,...payload});

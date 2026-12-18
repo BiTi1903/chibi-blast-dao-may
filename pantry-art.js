@@ -1,7 +1,7 @@
-import {handIndices,handCatalog} from './hand-fashion.js?v=island3d5';
-import * as T from './three.module.min.js?v=island3d5';
-import {RoundedBoxGeometry} from './rounded.js?v=island3d5';
-import {skinOf,fabrics} from './closet.js?v=island3d5';
+import {handIndices,handCatalog} from './hand-fashion.js?v=island3d6';
+import * as T from './three.module.min.js?v=island3d6';
+import {RoundedBoxGeometry} from './rounded.js?v=island3d6';
+import {skinOf,fabrics} from './closet.js?v=island3d6';
 
 // The counters, the grip and the raycast all use these same world units.
 // Food is rooted at the centre of its footprint, with the counter at y = 0.
