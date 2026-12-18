@@ -144,8 +144,9 @@ public final class GameActivity extends Activity {
             }
         });
         web.setDownloadListener((url,agent,disposition,mime,length) -> {
-            if (url==null || url.length()>16000000 || !url.matches("(?s)^data:image/(png|jpeg);base64,.*")) return;
-            boolean png = url.startsWith("data:image/png;");
+            if (url==null || url.length()>16000000) return;
+            boolean png = url.startsWith("data:image/png;base64,");
+            if (!png && !url.startsWith("data:image/jpeg;base64,")) return;
             try {
                 photo = Base64.decode(url.substring(url.indexOf(',')+1),Base64.DEFAULT);
                 Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE);

@@ -14,8 +14,10 @@ export async function kitchenRoom(req,db,d){
  const create=action==='create',join=action==='join',leave=action==='leave';
  const sql=(q,...values)=>db.prepare(q).bind(...values).first();
  if(!create&&!/^B[A-Z0-9]{5}$/.test(code))return fail('Mã bếp gồm 6 ký tự và bắt đầu bằng B.');
+ const savedHero=await sql("SELECT json_extract(data,'$.hero') AS hero FROM player_saves WHERE id=?",uid);
+ const hero=savedHero&&(savedHero.hero===0||savedHero.hero===1)?savedHero.hero:(d.hero===1?1:0);
  const number=(x,min,max)=>Number.isFinite(x)?Math.min(max,Math.max(min,x)):0;
- const seat={uid,t:now,name:String(d.name||'Bạn').replace(/[<>]/g,'').slice(0,14),hero:d.hero===1?1:0,
+ const seat={uid,t:now,name:String(d.name||'Bạn').replace(/[<>]/g,'').slice(0,14),hero,
   x:number(d.at?.x,-5.5,5.5),z:number(d.at?.z,-4.9,4.9),yaw:number(d.at?.yaw,-7,7)};
  seat.handStyle=handIndices(d.handStyle);
  seat.look=lookFor(seat.hero,d.look);

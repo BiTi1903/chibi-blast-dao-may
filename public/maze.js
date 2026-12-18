@@ -295,8 +295,8 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
     }
    }else{
     start=round.start;count.dataset.state='';
-    const n=Math.ceil((start-now)/1000);count.hidden=n<=0;
-    if(n>0){count.textContent=String(n);run=false}
+    const waiting=now<start;count.hidden=!waiting;
+    if(waiting){count.textContent='Chuẩn bị xuất phát…';run=false;elapsed=0}
     else if(!won)elapsed=Math.max(0,now-start);
     $('#mGuide').textContent=crossed?'Đang xác nhận về đích…':'Ai tới cổng trước sẽ thắng!'
    }
@@ -306,9 +306,9 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
   const forward=down('KeyW')+down('ArrowUp')-down('KeyS')-down('ArrowDown')-joy.y;
   const side=down('KeyD')-down('KeyA')+joy.x,dist=Math.hypot(forward,side);
   if(run){
+   if(!race&&!start)start=t;
    p.yaw+=(down('ArrowLeft')-down('ArrowRight'))*dt*2.22;
    if(dist>.08){
-    if(!start)start=t;
     const speed=dt*1.916/Math.max(.55,dist);
     world.walk(p,(side*Math.cos(p.yaw)-forward*Math.sin(p.yaw))*speed,-(forward*Math.cos(p.yaw)+side*Math.sin(p.yaw))*speed);
     bob+=dt*11
@@ -318,7 +318,7 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
     if(race){crossed=true;submit()}else finish()
    }
   }
-  if(t-stamp>170){stamp=t;syncFriends();$('#mTime').textContent=timeCode(elapsed)}
+  if(t-stamp>170){stamp=t;syncFriends();$('#mTime').textContent='⏱ '+timeCode(elapsed)}
   if(won)return;
   if(!crossed&&elapsed>4800)$('#mGuide').hidden=true;
   if(crossed)$('#mGuide').hidden=false;

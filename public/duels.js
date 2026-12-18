@@ -54,15 +54,15 @@ export function bootDuels({user,save,panel,close,tone,toast,kitchen,esc,copy,bus
   if(!board&&s.start&&!end&&!s.plates[me]&&!before){
    if(!cooking){
     cooking=true;stage.hidden=true;clock.hidden=false;
-    kitchen.open('serve',{kind:s.kind,order:s.order,serve:dish=>s.local?deliver(dish):send('serve',{dish}),exit:ask})
+    if(typeof kitchen.open==='function')kitchen.open('serve',{kind:s.kind,order:s.order,serve:dish=>s.local?deliver(dish):send('serve',{dish}),exit:ask})
    }
    clock.textContent='⚔ '+Math.max(0,Math.ceil((s.until-t)/1000))+'s';return
   }
   if(cooking){kitchen.hide();clock.hidden=true;cooking=false}
   stage.hidden=false;
   const sec=Math.max(0,Math.ceil(((before?s.start:s.until)-t)/1000));
-  const status=end?(s.cancelled?'Trận bị hủy':s.winner===-1?'Hòa • +1':s.local?(board?(s.winner?'O':'X'):s.players[s.winner].name)+' thắng! · +3':s.winner===me?'Chiến thắng • +3':'Thua • +0'):
-   !s.players[1]?(searching?'Đang tìm đối thủ…':'Đang chờ bạn…'):!s.start?(s.local?'Lượt '+s.players[me].name:'Đã đủ người'):before?'Chuẩn bị':board?(s.local?'Lượt '+(s.turn?'O':'X'):s.turn===me?'Lượt bạn':'Lượt đối thủ'):'Đã giao món';
+  const status=end?(s.cancelled?'Trận bị hủy':s.winner===-1?'Hòa • +1':s.local?(board?(s.winner?'O':'X'):esc(s.players[s.winner]?.name||''))+' thắng! · +3':s.winner===me?'Chiến thắng • +3':'Thua • +0'):
+   !s.players[1]?(searching?'Đang tìm đối thủ…':'Đang chờ bạn…'):!s.start?(s.local?'Lượt '+esc(s.players[me]?.name||''):'Đã đủ người'):before?'Chuẩn bị':board?(s.local?'Lượt '+(s.turn?'O':'X'):s.turn===me?'Lượt bạn':'Lượt đối thủ'):'Đã giao món';
   const info='<section class="duelSide"><header>'+button('back','‹ Sảnh')+'<b>'+title[s.kind]+'</b></header>'+
    s.players.map((q,i)=>'<div class="duelist '+(s.turn===i&&s.start&&!end&&board?'current':'')+'"><b>'+(board?(i?'○':'✕'):i+1)+'</b><span>'+esc(q.name)+'</span><small>'+(s.plates[i]?s.plates[i].stars+' ★ · '+(s.plates[i].ms/1000).toFixed(1)+'s':s.ready[i]&&!s.start?'✓':!s.local&&i===me?'Bạn':'')+'</small></div>').join('')+
    '<strong aria-live="polite">'+status+' <time></time></strong>'+
@@ -115,7 +115,10 @@ export function bootDuels({user,save,panel,close,tone,toast,kitchen,esc,copy,bus
   try{
    const menu=$('#modal .duelMenu');
    const data=await request({code:prev?.code,mid:prev?.mid,kind,op,...extra});
-   if(data.kind!=='caro'){toast('Mã này không phải phòng Caro.');return}
+   if(data.kind!=='caro'){
+    request({op:'leave',code:data.code,mid:data.mid}).catch(()=>{});
+    toast('Mã này không phải phòng Caro.');return
+   }
    if(!prev&&(round||!menu?.isConnected||!$('#modal').open)){
     request({op:'leave',code:data.code,mid:data.mid}).catch(()=>{});return
    }
@@ -126,7 +129,7 @@ export function bootDuels({user,save,panel,close,tone,toast,kitchen,esc,copy,bus
    round=data;redraw()
   }catch(err){
    if(prev!==round)return;
-   if(err.status===409&&op!=='poll'&&!extra.retry)pending=[op,{...extra,retry:true}];
+   if(err.status===409&&op!=='poll'&&!extra.retry)pending=op==='move'?['poll',{}]:[op,{...extra,retry:true}];
    else if((err.status===401||err.status===404)&&round){hide();toast(err.message)}
    else if(op!=='poll')toast(err.status?err.message:'Mất kết nối, thử lại nhé.')
   }finally{

@@ -20,7 +20,8 @@ export default {
       if (path.startsWith('/api/')) return new Response(null, {status:404});
       return env.ASSETS.fetch(request);
     }
-    if (request.method !== 'POST') return new Response(null, {status:405, headers:{Allow:'POST'}});
+    if (request.method === 'OPTIONS') return game.fetch(request, env);
+    if (request.method !== 'POST') return new Response(null, {status:405, headers:{Allow:'POST, OPTIONS'}});
     try {
       await ready(env.DB, schema);
     } catch {

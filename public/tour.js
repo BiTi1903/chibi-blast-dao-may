@@ -17,7 +17,10 @@ export function tour(tone){
   let n=0;
   function locate(){
    if(!d.open)return;
-   const r=document.querySelector(steps[n][0]).getBoundingClientRect();
+   const target=document.querySelector(steps[n][0]);
+   if(!target){spot.hidden=true;return}
+   spot.hidden=false;
+   const r=target.getBoundingClientRect();
    Object.assign(spot.style,{left:r.left-5+'px',top:r.top-5+'px',width:r.width+10+'px',height:r.height+12+'px'});
    const h=d.clientHeight,half=(h-card.offsetHeight)/2;
    const left=(d.clientWidth-card.offsetWidth)/2;

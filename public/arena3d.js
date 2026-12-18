@@ -184,10 +184,11 @@ function panorama(S,scene,camera,i,palette,W,H,animate){
 
 // Local view model is small enough to stay inside the player's collision
 // radius. Both hands, power cell and sight move together under recoil.
-function blaster(S,parent,hero,skin){
+function blaster(S,parent,hero,skin,mods={}){
  const {box,ball,bar,cyl,ring,glow}=S;
+ const cfg={scope:true,muzzle:true,laser:true,charm:true,...mods};
  const gun=group(parent),body=group(gun),color=[0xfa4683,0x2172dd,0x8656f2,0x18b580][hero];
- const tube=(z,r,length,c)=>{const b=cyl(body,0,0,z,r,length,c,r,16);b.rotation.x=pi/2};
+ const tube=(z,r,length,c)=>{const b=cyl(body,0,0,z,r,length,c,r,20);b.rotation.x=pi/2};
  tube(-.28,.091,.44,navy);tube(-.53,.106,.1,gold);tube(-.465,.11,.035,navy);
  box(body,0,0,-.1,.23,.215,.56,color,.047);
  box(body,0,-.054,-.1,.221,.142,.594,navy,.04);
@@ -195,10 +196,30 @@ function blaster(S,parent,hero,skin){
   box(body,.115*side,.018,-.09,.024,.095,.44,cream,.011);
   for(let j=0;j<3;j++)box(body,.128*side,.02,-.09+j*.065,.02,.072,.033,color).rotation.x=.33
  }
- box(body,0,.119,-.156,.127,.047,.2,navy,.016);
- ring(body,0,.192,-.163,.062,.017,gold);
- ring(body,0,.192,-.158,.05,.005,glow(cyan));
- box(body,0,.189,-.16,.019,.019,.019,glow(0xff4848));
+ if(cfg.scope){
+  box(body,0,.119,-.156,.132,.048,.24,navy,.016);
+  ring(body,0,.196,-.168,.066,.016,gold);
+  ring(body,0,.196,-.156,.054,.006,glow(cyan));
+  ring(body,0,.196,-.22,.058,.012,navy);
+  box(body,0,.196,-.162,.017,.017,.017,glow(0xff4258));
+  bar(body,[-.056,.196,-.162],[.056,.196,-.162],.003,glow(cyan));
+  bar(body,[0,.145,-.162],[0,.245,-.162],.003,glow(cyan))
+ }else{
+  box(body,0,.115,-.156,.09,.036,.16,navy,.012);
+  box(body,0,.142,-.16,.018,.018,.018,glow(0xff4848))
+ }
+ if(cfg.muzzle){
+  tube(-.66,.078,.22,navy);
+  tube(-.75,.088,.055,gold);
+  ring(body,0,0,-.62,.083,.011,glow(cyan));
+  ring(body,0,0,-.7,.083,.011,glow(0xffd95c))
+ }
+ if(cfg.laser){
+  box(body,.136,-.025,-.34,.048,.048,.18,navy,.012);
+  ball(body,.136,-.025,-.435,.018,.018,.018,glow(0xff3858),10);
+  const beam=cyl(body,.136,-.025,-2.1,.0045,3.3,glow(0xff4769),.0045,8);
+  beam.rotation.x=pi/2;beam.material=new T.MeshBasicMaterial({color:0xff4769,transparent:true,opacity:.34,depthWrite:false})
+ }
  ring(body,0,.011,.198,.078,.02,cream);
  ball(body,0,.01,.199,.069,.069,.037,navy);
  ball(body,0,.01,.224,.057,.057,.026,glow(cyan));
@@ -213,9 +234,16 @@ function blaster(S,parent,hero,skin){
   for(let j=0;j<3;j++)ball(hand,side*.032,.032,.046-j*.046,.048,.052,.027,skin)
  }
  S.batch(body);
- const burst=group(gun,0,0,-.62);
- for(let k=0;k<3;k++)ball(burst,0,0,0,.035,.215,.047,glow(k?0xffda46:0xfffce1),7).rotation.z=k*pi/3;
- return {gun,burst}
+ let charm=null;
+ if(cfg.charm){
+  charm=group(gun,-.135,-.045,-.24);
+  bar(charm,[0,0,0],[0,-.082,0],.006,gold);
+  S.jewel(charm,0,-.112,0,.042,hero===1?1:2,[],true)
+ }
+ const burst=group(gun,0,0,cfg.muzzle?-.82:-.62);
+ for(let k=0;k<4;k++)ball(burst,0,0,0,.032,.235,.048,glow(k%2?0xffda46:0xfffce1),8).rotation.z=k*pi/4;
+ ring(burst,0,0,.02,.12,.018,glow(cyan));
+ return {gun,burst,charm}
 }
 
 function fighter(S,scene,p){
@@ -232,10 +260,12 @@ function fighter(S,scene,p){
  S.box(hand,0,.015,.12,.24,.24,.89,navy,.055);
  S.box(hand,0,.06,.1,.25,.214,.75,p.hero%2?0x3097eb:0xff5f97,.04);
  S.box(hand,0,.048,.49,.27,.28,.13,gold,.045);
- S.ball(hand,0,.215,.24,.086,.087,.101,cyan);
+ S.ring(hand,0,.22,.18,.085,.02,gold);
+ S.ring(hand,0,.22,.18,.066,.01,S.glow(cyan));
+ S.ring(hand,0,.048,.58,.082,.015,S.glow(cyan));
  S.batch(hand);
  const shield=S.ring(root,0,.062,0,.74,.043,S.glow(cyan),true,24);
- const flash=S.ball(hand,0,.044,.63,.15,.15,.33,S.glow(0xffee73),8);
+ const flash=S.ball(hand,0,.044,.66,.16,.16,.36,S.glow(0xffee73),8);
  let ammo=p.ammo,kick=0;
  return (q,mine,dx,dz,dt,t)=>{
   root.visible=!q.dead&&(!mine||dx!=null);
@@ -277,7 +307,7 @@ export function followDistance(local,dx,dz,blocks){
  return 5
 }
 
-export function createArena3D(canvas,{arena,W,H,blocks,local}){
+export function createArena3D(canvas,{arena,W,H,blocks,local,mods}){
  const S=studio(),scene=new T.Scene(),palette=themes[arena];
  const camera=new T.PerspectiveCamera(67,1,.035,112);
  const renderer=rendererFor(canvas);
@@ -287,19 +317,21 @@ export function createArena3D(canvas,{arena,W,H,blocks,local}){
  scene.add(camera);
  scene.background=new T.Color(palette[1]);
  scene.fog=new T.Fog(palette[1],17,72);
- const light=new T.DirectionalLight(night?0xe7cfff:0xfff1dd,2.26);
+ const light=new T.DirectionalLight(night?0xe7cfff:0xfff1dd,2.15);
  light.position.set(-16,27,-10);
- scene.add(light,new T.HemisphereLight(night?0xbbbaff:0xf9fcff,night?0xec7cee:0xffe5f5,2.03));
+ const rim=new T.DirectionalLight(night?0x66c9ff:0xc2ecff,.85);
+ rim.position.set(18,14,16);
+ scene.add(light,rim,new T.HemisphereLight(night?0xbbbaff:0xf9fcff,night?0xec7cee:0xffe5f5,1.85));
  court(S,scene,palette,W,H,blocks);cover(S,scene,arena,blocks,palette,W,H);
  const sky=panorama(S,scene,camera,arena,palette,W,H,animate);
- const {gun,burst}=blaster(S,camera,local.hero,skinOf(local.look));
+ const {gun,burst,charm}=blaster(S,camera,local.hero,skinOf(local.look),mods);
  const reduce=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  let width,height,fov,recoil=0,lastAmmo=local.ammo,walk=0,follow=0;
  function resize(w,h,sprint){
   const a=w/h,angle=Math.min(94,Math.max(65,2*Math.atan(.9/a)*180/pi))+(sprint&&!reduce?5:0);
   if(width===w&&height===h&&fov===angle)return;
   width=w;height=h;fov=angle;
-  renderer.setPixelRatio(Math.min(1.55,window.devicePixelRatio||1,Math.sqrt(1400000/(w*h))));
+  renderer.setPixelRatio(Math.min(1.75,window.devicePixelRatio||1,Math.sqrt(1600000/(w*h))));
   renderer.setSize(w,h,false);
   camera.aspect=a;camera.fov=fov;camera.updateProjectionMatrix();
   const span=2*Math.tan(fov*pi/360);
@@ -323,18 +355,23 @@ export function createArena3D(canvas,{arena,W,H,blocks,local}){
   follow=room<2.35?0:Math.min(room,Math.max(2.35,follow+dt*14));
   const y=follow?shotY+follow*.6:shotY+bob;
   camera.position.set(x-dx*follow,y,z-dz*follow);
-  const pitch=follow ? .41 : .094;
-  camera.rotation.set(-pitch,-pi/2-angle,0,'YXZ');
   if(local.ammo<lastAmmo)recoil=1;
   lastAmmo=local.ammo;
+  const recoilKick=reduce||follow?0:recoil*.026;
+  const pitch=(follow ? .41 : .094)-recoilKick;
+  camera.rotation.set(-pitch,-pi/2-angle,0,'YXZ');
   const reload=local.reload?Math.sin(Math.min(pi,local.reload*2.65)):0;
   const portrait=Math.min(1,w/h);
   gun.visible=!follow&&!local.dead;
-  gun.position.set(.173*portrait+.014*Math.sin(walk*.5)*speed,-.149-(1-portrait)*.077+bob*.42-.046*reload,-.362+recoil*.03);
+  gun.position.set(.173*portrait+.014*Math.sin(walk*.5)*speed,-.149-(1-portrait)*.077+bob*.42-.046*reload,-.362+recoil*.042);
   gun.scale.setScalar(.41);
-  gun.rotation.set(.085+recoil*.12-reload*.16,.25*portrait,.06+reload*.76);
-  burst.visible=recoil>.46;burst.rotation.z=t*6;
-  recoil=Math.max(0,recoil-dt*8);
+  gun.rotation.set(.085+recoil*.15-reload*.16,.25*portrait,.06+reload*.76+Math.sin(walk*.5)*speed*.035);
+  if(charm){
+   charm.rotation.z=Math.sin(t*4.2+walk*.5)*(.12+speed*.2)+recoil*.35;
+   charm.rotation.x=recoil*.42
+  }
+  burst.visible=recoil>.46;burst.rotation.z=t*9;
+  recoil=Math.max(0,recoil-dt*7.5);
   for(const [id,show] of fighters)if(!game.p.some(p=>p.id===id))show({dead:true});
   for(const p of game.p){
    if(p===local&&!follow&&!fighters.has(p.id))continue;
@@ -350,11 +387,16 @@ export function createArena3D(canvas,{arena,W,H,blocks,local}){
    const b=game.b[j],bullet=bullets[j]??=group(scene);
    if(!(bullet.visible=!!b))continue;
    if(!bullet.children.length){
-    S.ball(bullet,0,0,0,.17,.17,.22,S.glow(0xfff8c5),8);
-    S.ball(bullet,0,0,-.34,.107,.107,.45,S.glow(b.from===local.id?cyan:0xff621f),8)
+    S.ball(bullet,0,0,0,.15,.15,.26,S.glow(0xfffbe0),10);
+    S.ball(bullet,0,0,-.36,.095,.095,.55,S.glow(b.from===local.id?cyan:0xff621f),8)
    }
    bullet.children[1].material=S.glow(b.from===local.id?cyan:0xff621f);
-   bullet.position.set(b.x*unit,shotY,b.y*unit);bullet.rotation.y=Math.atan2(b.dx,b.dy)
+   // Realistic ballistic arc: bullets curve downward at long range.
+   const age=Math.max(0,2.6-(b.life??2.6));
+   const by=Math.max(.24,shotY+.34*age-.86*age*age);
+   const vy=.34-1.72*age,vh=Math.max(1,Math.hypot(b.dx,b.dy)*unit);
+   bullet.position.set(b.x*unit,by,b.y*unit);
+   bullet.rotation.set(-Math.atan2(vy,vh),Math.atan2(b.dx,b.dy),0,'YXZ')
   }
   const count=Math.min(fx.length,renderer.cpu?30:68);
   for(let j=0;j<Math.max(particles.length,count);j++){

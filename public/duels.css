@@ -9,7 +9,7 @@
 #rankRows>div{display:flex;align-items:center;gap:10px;padding:12px;border-radius:15px;background:#e2ebfa}
 #rankRows>div.myRow{background:#ffe495}
 #rankRows span{flex:1}#rankRows b{width:24px;text-align:center}#rankRows strong{color:#733599}
-#duels{padding:12px max(12px,var(--safe-l)) max(12px,var(--home));display:flex;align-items:center;justify-content:center;gap:clamp(12px,4vw,64px);background:radial-gradient(ellipse at 74% 20%,#78cfebaa,#212469cf),url(art/coast.webp) center/cover}
+#duels{padding:max(12px,var(--notch)) max(12px,var(--safe-r)) max(12px,var(--home)) max(12px,var(--safe-l));display:flex;align-items:center;justify-content:center;gap:clamp(12px,4vw,64px);background:radial-gradient(ellipse at 74% 20%,#78cfebaa,#212469cf),url(art/coast.webp) center/cover}
 .duelSide{display:grid;gap:clamp(6px,1.8dvh,14px);background:#151d4ade;border:2px solid #ffffff69;padding:clamp(10px,2.1vw,22px);border-radius:22px;width:min(33vw,315px);font-size:clamp(14px,2.2vw,20px);text-align:center}
 .duelSide header{display:flex;position:static;height:auto;gap:8px}
 .duelSide button{min-height:42px;padding:5px 12px;border-radius:13px}

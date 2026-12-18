@@ -5,7 +5,13 @@ import * as T from './three.module.min.js';
 export function rendererFor(canvas,alpha=false){
  const opts={alpha,antialias:true,powerPreference:'high-performance'};
  const context=canvas.getContext('webgl2',opts)||canvas.getContext('webgl',opts);
- if(context)return new T.WebGLRenderer({...opts,canvas,context});
+ if(context){
+  const r=new T.WebGLRenderer({...opts,canvas,context});
+  r.outputColorSpace=T.SRGBColorSpace;
+  r.toneMapping=T.ACESFilmicToneMapping;
+  r.toneMappingExposure=1.08;
+  return r
+ }
  return software(canvas,alpha)
 }
 export function software(canvas,alpha,pixelLimit=302000){
@@ -22,9 +28,10 @@ export function software(canvas,alpha,pixelLimit=302000){
  function render(scene,cam){
   if(!W||!H)return;
   const bg=scene.background||new T.Color(0x83d6ff);
-  const r0=tint(bg.r),g0=tint(bg.g),b0=tint(bg.b);
+  const clearAlpha=alpha&&!scene.background;
+  const r0=clearAlpha?0:tint(bg.r),g0=clearAlpha?0:tint(bg.g),b0=clearAlpha?0:tint(bg.b),a0=clearAlpha?0:255;
   zbuf.fill(1e9);
-  for(let i=0;i<pixels.length;i+=4){pixels[i]=r0;pixels[i+1]=g0;pixels[i+2]=b0;pixels[i+3]=alpha&&!scene.background?0:255}
+  for(let i=0;i<pixels.length;i+=4){pixels[i]=r0;pixels[i+1]=g0;pixels[i+2]=b0;pixels[i+3]=a0}
   scene.updateMatrixWorld();cam.updateMatrixWorld();clip.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
   const transparent=[],frustum=new T.Frustum().setFromProjectionMatrix(clip);
   function draw(m){
@@ -32,10 +39,10 @@ export function software(canvas,alpha,pixelLimit=302000){
    const geo=m.geometry,attrs=geo.attributes,pos=attrs.position,normal=attrs.normal,col=attrs.color,uv=attrs.uv;
    if(!pos||!normal)return;
    const material=m.material,tex=material.map,index=geo.index?.array,c=material.color;
-   const map=tex?dataOf(tex):null,light=material.isMeshLambertMaterial||material.isMeshPhongMaterial;
+   const map=tex?dataOf(tex):null,light=material.isMeshLambertMaterial||material.isMeshPhongMaterial||material.isMeshStandardMaterial;
    const e=mat.multiplyMatrices(clip,m.matrixWorld).elements,f=norm.getNormalMatrix(m.matrixWorld).elements;
    const size=pos.count*9,near=cam.near;
-   if(view.length<size)view=new Float32Array(size+36);
+   if(view.length<size+36)view=new Float32Array(size+36);
    const a=view,src=pos.array,nr=normal.array,stride=pos.data?.stride||3,no=normal.offset||0,cc=col?.offset||0,rgb=col?.array;
    for(let i=0,j=0,k=0;i<size;i+=9,j+=stride,k+=2){
     const x=src[j],y=src[j+1],z=src[j+2],w=e[3]*x+e[7]*y+e[11]*z+e[15],inv=w<near?-1:1/w;
@@ -45,13 +52,19 @@ export function software(canvas,alpha,pixelLimit=302000){
     a[i+3]=w;
     if(w<near){a[i]=(1-(e[0]*x+e[4]*y+e[8]*z+e[12]))*W*.5;a[i+1]=(1+(e[1]*x+e[5]*y+e[9]*z+e[13]))*H*.5}
     if(tex){a[i+4]=uv.array[k]*inv;a[i+5]=uv.array[k+1]*inv}
-    let br=1;
+    let br=1,rim=0;
     if(light){
      const xx=nr[j+no],yy=nr[j+no+1],zz=nr[j+no+2];
      const nx=f[0]*xx+f[3]*yy+f[6]*zz,ny=f[1]*xx+f[4]*yy+f[7]*zz,nz=f[2]*xx+f[5]*yy+f[8]*zz;
-     br=.631+.59*Math.max(0,(nx*.38+ny*.87+nz*.36)/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1))
+     const invN=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);
+     const ux=nx*invN,uy=ny*invN,uz=nz*invN;
+     const key=Math.max(0,ux*.38+uy*.84+uz*.39);
+     const fill=Math.max(0,-ux*.45+uy*.35+uz*.4);
+     rim=material.isMeshPhongMaterial||material.isMeshStandardMaterial?Math.pow(1-Math.min(1,Math.abs(uz)),2.4)*.16:0;
+     br=.58+.58*key+.12*fill+rim
     }
-    a[i+6]=tint((col?rgb[j+cc]:c.r)*br);a[i+7]=tint((col?rgb[j+cc+1]:c.g)*br*.976);a[i+8]=tint((col?rgb[j+cc+2]:c.b)*br*.934)
+    const rC=(col?rgb[j+cc]:c.r)*br+rim*.35,gC=(col?rgb[j+cc+1]:c.g)*br*.985+rim*.35,bC=(col?rgb[j+cc+2]:c.b)*br*.96+rim*.42;
+    a[i+6]=tint(rC);a[i+7]=tint(gC);a[i+8]=tint(bC)
    }
    const count=index?.length||pos.count,front=m.matrixWorld.determinant()<0?-1:1;
    // Clip triangles crossing the eye plane before division. Invisible geometry
@@ -105,7 +118,15 @@ export function software(canvas,alpha,pixelLimit=302000){
       }
       if(material.depthWrite)zbuf[off]=d;
       const p=off*4;
-      pixels[p]=r*opacity+pixels[p]*(1-opacity);pixels[p+1]=g*opacity+pixels[p+1]*(1-opacity);pixels[p+2]=b*opacity+pixels[p+2]*(1-opacity);pixels[p+3]=255
+      if(clearAlpha){
+       const dstA=pixels[p+3]/255,outA=opacity+dstA*(1-opacity);
+       if(outA>0){
+        const kDst=dstA*(1-opacity)/outA,kSrc=opacity/outA;
+        pixels[p]=r*kSrc+pixels[p]*kDst;pixels[p+1]=g*kSrc+pixels[p+1]*kDst;pixels[p+2]=b*kSrc+pixels[p+2]*kDst;pixels[p+3]=Math.min(255,Math.round(outA*255))
+       }
+      }else{
+       pixels[p]=r*opacity+pixels[p]*(1-opacity);pixels[p+1]=g*opacity+pixels[p+1]*(1-opacity);pixels[p+2]=b*opacity+pixels[p+2]*(1-opacity);pixels[p+3]=255
+      }
      }
     }
    }

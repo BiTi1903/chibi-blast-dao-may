@@ -113,20 +113,23 @@ export function operate(s,seat,c,now){
    const part=held.parts[0],pour=drinks.includes(part.id);
    let amount=pour?Math.min(part.amount,Math.max(1,Math.round(c.amount||part.amount))):part.amount;
    if(!Number.isFinite(amount))return error('Lượng chưa đúng.');
-   part.amount-=amount;
-   if(!part.amount)erase(held);
-   let spill=amount;
+   let spill=amount,intoDish=false,dx=0,dz=0;
    if(o&&['cup','pizza','cake'].includes(o.kind)&&!o.lid&&o.parts.length<48){
-    const x=point.x-o.x,z=point.z-o.z;
-    if(Math.hypot(x,z)<=(o.kind==='cup'?[.115,.126,.104][o.style]:o.size/100)){
-     if(o.kind==='cup')spill=Math.max(0,amount+o.parts.reduce((t,a)=>t+a.amount,0)-o.size);
-     else spill=0;
-     if(amount>spill)o.parts.push({id:part.id,amount:amount-spill,x,z});
-     if(spill)point.x=between(point.x+.19,-5.5,5.5)
+    dx=point.x-o.x;dz=point.z-o.z;
+    if(Math.hypot(dx,dz)<=(o.kind==='cup'?[.115,.126,.104][o.style]:o.size/100)){
+     intoDish=true;
+     spill=o.kind==='cup'?Math.max(0,amount+o.parts.reduce((t,a)=>t+a.amount,0)-o.size):0
     }
    }
+   const willErase=part.amount===amount;
+   if(spill&&s.items.length-(willErase?1:0)>=64)return error('Dọn bớt đồ trên sàn nhé.');
+   part.amount-=amount;
+   if(!part.amount)erase(held);
+   if(intoDish){
+    if(amount>spill)o.parts.push({id:part.id,amount:amount-spill,x:dx,z:dz});
+    if(spill)point.x=between(point.x+.19,-5.5,5.5)
+   }
    if(spill){
-    if(s.items.length>=64)return error('Dọn bớt đồ trên sàn nhé.');
     s.items.push({id:s.next++,kind:pour?'spill':'part',parts:[{id:part.id,amount:spill,x:0,z:0}],...point,by:null})
    }
    return spill?{note:pour?'Đã đổ ra ngoài '+spill+' ml. Chạm để lau.':'Nguyên liệu rơi ra ngoài.'}:{}

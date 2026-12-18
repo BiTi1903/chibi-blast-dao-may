@@ -134,12 +134,14 @@ export function restaurant({root,user,read,aim,tap,head}){
  const events=new AbortController(),on=(el,k,handler)=>el.addEventListener(k,handler,{signal:events.signal});
  const drop=g=>{g.removeFromParent();S.clear(g)};
  function refresh(state){
-  const layoutKey=state.layout.join()+'|'+JSON.stringify(user.stockOrder);
+  const orderKey=user.stockOrder?Object.values(user.stockOrder).map(a=>a.join(',')).join('|'):'';
+  const layoutKey=state.layout.join()+'|'+orderKey;
   if(layoutKey!==prev){prev=layoutKey;S.clear(fixed);buildFurniture(state.layout,fixed,S,user.stockOrder,racks)}
   const ids=new Set();
   function add(o,key,pos,host){
    ids.add(key);let m=models.get(key);
-   const tag=JSON.stringify([o.kind,o.parts,o.style,o.color,o.size,o.baked,o.mixed,o.cut,o.lid]);
+   const lastPart=o.parts?.at(-1);
+   const tag=o.kind+'|'+o.style+'|'+o.color+'|'+o.size+'|'+o.baked+'|'+o.mixed+'|'+o.cut+'|'+o.lid+'|'+(o.parts?.length||0)+'|'+(lastPart?lastPart.id+':'+lastPart.amount:'');
    if(!m||tag!==m.tag){
     if(m)drop(m.g);
     const g=food(o);scene.add(g);
@@ -241,7 +243,7 @@ export function restaurant({root,user,read,aim,tap,head}){
   const r=canvas.getBoundingClientRect();
   return pick(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height)
  }
- on(canvas,'pointerdown',e=>{canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitchAngle}});
+ on(canvas,'pointerdown',e=>{if(drag)return;canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitchAngle}});
  on(canvas,'pointermove',e=>{
   if(!drag||e.pointerId!==drag.id)return;
   yaw=drag.yaw-(e.clientX-drag.x)*.006;
@@ -251,16 +253,22 @@ export function restaurant({root,user,read,aim,tap,head}){
   if(e.pointerId!==drag?.id)return;
   if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<9)tap(target(e));drag=null
  });
+ on(canvas,'pointercancel',e=>{if(e.pointerId===drag?.id)drag=null});
+ on(canvas,'lostpointercapture',e=>{if(e.pointerId===drag?.id)drag=null});
  const joy=root.querySelector('.pad3d');
+ let joyId=null;
  function steer(e){
-  const r=joy.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width*.36),y=(e.clientY-r.top-r.height/2)/(r.height*.36),l=Math.max(1,Math.hypot(x,y));
+  const r=joy.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width*.36||1),y=(e.clientY-r.top-r.height/2)/(r.height*.36||1),l=Math.max(1,Math.hypot(x,y));
   stick.x=x/l;stick.y=y/l;joy.firstChild.style.transform='translate('+stick.x*65+'%,'+stick.y*65+'%)'
  }
- on(joy,'pointerdown',e=>{joy.setPointerCapture(e.pointerId);steer(e)});
- on(joy,'pointermove',e=>{if(joy.hasPointerCapture(e.pointerId))steer(e)});
- on(joy,'lostpointercapture',()=>{stick.x=stick.y=0;joy.firstChild.style.transform=''});
+ function resetStick(){joyId=null;stick.x=stick.y=0;joy.firstChild.style.transform=''}
+ on(joy,'pointerdown',e=>{if(joyId!==null)return;joyId=e.pointerId;joy.setPointerCapture(e.pointerId);steer(e)});
+ on(joy,'pointermove',e=>{if(e.pointerId===joyId&&joy.hasPointerCapture(e.pointerId))steer(e)});
+ on(joy,'pointerup',e=>{if(e.pointerId===joyId)resetStick()});
+ on(joy,'pointercancel',e=>{if(e.pointerId===joyId)resetStick()});
+ on(joy,'lostpointercapture',e=>{if(e.pointerId===joyId)resetStick()});
  on(window,'keydown',e=>{if(!document.querySelector('dialog[open]')){keys.add(e.code);if(e.code==='KeyE'&&!e.repeat)tap(pick())}});
- on(window,'keyup',e=>keys.delete(e.code));on(window,'blur',()=>keys.clear());
+ on(window,'keyup',e=>keys.delete(e.code));on(window,'blur',()=>{keys.clear();drag=null;resetStick()});
  function free(x,z,state){
   if(Math.abs(x)>5.38||Math.abs(z)>4.76)return false;
   for(const a of [-.16,.16])for(const b of [-.16,.16])if(state.layout[cell(x+a,z+b)]!=='.')return false;
@@ -268,14 +276,16 @@ export function restaurant({root,user,read,aim,tap,head}){
  }
  function loop(ts){
   frame=requestAnimationFrame(loop);
-  if(document.hidden||document.querySelector('#modal[open]')){keys.clear();return}
+  if(document.hidden||document.querySelector('dialog[open]')){keys.clear();return}
   if(ts-last<(renderer.cpu?75:21))return;
+  const cw=canvas.clientWidth,ch=canvas.clientHeight;
+  if(!cw||!ch)return;
   dt=Math.min(.075,(ts-last)/1000);last=ts;
   const r=read(),{players,state}=r;now=r.now;
-  if(canvas.clientWidth!==width||canvas.clientHeight!==heightPx){
-   width=canvas.clientWidth;heightPx=canvas.clientHeight;
+  if(cw!==width||ch!==heightPx){
+   width=cw;heightPx=ch;
    cam.aspect=width/heightPx;cam.fov=cam.aspect<1?76:63;cam.updateProjectionMatrix();
-   renderer.setPixelRatio(Math.min(1.4,devicePixelRatio||1,Math.sqrt(1050000/(width*heightPx))));renderer.setSize(width,heightPx,false)
+   renderer.setPixelRatio(Math.min(1.5,devicePixelRatio||1,Math.sqrt(1150000/(width*heightPx))));renderer.setSize(width,heightPx,false)
   }
   const key=k=>Number(keys.has(k));
   yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*2;

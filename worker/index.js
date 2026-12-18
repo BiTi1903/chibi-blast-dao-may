@@ -23,7 +23,7 @@ function kitchen(c){
 // A photo session only carries the chosen dish and changes to this seat's pose.
 function photoState(c){
  if(!c||typeof c.stamp!=='string'||!/^[a-f0-9]{16}$/.test(c.stamp))return;
- return {stamp:c.stamp,ready:c.ready===true,pose:limit(c.pose,9),face:limit(c.face,7),mouth:c.mouth===true,
+ return {stamp:c.stamp,ready:c.ready===true,pose:limit(c.pose,13),face:limit(c.face,11),mouth:c.mouth===true,
   dish:typeof c.dish==='string'&&c.dish.length<=25000?c.dish:'',
   seen:typeof c.seen==='string'?c.seen.slice(0,36):''}
 }
@@ -60,11 +60,78 @@ function packet(row,me,token){
   track.group.some(a=>a.id===me&&a.stamp===self.photo.stamp)?{...track,now:Date.now()}:undefined;
  return answer({code:row.code,me,token,shot,arena:row.arena,round:row.round,phase:row.phase,players,race:track?.duel?{seats:track.seats||2,map:track.map,start:track.start,winner:track.winner,ms:track.ms,now:Date.now()}:null,frame:!track&&me&&row.frame?JSON.parse(row.frame):null});
 }
+const plazaEmotes=new Set(['wave','heart','sparkle','cheer','laugh','food','invite']);
+async function plazaRoom(req,db,d){
+ const uid=await sessionId(req,db);
+ if(!uid)return error('Đăng nhập để xem bạn bè và trò chuyện ở sảnh.',401);
+ const now=Date.now(),cut=now-35000,meId=(await hashText(uid)).slice(0,10);
+ const saved=await db.prepare("SELECT json_extract(data,'$.hero') AS hero FROM player_saves WHERE id=?").bind(uid).first();
+ const hero=saved&&(saved.hero===0||saved.hero===1)?saved.hero:limit(d.hero,1);
+ const name=String(d.name||'Tân binh').replace(/[<>\x00-\x1f]/g,'').trim().slice(0,14)||'Tân binh';
+ const look=lookFor(hero,d.look);
+ const roomCode=typeof d.roomCode==='string'&&/^[A-Z0-9]{6}$/.test(d.roomCode.toUpperCase())?d.roomCode.toUpperCase():'';
+ const text=typeof d.text==='string'?d.text.replace(/[<>\x00-\x1f]/g,'').trim().slice(0,80):'';
+ const emote=typeof d.emote==='string'&&plazaEmotes.has(d.emote)?d.emote:'';
+ const target=typeof d.target==='string'&&/^[0-9a-f]{10}$/.test(d.target)?d.target:'';
+ const sql=(query,...args)=>db.prepare(query).bind(...args).first();
+ await sql("INSERT INTO rooms(code,phase,touched,host,arena,p0,frame) VALUES('PLAZA0','plaza',?,'plaza',0,'{}','{\"users\":[],\"chat\":[],\"seq\":0}') ON CONFLICT(code) DO NOTHING",now);
+ let activeUsers=[],chat=[];
+ for(let attempt=0;attempt<5;attempt++){
+  const row=await sql("SELECT arena,frame FROM rooms WHERE code='PLAZA0' AND phase='plaza'");
+  if(!row)return error('Chưa mở được sảnh chung.',503);
+  const state=JSON.parse(row.frame||'{}');
+  const prevUsers=Array.isArray(state.users)?state.users.filter(u=>u&&u.t>=cut):[];
+  chat=Array.isArray(state.chat)?state.chat.filter(m=>m&&m.at>=now-600000).slice(-24):[];
+  let seq=Number.isInteger(state.seq)?state.seq:0;
+  const oldSelf=prevUsers.find(u=>u.id===meId);
+  const targetUser=target?prevUsers.find(u=>u.id===target):null;
+  const self={id:meId,name,hero,look,t:now,roomCode,
+   emote:emote||(oldSelf&&oldSelf.emoteAt>now-9000?oldSelf.emote:''),
+   emoteAt:emote?now:(oldSelf?.emoteAt||0)};
+  activeUsers=[self,...prevUsers.filter(u=>u.id!==meId)].slice(0,24);
+  if(text||emote){
+   seq++;
+   chat.push({id:seq,from:meId,name,hero,text,emote,target:targetUser?.id||target,targetName:targetUser?.name||'',roomCode:emote==='invite'?roomCode:'',at:now});
+   if(chat.length>24)chat.splice(0,chat.length-24)
+  }
+  const nextFrame=JSON.stringify({users:activeUsers,chat,seq});
+  const ok=await sql("UPDATE rooms SET touched=?,arena=arena+1,frame=? WHERE code='PLAZA0' AND phase='plaza' AND arena=? RETURNING arena",now,nextFrame,row.arena);
+  if(ok)break;
+  if(attempt===4)return error('Sảnh đang đông, thử lại nhé.',409)
+ }
+ // Auto-friends: list all registered accounts (up to 32 recent) merged with live online presence.
+ const onlineMap=new Map(activeUsers.map(u=>[u.id,u]));
+ const friends=[];
+ try{
+  const listRow=await sql(`SELECT json_group_array(json_object('id',id,'name',coalesce(json_extract(data,'$.name'),'Tân binh'),'hero',coalesce(json_extract(data,'$.hero'),0),'updated',updated)) AS rows FROM (SELECT id,data,updated FROM player_saves ORDER BY updated DESC LIMIT 32)`);
+  const accounts=JSON.parse(listRow?.rows||'[]');
+  for(const acc of accounts){
+   const fid=(await hashText(acc.id)).slice(0,10);
+   const live=onlineMap.get(fid);
+   friends.push({
+    id:fid,
+    name:live?.name||String(acc.name||'Tân binh').replace(/[<>\x00-\x1f]/g,'').trim().slice(0,14)||'Tân binh',
+    hero:live?live.hero:(acc.hero===1?1:0),
+    online:!!live,
+    roomCode:live?.roomCode||'',
+    emote:live?.emote||'',
+    emoteAt:live?.emoteAt||0,
+    updated:Number(acc.updated)||0
+   })
+  }
+ }catch{}
+ for(const u of activeUsers){
+  if(!friends.some(f=>f.id===u.id))friends.push({id:u.id,name:u.name,hero:u.hero,online:true,roomCode:u.roomCode,emote:u.emote,emoteAt:u.emoteAt,updated:now})
+ }
+ friends.sort((a,b)=>(b.online-a.online)||(b.updated-a.updated));
+ return answer({me:meId,now,users:friends,chat})
+}
 export async function room(req,db){
  if(req.method!=='POST'||!req.headers.get('content-type')?.includes('application/json'))return error('Yêu cầu không hợp lệ.',405);
  let d;try{const body=await req.text();if(body.length>40000)return error('Dữ liệu quá lớn.');d=JSON.parse(body)}catch{return error('Dữ liệu không hợp lệ.')}
  if(!d||typeof d!=='object')return error('Lỗi dữ liệu.');
  if(d.op==='pantry')return kitchenRoom(req,db,d);
+ if(d.op==='plaza')return plazaRoom(req,db,d);
  if(d.op==='create'||d.op==='join'){
   const id=await sessionId(req,db);
   if(!id)return error('Hãy nhập mã chơi trước khi vào phòng.',401);
@@ -77,7 +144,7 @@ export async function room(req,db){
  const sql=(query,...args)=>db.prepare(query).bind(...args).first();
  const profile=player(d,t,token);
  if(d.op==='create'){
-  await db.prepare("DELETE FROM rooms WHERE touched < ? AND phase!='kitchen'").bind(cut).run();
+  await db.prepare("DELETE FROM rooms WHERE touched < ? AND phase NOT IN ('kitchen','plaza')").bind(cut).run();
   for(let j=0;j<5;j++){
    const key=Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join('');
    if(/^\d{6}$/.test(key))continue;
@@ -204,7 +271,7 @@ async function priorSave(db,card,source){
 }
 export async function profile(req,db,ip='local',original=null){
  if(req.method!=='POST'||!req.headers.get('content-type')?.includes('application/json'))return error('Yêu cầu không hợp lệ.',405);
- const body=await req.text();if(body.length>1600000)return error('Sổ món quá lớn. Hãy xóa bớt công thức.',413);
+ const body=await req.text();if(body.length>950000)return error('Sổ món quá lớn. Hãy xóa bớt công thức.',413);
  let p;try{p=JSON.parse(body)}catch{return error('Dữ liệu không hợp lệ.')}
  if(!['new','load','save','secure'].includes(p?.op))return error('Yêu cầu không hợp lệ.');
  const key=await siteKey(db);
