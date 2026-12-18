@@ -7,6 +7,13 @@ export const stock=[
  ['Thịt & rau',{pepperoni:'Pepperoni',ham:'Jăm bông',bacon:'Ba chỉ hun khói',shrimp:'Tôm',chicken:'Gà',mushroom:'Nấm',corn:'Ngô',onion:'Hành tây',pepper:'Ớt chuông',tomato:'Cà chua',olive:'Ô liu',pineapple:'Dứa',basil:'Húng quế',chili:'Ớt',garlic:'Tỏi'}],
  ['Bánh kem',{strawberries:'Dâu tươi',kiwi:'Kiwi',berry:'Việt quất',sprinkles:'Cốm màu',almond:'Hạnh nhân',butter:'Bơ',icing:'Kem phủ'}]
 ];
+// The room, picker and shelf editor use the same ordered set of bins.
+export const rackKeys=['tea','sweet','cold','dairy','savory','cake'];
+export function rackStock(index,orders){
+ const ids=Object.keys(stock[index]?.[1]||{});
+ const order=orders?.[index];
+ return Array.isArray(order)?[...new Set([...order.filter(k=>ids.includes(k)),...ids])]:ids
+}
 export const ingredient=Object.assign({},...stock.map(q=>q[1]));
 export const vessels={cup:['Ly','Thẳng','Bầu','Cao'],pizza:['Pizza','Đế mỏng','Đế dày','Viền phô mai'],cake:['Bánh kem','Vani','Ca cao','Trà xanh']};
 export const drinks=Object.keys(ingredient).slice(0,18).concat(['sauce','pesto','bbq','oil']);
@@ -24,14 +31,15 @@ export const specials=[
  ['Matcha dâu','cup',500,2,{strawberry:50,milk:200,matcha:10,water:80,ice:80},['Cho dâu và đá vào ly.','Rót sữa tươi để tạo tầng màu.','Cho matcha và nước vào sau cùng.']],
  ['Bánh vườn xanh','cake',20,2,{icing:60,kiwi:50,berry:20,sprinkles:10},['Chọn cốt trà xanh.','Phủ kem và xếp kiwi theo vòng tròn.','Thêm việt quất và cốm màu.']]
 ];
-export const furniture={tea:'Trà',sweet:'Siro',cold:'Topping',dairy:'Sốt',savory:'Đồ mặn',oven:'Lò',cake:'Kem',bench:'Bàn bếp',serve:'Giao món',table:'Bàn ăn',plant:'Cây',seat:'Ghế'};
+export const counters={bar:'cup',bakery:'cake',dough:'pizza'};
+export const furniture={tea:'Trà & sữa',sweet:'Siro & quả',cold:'Topping',dairy:'Sốt & phô mai',savory:'Thịt & rau',oven:'Lò nướng',cake:'Bánh kem',bench:'Bàn bếp',bar:'Pha trà',bakery:'Làm bánh',dough:'Pizza',serve:'Giao món',table:'Bàn ăn',plant:'Cây',seat:'Ghế'};
 export const pitch=1.25;
 export const center=i=>({x:(i%9-4)*pitch,z:(Math.floor(i/9)-3.5)*pitch});
 export function defaultLayout(){
- return ['tea sweet cold . . dairy savory oven cake'.split(' '),
+ return ['tea sweet cold bench cake bench dairy savory oven'.split(' '),
  '. . . . . . . . .'.split(' '),
  '. table . . . . . table .'.split(' '),
- '. . . bench bench bench . . .'.split(' '),
+ '. . . bakery bar dough . . .'.split(' '),
  '. . . . . . . . .'.split(' '),
  '. table . . . . . table .'.split(' '),
  '. . . . . . . . .'.split(' '),

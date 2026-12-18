@@ -1,3 +1,4 @@
+import {wornHands} from './hand-fashion.js';
 import {bootDuels} from './duels.js';
 import {mixer} from './score.js';
 import {shareRoom,androidApp} from './mobile.js';
@@ -181,7 +182,7 @@ let pollTimer,inflight,serial=0,lastRound=-1,badSince=0,completed=false;
 async function call(op,extra={}){
  const photo=booth?.send(),cafe=kitchen.send();
  if(photo&&cafe)cafe.dish='';
- const body=JSON.stringify(op==='pantry'?{...info(),op,...extra}:{...info(),op,cafe,photo,maze:maze?.send(),code:connection?.code,me:me(),token:connection?.token,...extra});
+ const body=JSON.stringify(op==='pantry'?{...info(),op,handStyle:wornHands(user),...extra}:{...info(),op,cafe,photo,maze:maze?.send(),code:connection?.code,me:me(),token:connection?.token,...extra});
  const res=await fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json',...roomHeaders(op)},body,signal:AbortSignal.timeout(8500),keepalive:op==='leave'});
  const data=await res.json();if(!res.ok){const err=new Error(data.error);err.status=res.status;throw err}
  return data

@@ -66,6 +66,15 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
  const saveLabel=pets?'Lưu Pet':poses?'Lưu dáng':'Mặc ngay';
  panel(title,'<section class="closet"><div class="mirror"><canvas aria-label="Xoay nhân vật 3D"></canvas><button data-room="zoom">Cận mặt</button><button data-room="photo">Chụp ảnh</button><small>↔ Xoay</small><b></b><i class="glints"></i></div><div class="drawers"><div id="categories10"></div><div id="types10"></div><div id="swatch10"></div><div class="wardBuy"></div></div></section>','doll',true);
  modal.classList.add('custom10',hero===1?'oceanWard':'peachWard',section+'View');
+ if(ward||store){
+  $('.exit').insertAdjacentHTML('beforebegin','<button class="chooseHands">Tay bếp</button>');
+  $('.chooseHands').onclick=async()=>{
+   const {handRoom}=await import('./hand-room.js');
+   if(!modal.open||!canvas.isConnected)return;
+   dispose();
+   handRoom({user,panel,close,save:refresh,toast,tone,store,back:()=>dressing({section,user,refresh,panel,close,toast,tone})})
+  }
+ }
  const canvas=$('.mirror canvas'),v=stage(canvas);
  const mini=document.createElement('canvas'),thumb=stage(mini,true,true);
  let x,disposed=false,job=0;

@@ -76,7 +76,10 @@ test('Free placement, partial pour, overflow and floor cleanup keep exact amount
 test('Shared kitchen limits seats, serializes grabs, deduplicates retries and survives its last cook leaving',async()=>{
  const sessions=await Promise.all([1,2,3,4,5].map(async n=>issueSession(await siteKey(DB),String(n).repeat(64))));
  const send=async(i,action,code,cmd,nonce=crypto.randomUUID())=>(await room(req({op:'pantry',action,mode:'serve',code,cmd,nonce},sessions[i]),DB)).json();
- const {code}=await send(0,'create');
+ const {code,players}=await (await room(req({op:'pantry',action:'create',mode:'serve',
+  handStyle:[1,9999,1,'html',0,2],purchases:['secret']},sessions[0]),DB)).json();
+ assert.deepEqual(players[0].handStyle,[1,0,1,0,0]);
+ assert.equal(players[0].purchases,undefined);
  assert.match(code,/^B[A-Z0-9]{5}$/);
  for(let i=1;i<4;i++)assert.equal((await send(i,'join',code)).players.length,i+1);
  assert.match((await send(4,'join',code)).error,/4/);

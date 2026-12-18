@@ -1,3 +1,4 @@
+import {handIndices} from '../public/hand-fashion.js';
 import {startRoom,operate,carried} from '../public/pantry.js';
 import {sessionId} from './access.js';
 import {lookFor} from '../public/closet.js';
@@ -16,9 +17,10 @@ export async function kitchenRoom(req,db,d){
  const number=(x,min,max)=>Number.isFinite(x)?Math.min(max,Math.max(min,x)):0;
  const seat={uid,t:now,name:String(d.name||'Bạn').replace(/[<>]/g,'').slice(0,14),hero:d.hero===1?1:0,
   x:number(d.at?.x,-5.5,5.5),z:number(d.at?.z,-4.9,4.9),yaw:number(d.at?.yaw,-7,7)};
+ seat.handStyle=handIndices(d.handStyle);
  seat.look=lookFor(seat.hero,d.look);
  const packed=(key,me,state,seats,rev,result)=>answer({code:key,me,rev,now,result,
-  state:rev===d.rev&&!join?undefined:state,players:seats.flatMap((q,id)=>q?[{id,x:q.x,z:q.z,yaw:q.yaw,name:q.name,hero:q.hero,look:q.look}]:[])});
+  state:rev===d.rev&&!join?undefined:state,players:seats.flatMap((q,id)=>q?[{id,x:q.x,z:q.z,yaw:q.yaw,name:q.name,hero:q.hero,look:q.look,handStyle:q.handStyle}]:[])});
  if(create){
   const state=startRoom(d.mode,now);
   for(let n=0;n<6;n++){

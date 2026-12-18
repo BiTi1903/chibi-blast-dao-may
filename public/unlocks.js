@@ -1,3 +1,4 @@
+import {handCatalog,handTabs,handAccess} from './hand-fashion.js';
 import {options,fits} from './closet.js';
 import {items,access} from './wardrobe.js';
 import {foods,rewards,earned} from './recipes.js';
@@ -14,6 +15,11 @@ export function unlocked(user){
    const group=o.slot===32?'Pet':o.group===8?'Tạo dáng · '+o.name:'Tủ đồ · '+o.name;
    set.set(item.key+'-'+item.i,[['hair','face','skin','shirt','extra','size','pet','face','pose','extra'][o.group],group,item.name])
   }
+ }
+ for(const hero of user.hero==null?[0,1]:[user.hero]){
+  handCatalog(hero).forEach((row,s)=>{
+   for(const item of row)if(item.need&&handAccess(user,item).owned)set.set(item.id,['cook','Tay bếp · '+handTabs[s],item.name])
+  })
  }
  for(const r of rewards)if(earned(r,user)){
   for(const k of [r.pizza,r.tea])set.set(k,['cook','Bếp 3 Anh Em',foods[k]])

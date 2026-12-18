@@ -145,7 +145,7 @@ export function studio(){
   g.userData.twinkle=true;
   return g
  }
- function chef(parent,hero,look=[],name='',customer=false,armed=false){
+ function chef(parent,hero,look=[],name='',customer=false,armed=false,hands=null){
   if(hero===0||hero===1)look=lookFor(hero,look);
   const hue=[0xff5297,0x4462c6,0xaa55de,0xffad29][hero]||0xde567f;
   const color=hairPaint[look[8]]||[hue,0xf69494,0x5197d4,0xe1cebd][look[0]||0]||hue;
@@ -187,7 +187,15 @@ export function studio(){
    const arm=group(a,u*.267,.868,0);limbs.push(arm);
    bar(arm,[0,0,0],[u*.064,-.21,.065],.104,cloth);
    if(look[49]||coat===0)bar(arm,[u*.044,-.144,.044],[u*.057,-.186,.058],.11,trim);
-   ball(arm,.062*u,-.24,.075,.097,.099,.096,skin);
+   const glove=hands?.indices[0]?hands.palette[0]:skin;
+   ball(arm,.062*u,-.24,.075,.097,.099,.096,glove);
+   if(hands){
+    const {indices,palette}=hands;
+    ball(arm,.009*u,-.252,.128,.049,.047,.045,glove);
+    bar(arm,[u*.045,-.146,.045],[u*.056,-.183,.056],.108,palette[2]);
+    if(indices[3])star(arm,.079*u,-.243,.17,.049,palette[3]);
+    if(indices[4]||indices[0]>3)star(arm,.16*u,-.207,.118,.042,indices[4]?palette[4]:brass)
+   }
    if(coat===5)for(let i=0;i<3;i++)cyl(arm,.024*u,-.05*i,.02,.106,.019,trim);
    if(coat===6)orb(arm,0,-.029,0,.137,peach)
   }

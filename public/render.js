@@ -53,7 +53,7 @@ export function software(canvas,alpha,pixelLimit=302000){
     }
     a[i+6]=tint((col?rgb[j+cc]:c.r)*br);a[i+7]=tint((col?rgb[j+cc+1]:c.g)*br*.976);a[i+8]=tint((col?rgb[j+cc+2]:c.b)*br*.934)
    }
-   const count=index?.length||pos.count;
+   const count=index?.length||pos.count,front=m.matrixWorld.determinant()<0?-1:1;
    // Clip triangles crossing the eye plane before division. Invisible geometry
    // behind the camera must never cover the player's hands or fill the frame.
    function cut(i,j,out){
@@ -82,7 +82,7 @@ export function software(canvas,alpha,pixelLimit=302000){
     if((x<0&&u<0&&s<0)||(x>=W&&u>=W&&s>=W)||(y<0&&v<0&&t<0)||(y>=H&&v>=H&&t>=H))return;
     if(a[i+2]<-1&&a[j+2]<-1&&a[k+2]<-1)return;
     const det=(v-t)*(x-s)+(s-u)*(y-t);
-    if(det>=-.02)return;
+    if(det*front>=-.02)return;
     const L=Math.max(0,Math.ceil(Math.min(x,u,s))),R=Math.min(W-1,Math.floor(Math.max(x,u,s)));
     const top=Math.max(0,Math.ceil(Math.min(y,v,t))),bot=Math.min(H-1,Math.floor(Math.max(y,v,t)));
     const ax=(v-t)/det,ay=(s-u)/det,bx=(t-y)/det,by=(x-s)/det;
