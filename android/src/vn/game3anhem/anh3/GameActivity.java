@@ -127,8 +127,8 @@ public final class GameActivity extends Activity {
                         for(String mode:new String[]{"maze","bep","anh"})
                             if("1".equals(u.getQueryParameter(mode)))link+="&"+mode+"=1";
                         Intent share=new Intent(Intent.ACTION_SEND).setType("text/plain");
-                        share.putExtra(Intent.EXTRA_TEXT,"Vào phòng "+code+" chơi Anh 3 nhé!\n"+link);
-                        startActivity(Intent.createChooser(share,"Mời bạn chơi Anh 3"));
+                        share.putExtra(Intent.EXTRA_TEXT,"Vào phòng "+code+" chơi 3 Anh Em nhé!\n"+link);
+                        startActivity(Intent.createChooser(share,"Mời bạn chơi 3 Anh Em"));
                     }
                 }
                 return true;
@@ -177,19 +177,19 @@ public final class GameActivity extends Activity {
     }
     private void load(){
         failed=false;
-        status.setText("Đang mở Đảo 3anhem…");
+        status.setText("Đang mở 3 Anh Em…");
         notice.setVisibility(View.VISIBLE);
         retry.setVisibility(View.GONE);
         web.loadUrl(GAME);
     }
     private void showError(){
-        failed=true;status.setText("Chưa kết nối được với Đảo 3anhem.\nHãy kiểm tra mạng rồi thử lại.");
+        failed=true;status.setText("Chưa kết nối được với 3 Anh Em.\nHãy kiểm tra mạng rồi thử lại.");
         notice.setVisibility(View.VISIBLE);retry.setVisibility(View.VISIBLE);
     }
     @Override public void onBackPressed(){
         web.evaluateJavascript("Boolean(window.anh3Back && window.anh3Back())",value -> {
             if(!"true".equals(value) && !isFinishing())
-                new AlertDialog.Builder(this).setTitle("Thoát Anh 3?")
+                new AlertDialog.Builder(this).setTitle("Thoát 3 Anh Em?")
                     .setNegativeButton("Ở lại",null).setPositiveButton("Thoát",(dialog,which)->finish()).show();
         });
     }
