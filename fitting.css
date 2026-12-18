@@ -48,8 +48,8 @@
 .growthTrack progress{width:100%;height:10px;flex:none;border-color:var(--deep)}
 .growthTrack progress::-webkit-progress-value{background:#ffc844}
 #lobby #myOutfit{background:linear-gradient(var(--accent),var(--deep));border-color:white;color:white}
-body[data-theme=peach] #lobby #profile,body[data-theme=peach] #lobby #menu button:not(.kitchenDoor,.mazeDoor){background:linear-gradient(#c55491,#873272 70%,#662e66)}
-body[data-theme=peach] #lobby #party{background:linear-gradient(145deg,#973a77f7,#462053f7)}
+body[data-theme=peach] #lobby #menu button.glass:not(.kitchenDoor,.mazeDoor){background:linear-gradient(160deg,#fff,#fff1fa 65%,#fbc3e2)}
+body[data-theme=peach] #lobby #profile,body[data-theme=peach] #lobby #party{background:linear-gradient(145deg,#663b85f7,#382964fa)}
 .custom10.oceanWard .modal-head,.oceanWard #categories10 .set,.oceanWard .mirror button,.custom10.peachWard .modal-head,.peachWard #categories10 .set,.peachWard .mirror button{background:linear-gradient(var(--accent),var(--deep))}
 .custom10 .mirror{background:radial-gradient(ellipse 38% 7% at 50% 89%,#ffc45c 76%,#ef8945 80%,#ef8945 90%,transparent 93%),radial-gradient(circle,#fff 0,var(--soft) 65%,var(--warm))}
 .custom10 #swatch10 button.set{border-color:var(--accent);background:var(--soft);box-shadow:none}

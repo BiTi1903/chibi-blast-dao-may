@@ -1,8 +1,8 @@
-import {valid,take,stepList,title} from './shop.js?v=island3d7';
-import {earned,rewardFor,put} from './recipes.js?v=island3d7';
-import {label,stickers} from './touch.js?v=island3d7';
-import {thumb,renderFood,inks,straws} from './food-art.js?v=island3d7';
-import {ic} from './art.js?v=island3d7';
+import {valid,take,stepList,title} from './shop.js?v=island3d9';
+import {earned,rewardFor,put} from './recipes.js?v=island3d9';
+import {label,stickers} from './touch.js?v=island3d9';
+import {thumb,renderFood,inks,straws} from './food-art.js?v=island3d9';
+import {ic} from './art.js?v=island3d9';
 const names={stock:'Lấy nguyên liệu',knead:'Nhào bột',roll:'Cán đế',fill:'Chọn nhân',spread:'Phết sốt',decorate:'Xếp nhân',bake:'Nướng bánh',cup:'Chọn trà',water:'Rót nước',steep:'Ủ trà',mix:'Pha vị',pour:'Rót vào bình',shake:'Lắc trà',decant:'Rót ra ly',finish:'Trang trí',ready:'Giao món'};
 const tools={flour:'🌾',water:'💧',yeast:'🫙',salt:'🧂',cup:'🥛',milk:'🥛',ice:'🧊',sugar:'🍯',cheese:'🧀',kettle:'🫖',spoon:'🥄',tea:'🧋',shaker:'🥤',leaf0:'🍂',leaf1:'🍃',leaf2:'🌿',leaf3:'🌼'};
 const nums=['①','②','③','④','⑤','⑥'];

@@ -1,7 +1,7 @@
-import {cleanLook} from './closet.js?v=island3d7';
-import {offer,options} from './closet.js?v=island3d7';
-import {pack} from './cafe-net.js?v=island3d7';
-import {boothArt,freshStyle,stamp,themes,filters,stickerNames} from './booth-art.js?v=island3d7';
+import {cleanLook} from './closet.js?v=island3d9';
+import {offer,options} from './closet.js?v=island3d9';
+import {pack} from './cafe-net.js?v=island3d9';
+import {boothArt,freshStyle,stamp,themes,filters,stickerNames} from './booth-art.js?v=island3d9';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const nonce=()=>crypto.randomUUID().replaceAll('-','').slice(0,16);
 const icons={

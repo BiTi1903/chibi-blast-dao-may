@@ -1,10 +1,10 @@
-import {handCatalog,wornHands,handIndices} from './hand-fashion.js?v=island3d7';
-import * as T from './three.module.min.js?v=island3d7';
-import {studio,group} from './models.js?v=island3d7';
-import {rendererFor} from './render.js?v=island3d7';
-import {hand,animateHand,food,height,radius,liquid,tint,utensil,displayRack,worktop,spoutOf} from './pantry-art.js?v=island3d7';
-import {pitch,center,surface,cell,carried,rackKeys,rackStock,ingredient,counters,furniture,specials} from './pantry.js?v=island3d7';
-import {initialLook} from './player.js?v=island3d7';
+import {handCatalog,wornHands,handIndices} from './hand-fashion.js?v=island3d9';
+import * as T from './three.module.min.js?v=island3d9';
+import {studio,group} from './models.js?v=island3d9';
+import {gameSurface,followPose} from './render.js?v=island3d9';
+import {hand,animateHand,food,height,radius,liquid,tint,utensil,displayRack,worktop,spoutOf} from './pantry-art.js?v=island3d9';
+import {pitch,center,surface,cell,carried,rackKeys,rackStock,ingredient,counters,furniture,specials} from './pantry.js?v=island3d9';
+import {initialLook} from './player.js?v=island3d9';
 
 const cream=0xffefd7,coral=0xf67351,dark=0x4a2927,mint=0x2f998d,oak=0xd98e54,gold=0xffbb38;
 const vec=(...a)=>new T.Vector3(...a),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -50,7 +50,7 @@ function roomArt(scene,S){
  }
  box(shop,0,2.825,-4.7,3.12,.612,.2,0x145c5b,.095);
  label(shop,0,2.825,-4.59,2.86,.5,'BẾP 3 ANH EM','#fff9db');
- batch(shop)
+ batch(shop);batch(shop,true)
 }
 function buildFurniture(layout,parent,S,orders,racks){
  racks.length=0;
@@ -114,10 +114,10 @@ function buildFurniture(layout,parent,S,orders,racks){
   }
   displayRack(g,k,rackStock(rackKeys.indexOf(k),orders),ingredient,hit)
  });
- batch(parent)
+ batch(parent);batch(parent,true)
 }
 export function restaurant({root,user,read,aim,tap,head}){
- const canvas=root.querySelector('.panorama'),renderer=rendererFor(canvas),S=studio(),scene=new T.Scene(),cam=new T.PerspectiveCamera(64,1,.026,36);
+ const canvas=root.querySelector('.panorama'),{renderer,size}=gameSurface(canvas),S=studio({compact:true}),scene=new T.Scene(),cam=new T.PerspectiveCamera(64,1,.026,36);
  scene.background=new T.Color(0x98e9ef);scene.add(cam);
  const sun=new T.DirectionalLight(0xffefd6,1.92);sun.position.set(-5,9,4);
  scene.add(sun,new T.HemisphereLight(0xfff9f0,0xf7dfd2,2.04));
@@ -277,7 +277,7 @@ export function restaurant({root,user,read,aim,tap,head}){
  function loop(ts){
   frame=requestAnimationFrame(loop);
   if(document.hidden||document.querySelector('dialog[open]')){keys.clear();return}
-  if(ts-last<(renderer.cpu?75:21))return;
+  if(renderer.cpu&&ts-last<45)return;
   const cw=canvas.clientWidth,ch=canvas.clientHeight;
   if(!cw||!ch)return;
   dt=Math.min(.075,(ts-last)/1000);last=ts;
@@ -285,8 +285,8 @@ export function restaurant({root,user,read,aim,tap,head}){
   if(cw!==width||ch!==heightPx){
    width=cw;heightPx=ch;
    cam.aspect=width/heightPx;cam.fov=cam.aspect<1?76:63;cam.updateProjectionMatrix();
-   renderer.setPixelRatio(Math.min(1.5,devicePixelRatio||1,Math.sqrt(1150000/(width*heightPx))));renderer.setSize(width,heightPx,false)
   }
+  size(cw,ch,dt);
   const key=k=>Number(keys.has(k));
   yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*2;
   pitchAngle=clamp(pitchAngle+dt*(key('ArrowDown')-key('ArrowUp')),-.35,1.42);
@@ -309,19 +309,23 @@ export function restaurant({root,user,read,aim,tap,head}){
    gesture.add(...arms)
   }
   for(const p of players){
+   if(p.id===own&&!third&&!actors.has(own))continue;
    let a=actors.get(p.id);
    const indices=p.id===own?style:handIndices(p.handStyle),outfit=indices.join();
    if(!a||a.name!==p.name||a.outfit!==outfit){
     if(a)drop(a.model.a);
     const palette=indices.map((n,i)=>handCatalog(p.hero)[i][n].color);
     const model=S.chef(scene,p.hero,p.look,p.id===own?'':p.name,true,false,{indices,palette});
+    model.a.position.set(p.x,0,p.z);model.a.rotation.y=p.yaw+Math.PI;
     model.a.scale.multiplyScalar(.81);a={name:p.name,model,outfit};actors.set(p.id,a)
    }
    const body=a.model.a,local=p.id===own,q=local?at:p;
    body.visible=!local||third&&dist>.7;
    if(!body.visible)continue;
-   body.position.lerp(vec(q.x,0,q.z),local?1:Math.min(1,dt*9));body.rotation.y=q.yaw+Math.PI;
-   a.model.move(local?sway*.35:0,!!carried(state,p.id),ts/1000)
+   const moving=Math.hypot(q.x-body.position.x,q.z-body.position.z)>.065;
+   if(local){body.position.set(q.x,0,q.z);body.rotation.y=q.yaw+Math.PI}
+   else followPose(body,q.x,q.z,q.yaw+Math.PI,dt);
+   a.model.move(local?sway*.35:moving?Math.sin(ts*.012)*.38:0,!!carried(state,p.id),ts/1000)
   }
   for(const [id,a] of actors)if(!players.some(q=>q.id===id)){drop(a.model.a);actors.delete(id)}
   const held=carried(state,own);
@@ -371,7 +375,7 @@ export function restaurant({root,user,read,aim,tap,head}){
 }
 
 export {tint};
-import {software} from './render.js?v=island3d7';
+import {software} from './render.js?v=island3d9';
 export function preview(canvas,o){
  const r=software(canvas,true,75000),scene=new T.Scene(),S=studio();
  const g=food(o);scene.add(g);g.rotation.y=-.44;

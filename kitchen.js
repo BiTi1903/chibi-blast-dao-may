@@ -1,6 +1,6 @@
-import {ic} from './art.js?v=island3d7';
-import {stock,counters,rackKeys as stockKeys,rackStock,ingredient,vessels,specials,center,defaultLayout,furniture,carried,operate,startRoom,drinks} from './pantry.js?v=island3d7';
-import {fresh} from './recipes.js?v=island3d7';
+import {ic} from './art.js?v=island3d9';
+import {stock,counters,rackKeys as stockKeys,rackStock,ingredient,vessels,specials,center,defaultLayout,furniture,carried,operate,startRoom,drinks} from './pantry.js?v=island3d9';
+import {fresh} from './recipes.js?v=island3d9';
 
 export const kitchenButton='<span class="kBadge"><span class="cookIcon cook0"></span><span class="cookIcon cook1"></span></span><span class="shopName">Bếp</span>';
 const btn=(key,name,v='',active=false)=>'<button type="button" data-pan="'+key+'" data-value="'+v+'" class="'+(active?'on':'')+'">'+name+'</button>';
@@ -42,14 +42,14 @@ export function bootKitchen({earn,offline,copy,inviteOnline,request,user,save,to
   if(r.state)state=r.state;code=r.code;rev=r.rev;me=r.me;players=r.players;delta=r.now-Date.now();
   if($('.code3'))$('.code3').textContent=code+' · '+players.length+'/4'
  }
- async function enter(key){
+ async function enter(key,reserved){
   if(loading)return;
   if(key&&!/^B[A-Z0-9]{5}$/.test(key)){toast('Nhập mã bếp gồm 6 ký tự, bắt đầu bằng B.');return}
   loading=true;const id=++epoch;
   try{
    const [r,lib]=await Promise.all([
-    offline?null:request({action:key?'join':'create',code:key,mode}),
-    import('./restaurant.js?v=island3d7')
+    offline?null:reserved||request({action:key?'join':'create',code:key,mode}),
+    import('./restaurant.js?v=island3d9')
    ]);
    if(id!==epoch||!m('.pan3')||!modal.open)return;
    if(offline){
@@ -285,7 +285,7 @@ export function bootKitchen({earn,offline,copy,inviteOnline,request,user,save,to
   if(k==='get'){const amount=+m('#qty3').value;close();send({type:'create',kind:'part',key:v,amount,...view.at});return}
   if(k==='hands'){
    const id=epoch;
-   import('./hand-room.js?v=island3d7').then(({handRoom})=>{
+   import('./hand-room.js?v=island3d9').then(({handRoom})=>{
     if(visible&&epoch===id&&!modal.open)handRoom({user,panel,close,save,toast,tone})
    });return
   }
@@ -321,7 +321,12 @@ export function bootKitchen({earn,offline,copy,inviteOnline,request,user,save,to
   if(held())apply(view.pick(),t<220?undefined:Math.round(t*.1))
  });
  window.addEventListener('pagehide',()=>{if(visible&&!offline)request({action:'leave',code}).catch(()=>{})});
- return {menu,join(key){menu(key);return enter(key)},
+ return {menu,pending:()=>loading||queue.length>0,
+  async reserve(key){
+   await import('./restaurant.js?v=island3d9');
+   const room=await request({action:'join',code:key,mode});
+   return ()=>{menu(key);return enter(key,room)}
+  },
   roomInfo:()=>visible&&!offline?{kind:'kitchen',code,full:players.length>=4,members:players.filter(p=>p.id!==me).map(p=>p.name)}:null,
   active:()=>visible,back,hide,send:()=>undefined,recent:()=>user.latestDish}
 }

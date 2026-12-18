@@ -9,7 +9,7 @@
 #gate #firstFit .firstTabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
 #gate .firstTabs button{flex-direction:row;font:14px Nunito;min-height:34px;gap:3px}
 #gate .firstTabs button span{display:block}
-@media(max-height:720px){#gate .firstTabs button span{display:none}}
+@media(max-height:720px){#gate .firstTabs button{font-size:12px;min-height:30px;padding:2px 0}}
 #gate .firstTabs button svg{width:19px;height:19px}
 #gate #firstFit .cuts:not(:has(:nth-child(3))){grid-template-columns:repeat(2,1fr)}
 #gate #firstFit .sheet{min-width:0}
@@ -331,3 +331,88 @@ body[data-theme=ocean] .handMirror{background:radial-gradient(ellipse at 50% 43%
 
 
 
+
+/* Keep the social controls beside the character and the play controls below. */
+#lobby #menu{grid-template-rows:repeat(4,minmax(0,1fr));gap:clamp(6px,1.5dvh,14px)}
+#lobby #menu button.glass{
+ color:#143763;text-shadow:none;border:2px solid #135083;
+ background:linear-gradient(160deg,#fff 5%,#e1f7ff 68%,#aadfff);
+ box-shadow:inset 0 -3px 0 #68b3e463,0 3px 0 #123669,0 6px 12px #0d437633;
+ padding-bottom:5px
+}
+#lobby #menu button.kitchenDoor{background:linear-gradient(155deg,#fff9e2,#ffce89)}
+#lobby #menu button.mazeDoor{background:linear-gradient(155deg,#ecfffa,#85e9d4)}
+#lobby #menu button.glass:hover{filter:brightness(1.05)}
+#lobby #profile,#lobby #party{background:linear-gradient(145deg,#164988f7,#102d61fa);border:2px solid #97e6ff;box-shadow:0 3px 0 #0a2958,0 8px 20px #12386b38}
+#lobby #party{border-radius:18px}
+#lobby #party .statTiles span{background:#91dfff21;font-size:1em}
+#lobby #party .roomRank,#lobby #party .offlineRank{display:flex;align-items:center;gap:4px;min-height:30px;padding:3px 7px;color:#fff0a4;border-radius:12px;background:#b4ddff24}
+#party :is(.roomRank,.offlineRank) svg{height:1.3em;width:1.3em}
+#lobby #base{height:10%;bottom:16%;width:72%;background:radial-gradient(ellipse,#315f90a8 0,#78c8e8ad 24%,#ddffff 56%,#85deff 62%,#fff 66%,#27b5ef 70%);box-shadow:0 4px 0 #1077b8,0 8px 0 #12457b,0 15px 14px #0e387849}
+#lobby #hero{bottom:17%;height:70%;animation:none}
+#lobby #hero canvas{filter:drop-shadow(0 4px 3px #12345d42)}
+#lobby #heroName{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lobby #onlineBar{padding:0;box-shadow:0 2px 0 #102c54}
+#lobby #onlineBar .onlineHead{min-height:34px}
+#lobby #onlineBar .friendsDrawer,#lobby #onlineBar .plazaCard{left:0;transform:none}
+#lobby #plazaChat .plazaToggle{min-height:34px}
+@media(orientation:landscape){
+ #lobby #onlineBar{left:max(2%,var(--safe-l));top:16%;transform:none;max-width:24vw}
+ #lobby #menu{top:calc(16% + 46px);bottom:5%}
+ .offline3 #lobby #menu{top:20%}
+ #lobby #plazaChat{right:max(2%,var(--safe-r));top:16%}
+ #lobby #hobbies,#lobby #groupCamera{left:60%}
+ #lobby #switcher{bottom:10%}
+ #lobby #hero{left:-5%}
+ #lobby #base,#lobby #switcher,#lobby #heroes{margin-left:-10%}
+}
+@media(orientation:portrait){
+ #lobby #menu{top:max(20dvh,calc(var(--notch,0px) + 139px));bottom:41%;gap:1.2dvh}
+ .offline3 #lobby #menu{top:18.5dvh;bottom:37%}
+ .offline3 #lobby #stage{height:48%;top:16%}
+ .offline3 #lobby #hobbies{top:65%}
+ #lobby #stage{top:16%;height:44%;width:60%}
+ #lobby #hero{bottom:22%;height:80%}
+ #lobby #base{bottom:20%;width:84%}
+ #lobby #switcher{bottom:10%}
+ #lobby #heroes{bottom:0}
+ .offline3 #lobby #plazaChat{top:calc(var(--notch,0px) + 9dvh)}
+ .offline3 #lobby aside{top:auto;grid-template-rows:auto 7.8dvh}
+ .offline3 #lobby #party{gap:6px;padding:8px 10px}
+ .offline3 #lobby #party .statTiles span{font-size:clamp(11px,3vw,15px)}
+}
+@media(orientation:portrait) and (max-height:720px){
+ #gate #firstFit .firstTabs button{font-size:12px;min-height:28px}
+ #lobby #menu{gap:6px}
+ #lobby #stage{top:17%;height:43%}
+ #lobby #hero{height:76%;bottom:24%}
+ #lobby #base{bottom:22%}
+ #lobby #switcher{bottom:11%}
+}
+#diffGame{background:radial-gradient(ellipse at 30% 0%,#36b9f9,#1963ab 54%,#112957)}
+#diffGame .diffBar{background:#0d3168f5;border-color:#86d6ff;box-shadow:0 3px 0 #102750}
+#diffGame .diffTime,#diffGame .diffProg{display:flex;align-items:center;justify-content:center}
+#diffGame .colorStage{container-type:size}
+#diffGame .colorGrid{width:min(90cqw,96cqh,540px);box-shadow:0 5px 0 #122e68,0 10px 22px #0e264766}
+#lobby #party .party-title{gap:4px;font-size:1.04em;white-space:nowrap}
+#lobby #party .actions button{white-space:nowrap}
+#lobby #party .actions button svg{display:none}
+#lobby #party .player>span:not(.face){text-align:center}
+@media(orientation:portrait){
+ #lobby button#groupCamera{height:5.6dvh;width:30vw;flex-direction:row;gap:3px}
+ #lobby #hobbies button{height:5.6dvh}
+ #lobby #party .roomRank{padding-inline:4px}
+ #lobby #onlineBar{top:calc(var(--notch,0px) + clamp(98px,14.4dvh,126px))}
+ #lobby #onlineBar .onlineHead{min-height:30px}
+ #lobby #plazaChat{top:calc(var(--notch,0px) + clamp(98px,14.4dvh,126px))}
+ #lobby #party{grid-template-columns:minmax(0,1fr) minmax(0,1.13fr)}
+ #lobby #party .party-title{font-size:clamp(10px,2.8vw,15px)}
+}
+@media(orientation:landscape) and (max-height:420px){
+ #lobby #party .roomRank{padding-inline:4px}
+ #lobby #menu button.glass{font-size:clamp(11px,3.2dvh,14px)}
+ #lobby #party .actions button{font-size:11px}
+}
+#gate .gateLinks details{grid-column:1/-1;color:var(--deep,#174678);font:13px Nunito;text-align:center}
+#gate .gateLinks summary{cursor:pointer;line-height:30px}
+#gate .gateLinks details>div{display:grid;grid-template-columns:1fr 1fr;align-items:center}

@@ -93,7 +93,7 @@
 @media(max-width:400px){
  #maze .mHeader button:not(#gameChatToggle){padding-inline:7px}
  #maze .mHeader #mTime{min-width:0;padding-inline:8px}
- #hud .glass:not(#goPov){padding:.68em .52em;font-size:13px}
+ #hud .glass{padding:.68em .52em;font-size:13px}
  #hud #gameChatToggle{margin-right:5px}
  #gameChat .gcPhrases button{font-size:12px}
 }
@@ -143,4 +143,15 @@ body:has(dialog[open]) #roomNotice,body:has(#gameChat:not([hidden])) #roomNotice
 }
 @media(max-width:359px){
  #kitchen .panTop button{font-size:12px;padding-inline:3px}
+}
+
+/* The canvas accepts movement touches across the entire left third. */
+#battle #touchMove{pointer-events:none}
+#battle #count,#battle #ammo,#battle #feed{pointer-events:none}
+#gameChat .gcHead [data-channel],#plazaChat .plazaPanelHead [data-channel]{
+ width:auto;border-radius:12px;background:#09245097;color:white;font:14px Nunito;
+ min-height:35px;padding:4px 9px;margin-right:3px
+}
+#gameChat .gcHead [data-channel][aria-pressed=true],#plazaChat .plazaPanelHead [data-channel][aria-pressed=true]{
+ background:#99fff3;color:#10294c
 }

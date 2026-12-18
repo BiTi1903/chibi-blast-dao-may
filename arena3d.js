@@ -1,12 +1,14 @@
 // The camera, chibis, cover and ricochets all share play.js's X/Z simulation.
-// Keep the original arena's 28 px scale and a single flat line of fire for PvP.
-import * as T from './three.module.min.js?v=island3d7';
-import {studio, group} from './models.js?v=island3d7';
-import {rendererFor} from './render.js?v=island3d7';
-import {initialLook} from './player.js?v=island3d7';
-import {lookFor, skinOf} from './closet.js?v=island3d7';
+// Planar coordinates use 28 game units per metre. Heights are in metres.
+import * as T from './three.module.min.js?v=island3d9';
+import {studio, group} from './models.js?v=island3d9';
+import {gameSurface} from './render.js?v=island3d9';
+import {initialLook} from './player.js?v=island3d9';
+import {lookFor, skinOf} from './closet.js?v=island3d9';
 
-const unit=1/28, pi=Math.PI, shotY=1.63;
+export const unit=1/28,shotY=1.63;
+export const coverHeight=index=>2.28+(index%3)*.21;
+const pi=Math.PI;
 const cream=0xfff5d8, navy=0x183259, gold=0xffbc30, cyan=0x5bffff;
 const themes=[
  // zenith, haze, ground, cover, alternating cover, railing, distant islands
@@ -23,7 +25,7 @@ const themes=[
 // Bake contact shadows into the floor once so phones don't render a second
 // shadow pass, and the software fallback sees exactly the same cover.
 function court(S,scene,palette,W,H,blocks){
- const floor=S.tex('court',2048,1180,(g,w,h)=>{
+ const floor=S.tex('court',1320,760,(g,w,h)=>{
   g.scale(w/W,h/H);
   g.fillStyle=palette[2];g.fillRect(0,0,W,H);
   for(let y=0;y<H;y+=66)for(let x=0;x<W;x+=66){
@@ -76,7 +78,7 @@ function cover(S,scene,i,blocks,palette,W,H){
   g.fill()
  });
  blocks.forEach(([x,y,bw,bh],index)=>{
-  const w=bw*unit,d=bh*unit,h=2.28+(index%3)*.21;
+  const w=bw*unit,d=bh*unit,h=coverHeight(index);
   const crate=group(solid,(x+bw/2)*unit,0,(y+bh/2)*unit);
   const tint=palette[3+index%2],dark=new T.Color(tint).multiplyScalar(.48);
   box(crate,0,h/2,0,w,h,d,tint,.12);
@@ -138,11 +140,13 @@ function panorama(S,scene,camera,i,palette,W,H,animate){
    animate.push(t=>hub.rotation.z=t*.65)
   }
  }
+ const sectors=Array.from({length:5},()=>group(world));
  for(let j=0;j<20;j++){
+  const sector=sectors[Math.floor(j/4)];
   const t=j*pi/10,cs=Math.cos(t),sn=Math.sin(t);
-  const hill=group(world,48*cs,-3,42*sn);
+  const hill=group(sector,48*cs,-3,42*sn);
   ball(hill,0,0,0,10,5+(j*7)%9,9,palette[6],9);
-  const cloud=group(world,39*cs,10+j%4*3,37*sn);
+  const cloud=group(sector,39*cs,10+j%4*3,37*sn);
   cloud.rotation.y=-t;
   for(let k=-1;k<=1;k++){
    if(night){
@@ -150,7 +154,7 @@ function panorama(S,scene,camera,i,palette,W,H,animate){
     box(star,0,0,0,.1,.9,.09,cream);box(star,0,0,0,.1,.1,.7,cream)
    }else ball(cloud,0,0,k*2.1,2.7,k?1.21:2.04,2.34,0xffffff,9)
   }
-  const isle=group(world,31*cs,0,21*sn);
+  const isle=group(sector,31*cs,0,21*sn);
   isle.rotation.y=Math.atan2(-cs,-sn);
   ball(isle,0,-.6,0,5.2,1.58,4,i===4?cream:palette[6],9);
   const prop=group(isle,0,.55,0);prop.scale.setScalar(.78+j%3*.18);
@@ -170,8 +174,8 @@ function panorama(S,scene,camera,i,palette,W,H,animate){
     for(let row=1;row<y;row++)box(prop,k*2.2,row,1.02,1.7,.28,.1,night&&row%2===0?cyan:gold)
    }
   }else palm(prop,0,0,0)
-  batch(isle);batch(cloud)
  }
+ sectors.forEach(batch);
  if(!night)for(let k=0;k<8;k++){
   const t=k*pi/4+.26,boat=group(world,Math.cos(t)*27,.05,Math.sin(t)*17);
   boat.rotation.y=-t;box(boat,0,.23,0,1,.52,3.3,cream,.17);
@@ -267,18 +271,18 @@ function fighter(S,scene,p){
  const shield=S.ring(root,0,.062,0,.74,.043,S.glow(cyan),true,24);
  const flash=S.ball(hand,0,.044,.66,.16,.16,.36,S.glow(0xffee73),8);
  let ammo=p.ammo,kick=0;
- return (q,mine,dx,dz,dt,t)=>{
-  root.visible=!q.dead&&(!mine||dx!=null);
+ return (q,dt,t,viewer)=>{
+  root.visible=!q.dead&&Math.hypot(viewer.x-q.x,viewer.y-q.y)>24;
   if(!root.visible)return;
   root.position.set(q.x*unit,0,q.y*unit);
-  root.rotation.y=Math.atan2(mine?dx:q.aimX??q.dir,mine?dz:q.aimY||0);
+  root.rotation.y=Math.atan2(q.aimX??q.dir,q.aimY||0);
   const stride=Math.min(1,Math.hypot(q.vx||0,q.vy||0)/126);
   actor.move(Math.sin(t*15)*.51*stride,true);
   actor.limbs[1].rotation.x=-1.26;
   actor.limbs[3].rotation.x=-1.02;
   actor.limbs[3].rotation.y=-.89;
   if(ammo>q.ammo)kick=1;
-  ammo=q.ammo;hand.rotation.x=q.reload ? .52 : -kick*.16;flash.visible=kick>.52;
+  ammo=q.ammo;hand.rotation.x=q.reload ? .52 : -(q.pitch||0)-kick*.16;flash.visible=kick>.52;
   kick=Math.max(0,kick-dt*8);
   shield.visible=!!(q.inv||q.sprint||q.hurt);
   shield.material=S.glow(q.hurt?0xff5844:q.inv?cyan:gold)
@@ -298,19 +302,10 @@ function medpack(S,scene){
  S.batch(pack);return pack
 }
 
-// Retract behind tall cover. No camera can move through an obstacle.
-export function followDistance(local,dx,dz,blocks){
- for(let step=1;step<=28;step++){
-  const x=local.x-dx*step*5,z=local.y-dz*step*5;
-  if(blocks.some(([l,t,w,h])=>x>l-12&&x<l+w+12&&z>t-12&&z<t+h+12))return (step-1)*5*unit
- }
- return 5
-}
-
-export function createArena3D(canvas,{arena,W,H,blocks,local,mods}){
- const S=studio(),scene=new T.Scene(),palette=themes[arena];
+export function createArena3D(canvas,{arena,W,H,blocks,local,mods,cpu=false}){
+ const S=studio({compact:true}),scene=new T.Scene(),palette=themes[arena];
  const camera=new T.PerspectiveCamera(67,1,.035,112);
- const renderer=rendererFor(canvas);
+ const {renderer,size}=gameSurface(canvas,{cpu,pixelLimit:135000,budget:850000,dpr:1.35});
  const fighters=new Map(),bullets=[],particles=[],packs=[],animate=[];
  const projected=new T.Vector3();
  const night=arena===6;
@@ -326,13 +321,12 @@ export function createArena3D(canvas,{arena,W,H,blocks,local,mods}){
  const sky=panorama(S,scene,camera,arena,palette,W,H,animate);
  const {gun,burst,charm}=blaster(S,camera,local.hero,skinOf(local.look),mods);
  const reduce=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
- let width,height,fov,recoil=0,lastAmmo=local.ammo,walk=0,follow=0;
- function resize(w,h,sprint){
+ let width,height,fov,recoil=0,lastAmmo=local.ammo,walk=0;
+ function resize(w,h,sprint,dt){
+  size(w,h,dt);
   const a=w/h,angle=Math.min(94,Math.max(65,2*Math.atan(.9/a)*180/pi))+(sprint&&!reduce?5:0);
   if(width===w&&height===h&&fov===angle)return;
   width=w;height=h;fov=angle;
-  renderer.setPixelRatio(Math.min(1.75,window.devicePixelRatio||1,Math.sqrt(1600000/(w*h))));
-  renderer.setSize(w,h,false);
   camera.aspect=a;camera.fov=fov;camera.updateProjectionMatrix();
   const span=2*Math.tan(fov*pi/360);
   sky.scale.set(97*span*a,97*span,1)
@@ -342,29 +336,22 @@ export function createArena3D(canvas,{arena,W,H,blocks,local,mods}){
   if(v.z<-1||v.z>1||Math.abs(v.x)>1.2||Math.abs(v.y)>1.2)return null;
   return {x:(1+v.x)*width/2,y:(1-v.y)*height/2}
  }
- function sync({w,h,game,local,angle,third,dt,now,fx}){
-  resize(w,h,local.sprint);
-  const t=now/1000,dx=Math.cos(angle),dz=Math.sin(angle);
+ function sync({w,h,game,local,angle,pitch=0,dt,now,fx}){
+  resize(w,h,local.sprint,dt);
+  const t=now/1000;
   const x=local.x*unit,z=local.y*unit;
   const speed=reduce?0:Math.min(1,Math.hypot(local.vx,local.vy)/215)||0;
   walk+=dt*speed*11;
   const bob=Math.sin(walk)*speed*.024;
-  // Back up smoothly after coming out of cover. At very short distances the
-  // first-person view prevents a hat or hairstyle from filling the screen.
-  const room=third?followDistance(local,dx,dz,blocks):0;
-  follow=room<2.35?0:Math.min(room,Math.max(2.35,follow+dt*14));
-  const y=follow?shotY+follow*.6:shotY+bob;
-  camera.position.set(x-dx*follow,y,z-dz*follow);
+  camera.position.set(x,shotY+bob,z);
   if(local.ammo<lastAmmo)recoil=1;
   lastAmmo=local.ammo;
-  const recoilKick=reduce||follow?0:recoil*.026;
-  const pitch=(follow ? .41 : .094)-recoilKick;
-  camera.rotation.set(-pitch,-pi/2-angle,0,'YXZ');
+  camera.rotation.set(pitch,-pi/2-angle,0,'YXZ');
   const reload=local.reload?Math.sin(Math.min(pi,local.reload*2.65)):0;
   const portrait=Math.min(1,w/h);
-  gun.visible=!follow&&!local.dead;
+  gun.visible=!local.dead;
   gun.position.set(.173*portrait+.014*Math.sin(walk*.5)*speed,-.149-(1-portrait)*.077+bob*.42-.046*reload,-.362+recoil*.042);
-  gun.scale.setScalar(.41);
+  gun.scale.setScalar(.41*(.6+.4*portrait));
   gun.rotation.set(.085+recoil*.15-reload*.16,.25*portrait,.06+reload*.76+Math.sin(walk*.5)*speed*.035);
   if(charm){
    charm.rotation.z=Math.sin(t*4.2+walk*.5)*(.12+speed*.2)+recoil*.35;
@@ -374,9 +361,9 @@ export function createArena3D(canvas,{arena,W,H,blocks,local,mods}){
   recoil=Math.max(0,recoil-dt*7.5);
   for(const [id,show] of fighters)if(!game.p.some(p=>p.id===id))show({dead:true});
   for(const p of game.p){
-   if(p===local&&!follow&&!fighters.has(p.id))continue;
+   if(p===local)continue;
    if(!fighters.has(p.id))fighters.set(p.id,fighter(S,scene,p));
-   fighters.get(p.id)(p,p===local,follow?dx:null,dz,dt,t)
+   fighters.get(p.id)(p,dt,t,local)
   }
   for(let j=0;j<Math.max(packs.length,game.med.length);j++){
    const pack=packs[j]??=medpack(S,scene),m=game.med[j];
@@ -391,38 +378,22 @@ export function createArena3D(canvas,{arena,W,H,blocks,local,mods}){
     S.ball(bullet,0,0,-.36,.095,.095,.55,S.glow(b.from===local.id?cyan:0xff621f),8)
    }
    bullet.children[1].material=S.glow(b.from===local.id?cyan:0xff621f);
-   // Realistic ballistic arc: bullets curve downward at long range.
-   const age=Math.max(0,2.6-(b.life??2.6));
-   const by=Math.max(.24,shotY+.34*age-.86*age*age);
-   const vy=.34-1.72*age,vh=Math.max(1,Math.hypot(b.dx,b.dy)*unit);
+   const by=b.height??shotY,vy=b.rise||0,vh=Math.max(1,Math.hypot(b.dx,b.dy)*unit);
    bullet.position.set(b.x*unit,by,b.y*unit);
    bullet.rotation.set(-Math.atan2(vy,vh),Math.atan2(b.dx,b.dy),0,'YXZ')
   }
-  const count=Math.min(fx.length,renderer.cpu?30:68);
+  const count=Math.min(fx.length,renderer.cpu?10:24);
   for(let j=0;j<Math.max(particles.length,count);j++){
    const particle=particles[j]??=S.box(scene,0,0,0,.09,.09,.09,cream);
    if(!(particle.visible=j<count))continue;
    const e=fx[j],r=.26*e.life;
    particle.scale.set(r,r*1.6,r);particle.material=S.glow(e.color);
    particle.rotation.set(t*5,j,t*10);
-   particle.position.set(e.x*unit,shotY+(j%5-2)*(.52-e.life),e.y*unit)
+   particle.position.set(e.x*unit,(e.height??shotY)+(j%5-2)*(.52-e.life),e.y*unit)
   }
   if(!reduce)for(const update of animate)update(t);
   renderer.render(scene,camera);
-  // In third person project along the barrel to the first target or wall,
-  // so a close opponent stays under the reticle as the camera pulls back.
-  let range=10;
-  if(follow){
-   for(let d=12;d<=20/unit;d+=6){
-    const a=local.x+dx*d,b=local.y+dz*d;
-    if(a<18||a>W-18||b<24||b>H-22||
-       blocks.some(([l,t,w,h])=>a>=l-3&&a<=l+w+3&&b>=t-3&&b<=t+h+3)||
-       game.p.some(p=>p!==local&&!p.dead&&Math.hypot(p.x-a,p.y-b)<32)){
-     range=d*unit;break
-    }
-   }
-  }
-  return project(x+dx*range,shotY,z+dz*range)
+  return {x:w/2,y:h/2}
  }
  function dispose(){
   S.dispose(scene);renderer.dispose();renderer.forceContextLoss()

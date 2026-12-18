@@ -1,16 +1,16 @@
-import {makePet,animatePet} from './pets.js?v=island3d7';
-import {adorn} from './finery.js?v=island3d7';
-import {hairPaint,fabrics,eyes,makeup,heightOf,skinOf,lookFor} from './closet.js?v=island3d7';
-import * as T from './three.module.min.js?v=island3d7';
-import {RoundedBoxGeometry} from './rounded.js?v=island3d7';
-import {inks,straws,thumb} from './food-art.js?v=island3d7';
-import {places} from './shop.js?v=island3d7';
+import {makePet,animatePet} from './pets.js?v=island3d9';
+import {adorn} from './finery.js?v=island3d9';
+import {hairPaint,fabrics,eyes,makeup,heightOf,skinOf,lookFor} from './closet.js?v=island3d9';
+import * as T from './three.module.min.js?v=island3d9';
+import {RoundedBoxGeometry} from './rounded.js?v=island3d9';
+import {inks,straws,thumb} from './food-art.js?v=island3d9';
+import {places} from './shop.js?v=island3d9';
 export const pi=Math.PI;
 export const wood=0xab542c,oat=0xffefd2,honey=0xeaa05a,ivory=0xfffaf1,brass=0xf4ae43,red=0xe9442b,espresso=0x492b28,navy=0x24414c,green=0x168780,peach=0xff8292;
 export const teaColors={black:0xde975b,berry:0xf57998,matcha:0x88ab45,taro:0xb492ed,peach:0xffa744,cocoa:0x744434,melon:0x77ce89,coconut:0xffefd2,honey:0xffad16,coffee:0x9b5536,blue:0x7d89ee,galaxy:0x7455ed};
 export const group=(p,x=0,y=0,z=0)=>{const g=new T.Group();p.add(g);g.position.set(x,y,z);return g};
 const V=(x,y,z)=>new T.Vector3(x,y,z);
-export function studio(){
+export function studio({compact=false}={}){
  const materials=new Map(),geos=new Map(),textures=new Map(),dynamicLabels=[];
  function cached(map,key,make){if(!map.has(key)){const obj=make();obj.shared=true;map.set(key,obj)}return map.get(key)}
  const satinSpec=new T.Color(0x3a3448);
@@ -19,18 +19,22 @@ export function studio(){
  function mesh(p,geo,c,x,y,z){const m=new T.Mesh(geo,mat(c));m.position.set(x,y,z);p.add(m);return m}
  const geo=(key,make)=>cached(geos,key,make);
  function box(p,x,y,z,w,h,d,c,r=0){
+  if(compact&&r<.035)r=0;
   const a=r?geo([w,h,d,r].join(),()=>new RoundedBoxGeometry(w,h,d,1,r)):geo('cube',()=>new T.BoxGeometry());
   const m=mesh(p,a,c,x,y,z);if(!r)m.scale.set(w,h,d);return m
  }
  function cyl(p,x,y,z,r,h,c,b=r,n=28){
+  if(compact)n=Math.min(n,10);
   const ratio=b/r,shape=geo('c'+n+'-'+ratio,()=>new T.CylinderGeometry(1,ratio,1,n));
   const m=mesh(p,shape,c,x,y,z);m.scale.set(r,h,r);return m
  }
  function ball(p,x,y,z,a,b,d,c,seg=18){
-  const m=mesh(p,geo('b'+seg,()=>new T.SphereGeometry(1,seg,Math.max(8,seg*.7|0))),c,x,y,z);m.scale.set(a,b,d);return m
+  if(compact)seg=Math.min(seg,Math.max(a,b,d)>.4?10:7);
+  const m=mesh(p,geo('b'+seg,()=>new T.SphereGeometry(1,seg,Math.max(compact?4:8,seg*.7|0))),c,x,y,z);m.scale.set(a,b,d);return m
  }
  function ring(p,x,y,z,r,t,c,flat=false,n=32){
-  const m=mesh(p,geo('r'+n+'-'+(t/r),()=>new T.TorusGeometry(1,t/r,8,n)),c,x,y,z);
+  if(compact)n=Math.min(n,14);
+  const m=mesh(p,geo('r'+n+'-'+(t/r),()=>new T.TorusGeometry(1,t/r,compact?4:8,n)),c,x,y,z);
   m.scale.setScalar(r);if(flat)m.rotation.x=-pi/2;return m
  }
  function bar(p,start,end,r,c){
@@ -51,7 +55,7 @@ export function studio(){
   }
   return cached(textures,key,()=>{
    const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'),w,h,c);
-   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t
+   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=compact?1:4;return t
   })
  }
  function flat(p,x,y,z,w,h,t,lay=false,transparent=false){
@@ -71,20 +75,23 @@ export function studio(){
   }),true,true)
  }
  // Merge opaque static meshes into one vertex-colored geometry. Animated pieces and sign textures remain separate.
- function batch(p){
+ function batch(p,unlit=false){
   p.updateWorldMatrix(true,true);
-  const inverse=p.matrixWorld.clone().invert(),all=[];let n=0;
-  p.traverse(m=>{if(m.isMesh&&(m.material.isMeshLambertMaterial||m.material.isMeshPhongMaterial)&&!m.material.map&&!m.material.transparent&&!m.material.vertexColors&&!m.material.flatShading){
-   all.push(m);n+=(m.geometry.index||m.geometry.attributes.position).count
+  const inverse=p.matrixWorld.clone().invert(),all=[];let n=0,vertices=0;
+  p.traverse(m=>{if(m.isMesh&&(unlit===true?m.material.isMeshBasicMaterial:m.material.isMeshLambertMaterial||m.material.isMeshPhongMaterial)&&!m.material.map&&!m.material.transparent&&!m.material.vertexColors&&!m.material.flatShading){
+   all.push(m);vertices+=m.geometry.attributes.position.count;n+=(m.geometry.index||m.geometry.attributes.position).count
   }});
   if(!n)return;
-  const a=new Float32Array(n*9),v=V(0,0,0);let offset=0;
+  // Preserve shared vertices of indexed primitives when merging static geometry.
+  const indices=vertices>65535?new Uint32Array(n):new Uint16Array(n);
+  const a=new Float32Array(vertices*9),v=V(0,0,0);let offset=0,cursor=0;
   for(const m of all){
    const matrix=new T.Matrix4().multiplyMatrices(inverse,m.matrixWorld);
    const normal=new T.Matrix3().getNormalMatrix(matrix),g=m.geometry,c=m.material.color;
    const total=(g.index||g.attributes.position).count;
-   for(let i=0;i<total;i++){
-    const k=g.index?g.index.getX(i):i;
+   const base=offset/9;
+   for(let i=0;i<total;i++)indices[cursor++]=base+(g.index?g.index.getX(i):i);
+   for(let k=0;k<g.attributes.position.count;k++){
     v.fromBufferAttribute(g.attributes.position,k).applyMatrix4(matrix).toArray(a,offset);
     v.fromBufferAttribute(g.attributes.normal,k).applyNormalMatrix(normal).toArray(a,offset+3);
     c.toArray(a,offset+6);offset+=9
@@ -93,7 +100,9 @@ export function studio(){
   }
   const b=new T.BufferGeometry(),data=new T.InterleavedBuffer(a,9);
   ['position','normal','color'].forEach((key,i)=>b.setAttribute(key,new T.InterleavedBufferAttribute(data,3,i*3)));
-  mesh(p,b,cached(materials,'batch',()=>new T.MeshPhongMaterial({vertexColors:true,shininess:22,specular:satinSpec})),0,0,0)
+  b.setIndex(new T.BufferAttribute(indices,1));
+  if(unlit===true)return mesh(p,b,cached(materials,'emissiveBatch',()=>new T.MeshBasicMaterial({vertexColors:true})),0,0,0);
+  mesh(p,b,cached(materials,'batch',()=>compact?new T.MeshLambertMaterial({vertexColors:true}):new T.MeshPhongMaterial({vertexColors:true,shininess:22,specular:satinSpec})),0,0,0)
  }
  function clear(p){
   p.traverse(o=>{if(o.isMesh){if(!o.geometry.shared)o.geometry.dispose();if(!o.material.shared){o.material.map?.dispose();o.material.dispose()}}});p.clear()

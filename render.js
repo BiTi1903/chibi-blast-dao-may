@@ -1,9 +1,47 @@
-import * as T from './three.module.min.js?v=island3d7';
+import * as T from './three.module.min.js?v=island3d9';
+
+// Adjust only the world buffer. The independent HUD keeps its native scale.
+// A short slow streak lowers resolution. Recovery takes longer to avoid oscillation.
+export function resolutionScale(){
+ let scale=1,slow=0,fast=0;
+ return dt=>{
+  slow=dt>.028?slow+1:0;
+  fast=dt>0&&dt<.020?fast+1:0;
+  if(slow>=8){scale=Math.max(.55,scale-.15);slow=0}
+  if(fast>=120){scale=Math.min(1,scale+.05);fast=0}
+  return scale
+ }
+}
+
+// Keep touch coordinates and overlays in CSS pixels. Resize the drawing buffer
+// only on viewport or quality changes, never once per animation frame.
+export function gameSurface(canvas,{cpu=false,pixelLimit=150000,budget=960000,dpr=1.5}={}){
+ const renderer=cpu?software(canvas,false,pixelLimit):rendererFor(canvas,false,{antialias:false,pixelLimit});
+ const quality=resolutionScale();
+ let width,height,scale;
+ function size(w,h,dt=0){
+  const next=quality(dt);
+  if(!w||!h||width===w&&height===h&&scale===next)return;
+  width=w;height=h;scale=next;
+  const ratio=scale*Math.min(dpr,window.devicePixelRatio||1,Math.sqrt((renderer.cpu?pixelLimit:budget)/(w*h)));
+  renderer.setSize(Math.max(1,Math.round(w*ratio)),Math.max(1,Math.round(h*ratio)),false)
+ }
+ return {renderer,size}
+}
+
+// Follow remote poses along the shortest turn, including across +/- pi.
+export function followPose(body,x,z,yaw,dt){
+ const k=1-Math.exp(-dt*11);
+ body.position.x+=(x-body.position.x)*k;
+ body.position.z+=(z-body.position.z)*k;
+ const delta=yaw-body.rotation.y;
+ body.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*k
+}
 
 // Use the same scene, meshes, depth testing, perspective and interaction coordinates
 // on browsers where the GPU or WebGL is unavailable.
-export function rendererFor(canvas,alpha=false){
- const opts={alpha,antialias:true,powerPreference:'high-performance'};
+export function rendererFor(canvas,alpha=false,{antialias=true,pixelLimit}={}){
+ const opts={alpha,antialias,powerPreference:'high-performance'};
  const context=canvas.getContext('webgl2',opts)||canvas.getContext('webgl',opts);
  if(context){
   const r=new T.WebGLRenderer({...opts,canvas,context});
@@ -12,7 +50,7 @@ export function rendererFor(canvas,alpha=false){
   r.toneMappingExposure=1.08;
   return r
  }
- return software(canvas,alpha)
+ return software(canvas,alpha,pixelLimit)
 }
 export function software(canvas,alpha,pixelLimit=302000){
  const ctx=canvas.getContext('2d',{alpha}),maps=new WeakMap(),clip=new T.Matrix4(),mat=new T.Matrix4(),norm=new T.Matrix3();

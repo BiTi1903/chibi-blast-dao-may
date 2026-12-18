@@ -1,9 +1,5 @@
-// All games share the authenticated plaza feed. Never imply the audience is just the current room.
-export const EMOTES={
- wave:['👋','vẫy tay chào'],heart:['❤️','thả tim cho'],sparkle:['✨','khen đồ đẹp'],
- cheer:['🔥','cổ vũ'],laugh:['😂','cười vui'],food:['🧋','mời trà sữa'],invite:['🎮','mời vào phòng']
-};
-export const reactions=['wave','heart','sparkle','cheer','laugh','food'];
+import {chatText,EMOTES,reactions} from './chat.js?v=island3d9';
+export {EMOTES,reactions};
 export const phrases={
  battle:['Theo mình!','Yểm trợ!','Bắn hay!'],
  maze:['Lối này!','Chờ mình!','Thấy cửa rồi!'],
@@ -68,7 +64,7 @@ export function bootGameChat({offline,send,markRead,enter,tone,accept,currentRoo
   try{localStorage.setItem('anh3.quietChat',quiet?'1':'0')}catch{}
  };
  function notify(msg){
-  if(!game||!panel.hidden||document.hidden||document.querySelector('dialog[open]')||msg.emote==='invite')return;
+  if(!game&&msg.from!==me||!panel.hidden||document.hidden||document.querySelector('dialog[open]')||msg.emote==='invite')return;
   if(msg.from!==me&&(quiet||msg.target&&msg.target!==me))return;
   pop.querySelector('b').textContent=msg.from===me?'Bạn':msg.name;
   pop.querySelector('span').textContent=label(msg);
@@ -135,12 +131,14 @@ export function bootGameChat({offline,send,markRead,enter,tone,accept,currentRoo
  window.visualViewport?.addEventListener('scroll',fit);
  async function post(payload,quick){
   if(pending)return;
-  if(quick)close();
   pending=true;panel.setAttribute('aria-busy','true');
   const draft=input.value;
   try{
    const ok=await send(payload);
-   if(ok&&!quick&&draft===input.value)input.value=''
+   if(ok&&draft===input.value){
+    if(!quick)input.value='';
+    close();notify({...payload,from:me})
+   }
   }finally{pending=false;panel.removeAttribute('aria-busy')}
  }
  panel.onclick=e=>{
@@ -150,7 +148,7 @@ export function bootGameChat({offline,send,markRead,enter,tone,accept,currentRoo
  };
  $('form').onsubmit=e=>{
   e.preventDefault();
-  const text=input.value.replace(/[<>\x00-\x1f]/g,'').trim();
+  const text=chatText(input.value);
   if(text)post({text},false)
  };
  function attach(){
@@ -158,14 +156,13 @@ export function bootGameChat({offline,send,markRead,enter,tone,accept,currentRoo
   const next=bar?(root.querySelector('.colorStage')?'color':root.id):'';
   if(next!==game){
    close();pop.hidden=true;game=next;panel.dataset.game=game;feed.replaceChildren();
-   if(!game){toggle.remove();return}
    enter();
+   if(!game){toggle.remove();return}
    $('.gcPhrases').replaceChildren(...phrases[game].map(text=>{
     const b=document.createElement('button');
     b.type='button';b.textContent=b.dataset.phrase=text;return b
    }))
   }
-  // Caro replaces its header after every move. Keep drafts and focus outside that subtree.
   if(bar&&toggle.parentNode!==bar){
    bar.insertBefore(toggle,bar.querySelector('[data-act="pause"],[data-act="invite"],[data-pan="camera"]'))
   }
@@ -178,12 +175,19 @@ export function bootGameChat({offline,send,markRead,enter,tone,accept,currentRoo
  return {
   active:()=>!!game,
   open:()=>!panel.hidden,
-  update(messages,self,unread,fresh=[]){
+  flash:payload=>notify({...payload,from:me}),
+  update(messages,self,unread,fresh,{key,hint}){
+   if(input.dataset.channel!==key){
+    input.dataset.channel=key;input.placeholder=hint;input.value='';pop.hidden=true;feed.replaceChildren()
+   }
    history=messages;me=self;
    badge.hidden=!unread||!panel.hidden;
    badge.textContent=unread>9?'9+':String(unread);
    if(!panel.hidden)draw(fresh.some(m=>m.from===me));
-   else if(fresh.length)notify(fresh.at(-1))
+   else{
+    const msg=fresh.findLast(m=>m.from!==me);
+    if(msg)notify(msg)
+   }
   }
  }
 }

@@ -1,9 +1,9 @@
-import {handCatalog,handTabs,handAccess} from './hand-fashion.js?v=island3d7';
-import {options,fits} from './closet.js?v=island3d7';
-import {items,access} from './wardrobe.js?v=island3d7';
-import {foods,rewards,earned} from './recipes.js?v=island3d7';
-import {milestones,rank} from './growth.js?v=island3d7';
-import {symbol} from './symbols.js?v=island3d7';
+import {handCatalog,handTabs,handAccess} from './hand-fashion.js?v=island3d9';
+import {options,fits} from './closet.js?v=island3d9';
+import {items,access} from './wardrobe.js?v=island3d9';
+import {foods,rewards,earned} from './recipes.js?v=island3d9';
+import {milestones,rank} from './growth.js?v=island3d9';
+import {symbol} from './symbols.js?v=island3d9';
 
 export function unlocked(user){
  const set=new Map();

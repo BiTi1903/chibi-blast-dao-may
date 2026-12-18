@@ -1,12 +1,12 @@
-import {remix,recover} from './collection.js?v=island3d7';
-import * as T from './three.module.min.js?v=island3d7';
-import {petAction} from './pets.js?v=island3d7';
-import {studio} from './models.js?v=island3d7';
-import {rendererFor,software} from './render.js?v=island3d7';
-import {options,fits,radiant,lookFor,outfitOrder,priceOf} from './closet.js?v=island3d7';
-import {symbol} from './symbols.js?v=island3d7';
-import {items,selected,choose,access} from './wardrobe.js?v=island3d7';
-import {ic,names} from './art.js?v=island3d7';
+import {remix,recover} from './collection.js?v=island3d9';
+import * as T from './three.module.min.js?v=island3d9';
+import {petAction} from './pets.js?v=island3d9';
+import {studio} from './models.js?v=island3d9';
+import {rendererFor,software} from './render.js?v=island3d9';
+import {options,fits,radiant,lookFor,outfitOrder,priceOf} from './closet.js?v=island3d9';
+import {symbol} from './symbols.js?v=island3d9';
+import {items,selected,choose,access} from './wardrobe.js?v=island3d9';
+import {ic,names} from './art.js?v=island3d9';
 
 export function stage(canvas,thumb=false,tile=false){
  const scene=new T.Scene(),S=studio(),cam=new T.OrthographicCamera(-1,1,1,-1,.02,20);
@@ -16,7 +16,10 @@ export function stage(canvas,thumb=false,tile=false){
  const bounce=new T.DirectionalLight(0xffd7ea,.55);bounce.position.set(2.5,-2.5,3.5);
  scene.add(light,rim,bounce,new T.HemisphereLight(0xf6fbff,0xffd7e6,1.65));
  let model,angle=-.15,zoom=false,tilt=0,bounds,lastSize='',frame=0,stamp=0;
+ const lobby=canvas.parentElement?.id==='hero';
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const idle=lobby&&!reduced&&!renderer.cpu;
+ const interval=renderer.cpu?90:lobby?65:32;
  function render(){
   if(!model)return;
   const w=tile?100:canvas.clientWidth||350,h=tile?100:canvas.clientHeight||360;
@@ -31,18 +34,18 @@ export function stage(canvas,thumb=false,tile=false){
   const need=crop?(tile?span:.39):focus?Math.max(.77,scale*.73):width*1.11;
   const a=Math.max(span,need*h/(w-2*margin),tilt&&!crop?Math.hypot(half,width)*1.08:0);
   cam.left=-a*w/h;cam.right=-cam.left;cam.top=a;cam.bottom=-a;
-  cam.position.set(0,target+4*Math.sin(tilt),4*Math.cos(tilt));cam.rotation.x=-tilt;
-  cam.updateProjectionMatrix();model.a.rotation.y=angle;
+  cam.position.set(0,(lobby?bounds.min.y+a*.92:target)+4*Math.sin(tilt),4*Math.cos(tilt));cam.rotation.x=-tilt;
+  cam.updateProjectionMatrix();model.a.rotation.y=angle+(idle?Math.sin(stamp*.00085)*.14:0);
   if(lastSize!==w+','+h){
    lastSize=w+','+h;
-   renderer.setPixelRatio(Math.min(renderer.cpu?1.5:2,window.devicePixelRatio||1));renderer.setSize(w,h,false)
+   renderer.setPixelRatio(Math.min(renderer.cpu||lobby?1.5:2,window.devicePixelRatio||1));renderer.setSize(w,h,false)
   }
   renderer.render(scene,cam)
  }
  function animate(now){
   if(!canvas.isConnected)return;
   frame=requestAnimationFrame(animate);
-  if(document.hidden||!canvas.clientWidth||now-stamp<(renderer.cpu?90:32))return;
+  if(document.hidden||now-stamp<interval||!canvas.clientWidth||lobby&&document.querySelector('dialog[open]'))return;
   stamp=now;(model.animate||model.a.animate)?.(now/1000);render()
  }
  function dress(i,l,face=false,armed=false){
@@ -50,12 +53,12 @@ export function stage(canvas,thumb=false,tile=false){
   if(model){S.clear(model.a);model.a.removeFromParent()}
   model=i===-1?{a:S.petModel(scene,l[32])}:S.chef(scene,i,l,'',true,armed);
   bounds=new T.Box3().setFromObject(model.a);zoom=face;render();
-  if(!thumb&&(model.animated||model.a.animated)&&(!reduced||i===-1))frame=requestAnimationFrame(animate)
+  if(!thumb&&(model.animated||model.a.animated||idle)&&(!reduced||i===-1))frame=requestAnimationFrame(animate)
  }
  return {dress,resize:render,interact:k=>petAction(model.a,k),view(yaw,pitch,close){angle=yaw;tilt=pitch;zoom=close;if(!tile)render()},turn(dx){angle+=dx;render()},front(back=false){angle=back?Math.PI-.15:-.15},dispose(){cancelAnimationFrame(frame);S.dispose(scene);renderer.dispose();renderer.forceContextLoss()}}
 }
-export function portrait3d(el,i,look,armed=false){
- const tmp=document.createElement('canvas'),v=stage(tmp,true);v.dress(i,look,false,armed);
+export function portrait3d(el,i,look,armed=false,tile=false){
+ const tmp=document.createElement('canvas'),v=stage(tmp,true,tile);v.dress(i,look,false,armed);
  el.getContext('2d').drawImage(tmp,0,0,el.width,el.height);v.dispose()
 }
 
@@ -71,7 +74,7 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
  if(ward||store){
   $('.exit').insertAdjacentHTML('beforebegin','<button class="chooseHands">Tay bếp</button>');
   $('.chooseHands').onclick=async()=>{
-   const {handRoom}=await import('./hand-room.js?v=island3d7');
+   const {handRoom}=await import('./hand-room.js?v=island3d9');
    if(!modal.open||!canvas.isConnected)return;
    dispose();
    handRoom({user,panel,close,save:refresh,toast,tone,store,back:()=>dressing({section,user,refresh,panel,close,toast,tone})})
@@ -185,7 +188,7 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
   if(k==='mix'){swap(remix(user,saved));return}
   if(k==='photo'){
    if(sample!==saved){toast('Mở khóa món đang thử để chụp ảnh nhé!');return}
-   import('./photo.js?v=island3d7').then(m=>{if(!disposed&&modal.open)m.photo({panel,user,hero,look:sample})}).catch(()=>{});return
+   import('./photo.js?v=island3d9').then(m=>{if(!disposed&&modal.open)m.photo({panel,user,hero,look:sample})}).catch(()=>{});return
   }
   if(k==='zoom'){focus=!focus;update();return}
   if(k==='category'||k==='slot'){

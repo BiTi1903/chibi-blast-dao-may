@@ -1,15 +1,15 @@
-import {installButton,bindInstall} from './mobile.js?v=island3d7';
-import {symbol} from './symbols.js?v=island3d7';
-import {player,genders} from './player.js?v=island3d7';
-import {createPlayer,trio} from './creator.js?v=island3d7';
-import {portrait3d} from './doll.js?v=island3d7';
+import {installButton,bindInstall} from './mobile.js?v=island3d9';
+import {symbol} from './symbols.js?v=island3d9';
+import {player,genders} from './player.js?v=island3d9';
+import {createPlayer,trio} from './creator.js?v=island3d9';
+import {portrait3d} from './doll.js?v=island3d9';
 
 const read=(k,def=null)=>{try{return JSON.parse(localStorage.getItem(k))??def}catch{return def}};
 const remove=k=>{try{localStorage.removeItem(k)}catch{}};
 const guest='chibiblast.user2',slot='chibi.card';
 let session='',rev=0,dirty=false,status='',inFlight,timer,last='',cacheKey='',conflict=false,serverRev=0,expired=false;
 export function roomHeaders(op){
- return (op==='create'||op==='join'||op==='duel'||op==='pantry'||op==='plaza')?{'X-Game-Session':session}:{}
+ return (op==='create'||op==='join'||op==='duel'||op==='pantry'||op==='plaza'||op==='roomChat')?{'X-Game-Session':session}:{}
 }
 async function api(op,payload={},pin=''){
  const body=JSON.stringify({op,...payload});
@@ -83,7 +83,7 @@ export function resume(){
       ${start?'':pinBox('repeatPass','Nhập lại mật khẩu')}
       <p role="alert" class="warn"></p>
       <button type="submit" class="sun">${symbol(start?'enter':'lock')}${start?'Vào chơi':secure?'Lưu và vào chơi':migrate?'Chuyển và vào chơi':'Tạo tài khoản'} </button>
-      ${start&&!legacy?'<button type="button" id="createGame" class="sea">'+symbol('add')+' Tạo tài khoản mới</button><div class="gateLinks"><button type="button" id="playLocal">Chơi trên máy</button><button type="button" id="legacy">Dùng mã cũ</button><button type="button" id="migrate">Chuyển thẻ cũ</button>'+installButton+'</div>':'<button type="button" id="goBack">'+symbol('prev')+' Quay lại</button>'}
+      ${start&&!legacy?'<button type="button" id="createGame" class="sea">'+symbol('add')+' Tạo tài khoản mới</button><div class="gateLinks"><button type="button" id="playLocal">Chơi trên máy</button>'+installButton+'<details><summary>Tài khoản cũ</summary><div><button type="button" id="legacy">Dùng mã cũ</button><button type="button" id="migrate">Chuyển thẻ cũ</button></div></details></div>':'<button type="button" id="goBack">'+symbol('prev')+' Quay lại</button>'}
     </form></section>`;
    $('#mark').append(brand);
    if(start){trio($('.pair'));bindInstall(root);if(!legacy)$('#playLocal').onclick=()=>location.assign(location.pathname+'?may=1')}else portrait3d($('canvas'),draft?.hero||0,draft?.look||player().look);
