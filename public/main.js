@@ -244,6 +244,7 @@ async function perform(op,extra={},forPhoto=false){
   if(inflight)await inflight.catch(()=>{});
   if(!connection&&!['create','join'].includes(op))return;
   if(op==='leave'){try{await call('leave')}finally{dropRoom()}return}
+  if(op==='join'&&connection&&connection.code!==extra.code){try{await call('leave')}catch{}dropRoom()}
   const r=await call(op,extra);close();setRoom(r);
   if(op==='create'&&!r.race){if(forPhoto)groupPhoto(waitingDish);else if(!extra.silent)invite()}
   if(op==='join'){
