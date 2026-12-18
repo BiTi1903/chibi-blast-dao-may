@@ -60,15 +60,22 @@ function packet(row,me,token){
   track.group.some(a=>a.id===me&&a.stamp===self.photo.stamp)?{...track,now:Date.now()}:undefined;
  return answer({code:row.code,me,token,shot,arena:row.arena,round:row.round,phase:row.phase,players,race:track?.duel?{seats:track.seats||2,map:track.map,start:track.start,winner:track.winner,ms:track.ms,now:Date.now()}:null,frame:!track&&me&&row.frame?JSON.parse(row.frame):null});
 }
+const publicIds=new Map();
+async function publicId(id){
+ if(publicIds.has(id))return publicIds.get(id);
+ const fid=(await hashText(id)).slice(0,10);
+ if(publicIds.size>=256)publicIds.delete(publicIds.keys().next().value);
+ publicIds.set(id,fid);
+ return fid
+}
 const plazaEmotes=new Set(['wave','heart','sparkle','cheer','laugh','food','invite']);
 async function plazaRoom(req,db,d){
  const uid=await sessionId(req,db);
  if(!uid)return error('Đăng nhập để xem bạn bè và trò chuyện ở sảnh.',401);
- const now=Date.now(),cut=now-35000,meId=(await hashText(uid)).slice(0,10);
+ const now=Date.now(),cut=now-35000,meId=await publicId(uid);
  const saved=await db.prepare("SELECT json_extract(data,'$.hero') AS hero FROM player_saves WHERE id=?").bind(uid).first();
  const hero=saved&&(saved.hero===0||saved.hero===1)?saved.hero:limit(d.hero,1);
  const name=String(d.name||'Tân binh').replace(/[<>\x00-\x1f]/g,'').trim().slice(0,14)||'Tân binh';
- const look=lookFor(hero,d.look);
  const roomCode=typeof d.roomCode==='string'&&/^[A-Z0-9]{6}$/.test(d.roomCode.toUpperCase())?d.roomCode.toUpperCase():'';
  const text=typeof d.text==='string'?d.text.replace(/[<>\x00-\x1f]/g,'').trim().slice(0,80):'';
  const emote=typeof d.emote==='string'&&plazaEmotes.has(d.emote)?d.emote:'';
@@ -85,7 +92,7 @@ async function plazaRoom(req,db,d){
   let seq=Number.isInteger(state.seq)?state.seq:0;
   const oldSelf=prevUsers.find(u=>u.id===meId);
   const targetUser=target?prevUsers.find(u=>u.id===target):null;
-  const self={id:meId,name,hero,look,t:now,roomCode,
+  const self={id:meId,name,hero,t:now,roomCode,
    emote:emote||(oldSelf&&oldSelf.emoteAt>now-9000?oldSelf.emote:''),
    emoteAt:emote?now:(oldSelf?.emoteAt||0)};
   activeUsers=[self,...prevUsers.filter(u=>u.id!==meId)].slice(0,24);
@@ -105,8 +112,9 @@ async function plazaRoom(req,db,d){
  try{
   const listRow=await sql(`SELECT json_group_array(json_object('id',id,'name',coalesce(json_extract(data,'$.name'),'Tân binh'),'hero',coalesce(json_extract(data,'$.hero'),0),'updated',updated)) AS rows FROM (SELECT id,data,updated FROM player_saves ORDER BY updated DESC LIMIT 32)`);
   const accounts=JSON.parse(listRow?.rows||'[]');
-  for(const acc of accounts){
-   const fid=(await hashText(acc.id)).slice(0,10);
+  const ids=await Promise.all(accounts.map(acc=>publicId(acc.id)));
+  for(const [i,acc] of accounts.entries()){
+   const fid=ids[i];
    const live=onlineMap.get(fid);
    friends.push({
     id:fid,
@@ -135,9 +143,9 @@ export async function room(req,db){
  if(d.op==='create'||d.op==='join'){
   const id=await sessionId(req,db);
   if(!id)return error('Hãy nhập mã chơi trước khi vào phòng.',401);
-  const saved=await db.prepare("SELECT json_extract(data,'$.hero') AS hero FROM player_saves WHERE id=?").bind(id).first();
+  const saved=db.storage?await db.storage.readPlayer(id):await db.prepare("SELECT json_extract(data,'$.hero') AS hero FROM player_saves WHERE id=?").bind(id).first();
   if(!saved)return error('Mã chơi không còn hiệu lực.',401);
-  d.hero=saved.hero;d.uid=id
+  d.hero=db.storage?JSON.parse(saved.data).hero:saved.hero;d.uid=id
  }
  else delete d.uid;
  const t=Date.now(),cut=t-50000,token=crypto.randomUUID(),code=String(d.code||'').toUpperCase();
@@ -155,12 +163,16 @@ export async function room(req,db){
  }
  if(!/^[A-Z0-9]{6}$/.test(code))return error('Mã phòng gồm 6 ký tự.');
  if(d.op==='join'){
+  // Guard the UPDATE itself so simultaneous joins cannot both claim a seat.
+  const unique=slots.map(i=>" AND (json_extract(p"+i+",'$.uid') IS NOT ? OR json_extract(p"+i+",'$.t')<?)").join('');
+  const checks=slots.flatMap(()=>[d.uid,cut]);
   for(const i of [1,2,3,4]){
    const access=" AND (CASE WHEN coalesce(json_extract(frame,'$.duel'),0)=1 THEN coalesce(json_extract(frame,'$.seats'),2) ELSE 4 END)>"+i;
-   const row=await sql("UPDATE rooms SET p"+i+"=? WHERE code=? AND phase='lobby' AND touched>? AND (p"+i+" IS NULL OR json_extract(p"+i+",'$.t')<?)"+access+" RETURNING *",profile,code,cut,cut);
+   const row=await sql("UPDATE rooms SET p"+i+"=? WHERE code=? AND phase='lobby' AND touched>? AND (p"+i+" IS NULL OR json_extract(p"+i+",'$.t')<?)"+access+unique+" RETURNING *",profile,code,cut,cut,...checks);
    if(row)return packet(row,i,token)
   }
-  const r=await sql('SELECT phase,frame FROM rooms WHERE code=? AND touched>?',code,cut);
+  const r=await sql('SELECT * FROM rooms WHERE code=? AND touched>?',code,cut);
+  if(r&&slots.some(i=>{const seat=JSON.parse(r['p'+i]);return seat?.uid===d.uid&&seat.t>=cut}))return error('Bạn đã ở trong phòng này.',409);
   return error(!r?expired:r.phase==='lobby'&&JSON.parse(r.frame)?.duel?'Phòng đua đã đủ '+(JSON.parse(r.frame).seats||2)+' người.':r.phase==='lobby'?'Phòng đã đủ 4 người.':'Trận đang diễn ra. Hãy vào lại sau.');
  }
  const me=limit(d.me,4),key=String(d.token||'');
@@ -295,7 +307,7 @@ export async function profile(req,db,ip='local',original=null){
   }
   const valid=typeof p.password==='string'&&p.password.trim().length>=6&&p.password.length<=96;
   if(p.op!=='load'&&!valid)return error('Mật khẩu cần từ 6 đến 96 ký tự.');
-  const existing=await db.prepare('SELECT rev,data,updated,verifier FROM player_saves WHERE id=?').bind(id).first();
+  const existing=db.storage?await db.storage.readPlayer(id):await db.prepare('SELECT rev,data,updated,verifier FROM player_saves WHERE id=?').bind(id).first();
   if(!existing&&original&&account===null&&p.op!=='new'&&p.legacy===true){
    // Only the dedicated legacy sign-in sends credentials to the original game.
    imported=await original(pin,p);
@@ -306,7 +318,8 @@ export async function profile(req,db,ip='local',original=null){
    if(!row)return error('Tài khoản hoặc mật khẩu chưa đúng.',401);
    if(p.op==='secure'){
     if(row.verifier)return error('Mã này đã có mật khẩu. Hãy đăng nhập lại.',409);
-    row=await db.prepare('UPDATE player_saves SET verifier=? WHERE id=? AND verifier IS NULL RETURNING rev,data,updated').bind(await passwordDigest(p.password),id).first();
+    row=db.storage?await db.storage.writePlayer({...row,verifier:await passwordDigest(p.password)},row)
+     :await db.prepare('UPDATE player_saves SET verifier=? WHERE id=? AND verifier IS NULL RETURNING rev,data,updated').bind(await passwordDigest(p.password),id).first();
     if(!row)return error('Mã này đã có mật khẩu. Hãy đăng nhập lại.',409)
    }else{
     if(!row.verifier)return error('Mã cũ chưa có mật khẩu. Hãy tạo mật khẩu để bảo vệ nhân vật.',428);
@@ -330,9 +343,24 @@ export async function profile(req,db,ip='local',original=null){
  if(u.looks)u.looks={[u.hero]:u.look};
  const data=JSON.stringify(u),now=Date.now();
  if(p.op==='new'||imported){
-  const row=await db.prepare('INSERT INTO player_saves(id,data,updated,verifier,rev) VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING RETURNING rev').bind(id,data,now,await passwordDigest(p.password),imported?.rev||1).first();
+  const verifier=await passwordDigest(p.password);
+  const row=db.storage?await db.storage.writePlayer({id,data,updated:now,verifier,rev:imported?.rev||1})
+   :await db.prepare('INSERT INTO player_saves(id,data,updated,verifier,rev) VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING RETURNING rev').bind(id,data,now,verifier,imported?.rev||1).first();
   if(!row)return error(p.account!=null?'Tên tài khoản đã được dùng. Hãy chọn tên khác.':'Mã này đã có người dùng.',409);
   return answer({session:await issueSession(key,id),data:u,rev:Number(row.rev),updated:now})
+ }
+ if(db.storage){
+  const previous=await db.storage.readPlayer(id);
+  if(!previous)return error('Phiên đã hết hạn. Hãy đăng nhập lại.',401);
+  if(JSON.parse(previous.data).hero!==u.hero)return error('Mỗi tài khoản chỉ dùng một nhân vật.',403);
+  const rev=Number(p.rev);
+  if(previous.rev===rev){
+   const saved=await db.storage.writePlayer({...previous,data,updated:now,rev:rev+1},previous);
+   if(saved)return answer({rev:saved.rev,updated:saved.updated})
+  }
+  const latest=previous.rev===rev?await db.storage.readPlayer(id):previous;
+  if(latest?.rev===rev+1&&latest.data===data)return answer({rev:latest.rev,updated:latest.updated});
+  return answer({error:'Thiết bị khác đã lưu bản mới hơn.',rev:latest?.rev},409)
  }
  const row=await db.prepare("UPDATE player_saves SET data=?,updated=?,rev=rev+1 WHERE id=? AND rev=? AND json_extract(data,'$.hero')=? RETURNING rev").bind(data,now,id,Number(p.rev)||0,u.hero).first();
  if(row)return answer({rev:row.rev,updated:now});

@@ -13,7 +13,11 @@ export async function recordPoints(db,mid,kind,players,winner){
  if(players.length<2||players.some(p=>!p?.uid)||new Set(players.map(p=>p.uid)).size!==players.length)return;
  if(winner!==-1&&!players.some(p=>p.id===winner))return;
  const params=players.flatMap(p=>[mid,p.uid,kind,winner===-1?1:p.id===winner?3:0]);
- await update(db,'INSERT OR IGNORE INTO match_points(match_id,player,kind,points) VALUES '+players.map(()=>'(?,?,?,?)').join(','),...params)
+ const inserted=await update(db,'INSERT OR IGNORE INTO match_points(match_id,player,kind,points) VALUES '+players.map(()=>'(?,?,?,?)').join(','),...params);
+ if(db.storage&&inserted.changes){
+  db.storage.queuePoints(params);
+  await db.storage.flush()
+ }
 }
 async function ranking(db,id,kind){
  if(['diff','color','mazeSolo'].includes(kind)){
@@ -78,7 +82,7 @@ export async function duelApi(req,db){
  if(!d||typeof d!=='object')return fail('Dữ liệu không hợp lệ.');
  if(d.op==='rank')return ranking(db,id,d.kind);
  const t=Date.now(),kind=d.kind,code=String(d.code||'').toUpperCase();
- const who=await single(db,"SELECT json_extract(data,'$.name') name,json_extract(data,'$.hero') hero FROM player_saves WHERE id=?",id);
+ const who=db.storage&&['find','join','create'].includes(d.op)?JSON.parse((await db.storage.readPlayer(id))?.data||'null'):await single(db,"SELECT json_extract(data,'$.name') name,json_extract(data,'$.hero') hero FROM player_saves WHERE id=?",id);
  if(!who)return fail('Cần đăng nhập.',401);
  const self={name:viewName(who.name),hero:who.hero===1?1:0};
  const send=(r,s=JSON.parse(r.state))=>reply({code:r.code,me:playerAt(r,id),now:t,...s});
