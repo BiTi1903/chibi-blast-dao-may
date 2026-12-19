@@ -1,8 +1,8 @@
 # 3 Anh Em
 
-[Chơi 3 Anh Em](https://biti1903.github.io/game-3-anh-em/) · [Tải 3 Anh Em Mic 3.3.1](https://biti1903.github.io/game-3-anh-em/3-anh-em-mic-3.3.1.apk) · [Xem ảnh chia sẻ](https://biti1903.github.io/game-3-anh-em/art/3-anh-em.jpg) · [Pixel ngoại tuyến](https://biti1903.github.io/game-3-anh-em/anh-3.apk)
+[Chơi 3 Anh Em](https://biti1903.github.io/game-3-anh-em/) · [Tải 3 Anh Em 3.3.2](https://biti1903.github.io/game-3-anh-em/3-anh-em-3.3.2.apk) · [Xem ảnh chia sẻ](https://biti1903.github.io/game-3-anh-em/art/3-anh-em.jpg) · [Pixel ngoại tuyến](https://biti1903.github.io/game-3-anh-em/anh-3.apk)
 
-**3 Anh Em Mic 3.3.1** yêu cầu Android 8 trở lên, Internet và Android System WebView mới. Gói `vn.game3anhem.mic` cài song song với [bản 3.2](https://biti1903.github.io/game-3-anh-em/3%20Anh%20Em.apk). Đăng nhập bằng tài khoản cũ để tiếp tục chơi online. Hai ứng dụng lưu dữ liệu ngoại tuyến riêng. Trên iOS, mở link game mới bằng Safari rồi chọn Chia sẻ → Thêm vào màn hình chính.
+**3 Anh Em 3.3.2** yêu cầu Android 8 trở lên, Internet và Android System WebView mới. Bản này cập nhật trực tiếp từ 3.3 hoặc 3.3.1 và cài song song với [bản 3.2](https://biti1903.github.io/game-3-anh-em/3%20Anh%20Em.apk). Đăng nhập bằng tài khoản cũ để tiếp tục chơi online. Hai ứng dụng lưu dữ liệu ngoại tuyến riêng. Trên iOS, mở link game mới bằng Safari rồi chọn Chia sẻ → Thêm vào màn hình chính.
 
 ## Kết nối Cloudflare với GitHub một lần
 
@@ -25,7 +25,7 @@ Chỉ cho người tin cậy sửa workflow và ghi vào `main`. Có thể [yêu
 * Ở sảnh, chọn **Tạo phòng**, mời bạn rồi chọn **Bắt đầu** để chọn trò. **Chế độ chơi** mở thẳng danh sách trò. Khi chủ phòng tạo một phòng Caro hoặc bếp còn chỗ, người trong sảnh chung có thể bấm vào phòng đó.
 * **Bom Hoa** có 18 bản đồ, kích thước từ 15 × 13 đến 21 × 17. Mỗi lần mở sẽ tạo bố cục ngẫu nhiên. **Đảo vị trí** đổi bố cục, mọi người cùng chơi trên sân chủ phòng thấy trong ảnh xem trước. **Cách chơi** giải thích 10 vật phẩm và chướng ngại vật. Chọn bản đồ để đấu với 3 máy. Muốn chơi với bạn, tạo phòng ở sảnh, mời bạn rồi chủ phòng chọn bản đồ. Kéo bên trái hoặc nhấn WASD để di chuyển. Chạm nút bom hoặc nhấn Space. Tia nổ phá khóm hoa, kích hoạt bom khác và dừng ở tường. Mỗi người có 2 tim. Hết 150 giây, ai còn nhiều tim nhất thắng. Bằng điểm thì hòa. Trò này không tính hạng súng.
 * Trong **Bạn bè**, chọn **Xin vào** rồi chờ chủ phòng chấp nhận. Có thể mời lại cùng người sau 5 giây.
-* Trong **Chat** của phòng, bấm mic và cấp quyền để nói chuyện. Người cùng phòng cần bật thoại để nghe nhau. Có thể tắt mic để chỉ nghe hoặc bấm × để rời. Trên Android, dùng bản Mic 3.3.1 và cho phép dùng mic khi đang sử dụng ứng dụng. Bản 3.2 không có quyền thu âm.
+* Trong **Chat** của phòng, bấm mic và cấp quyền để nói chuyện. Người cùng phòng cần bật thoại để nghe nhau. Có thể tắt mic để chỉ nghe hoặc bấm × để rời. Trên Android, dùng bản 3.3.2 và cho phép dùng mic khi đang sử dụng ứng dụng. Bản 3.2 không có quyền thu âm.
 * Vào bếp, chạm **Góc 1** để chuyển sang góc nhìn thứ ba. Mở **Thêm** để tạo dáng. Nút máy ảnh lưu hình bếp không kèm giao diện. Trong **Xếp quán**, mũi tên chỉ mặt trước của thiết bị.
 * **Pet** lớn lên tại các mốc 100, 400 và 1.000 XP của tài khoản. Bấm vào từng mốc để xem thử. **Cửa hàng → Set** có 6 bộ cho mỗi nhân vật. Mua một lần sẽ mặc đủ 6 món và chỉ trừ vàng cho các món còn thiếu. Có thể mua lẻ và phối lại từng món. Tóc và trang sức nằm trong **Phụ kiện**.
 
@@ -67,7 +67,7 @@ Dùng JDK 17 trở lên, Android SDK Platform 35, Build Tools 35.0.0. Đặt `AN
 ANH3_HOST=appassets.androidplatform.net APK_OUT="$PWD/android/build/local.apk" bash android/build.sh
 ```
 
-Bản Mic 3.3.1 dùng khóa riêng. Cấu hình hai biến ký với khóa Mic trước khi chạy lệnh dưới đây. Script đối chiếu chứng thư đã đăng ký cho gói Mic. Tệp xuất ra là `public/3-anh-em-mic-3.3.1.apk`. Khi đổi bản, cập nhật tên tệp và mã SHA-256 đã xác minh trong `tests/mobile.test.mjs`.
+Bản 3.3.2 giữ mã gói `vn.game3anhem.mic` và khóa ký từ 3.3 để cập nhật trực tiếp. Cấu hình hai biến ký với khóa này trước khi chạy lệnh dưới đây. Script kiểm tra chứng thư, tên hiển thị và quyền thu âm. Tệp xuất ra là `public/3-anh-em-3.3.2.apk`. Khi đổi bản, cập nhật tên tệp và mã SHA-256 đã xác minh trong `tests/mobile.test.mjs`.
 
 ```sh
 ANH3_VARIANT=mic ANH3_HOST=biti1903.github.io ANH3_PATH=/game-3-anh-em/ bash android/build.sh

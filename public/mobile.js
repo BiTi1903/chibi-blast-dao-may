@@ -25,13 +25,13 @@ function showInstall(){
   for(const b of d.querySelectorAll('[data-device]'))b.setAttribute('aria-pressed',String(b.dataset.device===device));
   d.querySelector('#mobileHow').innerHTML=device==='ios'?
    '<p class="phoneNote" style="margin:.75em 0 .25em">iPhone / iPad cài trực tiếp qua <b>Safari</b> thành app toàn màn hình (không cần file APK):</p><ol><li>Mở trang này trong trình duyệt <b>Safari</b>.</li><li>Nhấn nút <b>Chia sẻ</b> '+share+' ở thanh dưới cùng (hoặc menu <b>•••</b>).</li><li>Chọn <b>Thêm vào MH chính</b>, bật <b>Mở dưới dạng ứng dụng web</b> (nếu có), rồi nhấn <b>Thêm</b>.</li></ol>':
-   '<div id="androidApk"></div><ol><li>Cài <b>3 Anh Em Mic</b> rồi đăng nhập bằng tài khoản đang dùng. Có thể giữ bản 3.2.</li><li>Vào phòng, mở <b>Chat</b>, chạm mic và chọn <b>Cho phép khi dùng ứng dụng</b>.</li></ol>';
+   '<div id="androidApk"></div><ol><li>Cài <b>3 Anh Em</b> rồi đăng nhập bằng tài khoản đang dùng. Có thể giữ bản 3.2.</li><li>Vào phòng, mở <b>Chat</b>, chạm mic và chọn <b>Cho phép khi dùng ứng dụng</b>.</li></ol>';
   if(device==='android'){
    // Only offer a native APK that is actually published on this server.
    const target=d.querySelector('#androidApk');
-   fetch('./3-anh-em-mic-3.3.1.apk',{method:'HEAD',cache:'no-store'}).then(r=>{
+   fetch('./3-anh-em-3.3.2.apk',{method:'HEAD',cache:'no-store'}).then(r=>{
     if(r.ok && /application\/(vnd\.android\.package-archive|octet-stream)/i.test(r.headers.get('content-type')||'') && target.isConnected){
-     target.innerHTML='<a class="apkGet" href="./3-anh-em-mic-3.3.1.apk" download="3-anh-em-mic-3.3.1.apk">'+down+' Tải 3 Anh Em Mic · 3.3.1</a>';
+     target.innerHTML='<a class="apkGet" href="./3-anh-em-3.3.2.apk" download="3-anh-em-3.3.2.apk">'+down+' Tải 3 Anh Em · 3.3.2</a>';
     }
    }).catch(()=>{})
   }

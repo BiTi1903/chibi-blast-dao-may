@@ -17,7 +17,7 @@ case "$variant" in
     [[ "$ANH3_HOST" = biti1903.github.io && "${ANH3_PATH:-}" = /game-3-anh-em/ ]] || {
       echo "Mic releases must use the production game URL." >&2; exit 1
     }
-    output=${APK_OUT:-"$PWD/../public/3-anh-em-mic-3.3.1.apk"} ;;
+    output=${APK_OUT:-"$PWD/../public/3-anh-em-3.3.2.apk"} ;;
   *) echo "Unknown Android variant." >&2; exit 1 ;;
 esac
 mkdir -p build
@@ -29,8 +29,7 @@ manifest=AndroidManifest.xml
 if [[ "$variant" = mic ]]; then
   # A separate Android package lets 3.2 users keep their existing installation.
   manifest="$b/AndroidManifest.xml"
-  sed -e 's/package="vn.game3anhem.game"/package="vn.game3anhem.mic"/' \
-      -e 's/android:label="3 Anh Em"/android:label="3 Anh Em Mic"/' AndroidManifest.xml > "$manifest"
+  sed 's/package="vn.game3anhem.game"/package="vn.game3anhem.mic"/' AndroidManifest.xml > "$manifest"
 elif [[ "$ANH3_HOST" = appassets.androidplatform.net ]]; then
   mkdir "$b/www"
   cp -R ../public/art ../public/app ../public/*.js ../public/*.css ../public/*.html ../public/*.webmanifest ../public/*.txt "$b/www/"
@@ -64,6 +63,7 @@ if [[ "$variant" = mic ]]; then
   grep -Fxq 'Signer #1 certificate SHA-256 digest: d0ac0b396c8ef780bf633c1751efde6ec6318ada82c19f6966818489b63aabda' "$b/cert"
   "$tools/aapt" dump badging "$b/signed.apk" > "$b/info"
   grep -Fq "package: name='vn.game3anhem.mic'" "$b/info"
+  grep -Fxq "application-label:'3 Anh Em'" "$b/info"
   grep -Fq "uses-permission: name='android.permission.RECORD_AUDIO'" "$b/info"
 fi
 cp "$b/signed.apk" "$output"

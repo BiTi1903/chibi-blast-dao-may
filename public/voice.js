@@ -72,7 +72,7 @@ export function voiceChat({currentRoom,session,toast}){
  async function start(){
   const key=channel();if(!key||call)return;
   if(/Anh3Android\/3\.2\b/.test(navigator.userAgent)){
-   toast('Để dùng mic, mở link game bằng Chrome và tải 3 Anh Em Mic.');return
+   toast('Để dùng mic, mở link game bằng Chrome và tải bản 3 Anh Em mới nhất.');return
   }
   if(!navigator.mediaDevices?.getUserMedia||!window.AudioWorkletNode){
    toast(/Anh3Android\//.test(navigator.userAgent)?'Hãy cập nhật Android System WebView để dùng mic.':'Mở game bằng Chrome hoặc Safari để dùng mic.');return
