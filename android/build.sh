@@ -21,7 +21,7 @@ if [[ "$ANH3_HOST" = appassets.androidplatform.net ]]; then
   mkdir "$b/www"
   cp -R ../public/vision ../public/art ../public/app ../public/*.js ../public/*.css ../public/*.html ../public/*.webmanifest ../public/*.txt "$b/www/"
   rm -f "$b/www/check-local.html"
-  sed -e 's/package="vn.game3anhem.game"/package="vn.game3anhem.anh3.local"/' -e 's/android:label="3 Anh Em"/android:label="3 Anh Em Pixel"/' -e '/android.permission.INTERNET/d' AndroidManifest.xml > "$b/AndroidManifest.xml"
+  sed -e 's/package="vn.game3anhem.game"/package="vn.game3anhem.anh3.local"/' -e 's/android:label="3 Anh Em"/android:label="3 Anh Em Pixel"/' -e '/android.permission.INTERNET/d' -e '/android.permission.RECORD_AUDIO/d' -e '/android.permission.MODIFY_AUDIO_SETTINGS/d' -e '/android.hardware.microphone/d' AndroidManifest.xml > "$b/AndroidManifest.xml"
   manifest="$b/AndroidManifest.xml"
   assets=(-A "$b/www")
 fi

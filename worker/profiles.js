@@ -18,9 +18,9 @@ export async function handleProfile(req,db,ip='local',fresh=false){
  const key=await siteKey(db);
  let id;
  if(p.op==='save'){
-  if(fresh&&(!Number.isSafeInteger(p.rev)||p.rev<1))return error('Phiên bản lưu chưa đúng. Hãy tải lại game.');
   id=await sessionId(req,db);
   if(!id)return error('Phiên đã hết hạn. Nhập lại mã chơi để lưu tiếp.',401)
+  if(fresh&&(!Number.isSafeInteger(p.rev)||p.rev<1))return error('Phiên bản lưu chưa đúng. Hãy tải lại game.');
  }else{
   if(!await allowAttempt(db,key,ip))return error('Bạn đã thử nhiều lần. Đợi tối đa 5 phút rồi thử lại nhé.',429);
   const account=typeof p.account==='string'?p.account.normalize('NFC').trim().toLowerCase():null;

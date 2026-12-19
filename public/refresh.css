@@ -67,8 +67,8 @@
 #lobby #play{font-size:1.6em}
 #lobby #map{background:linear-gradient(120deg,#17376b,#275aaa);min-height:44px}
 #lobby #party .actions button{min-height:37px;padding:2px;font-size:1em}
-#lobby #party .slots:not(.five,.soloRoom){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-#lobby #party .slots:not(.five,.soloRoom)>*{width:100%;height:clamp(47px,13dvh,94px);min-width:0;flex-direction:column;justify-content:center;gap:1px;padding:1px;overflow:hidden;font-size:.91em;white-space:nowrap}
+#lobby #party .slots:not(.soloRoom){display:grid;grid-template-columns:repeat(var(--seats,4),minmax(0,1fr));gap:4px}
+#lobby #party .slots:not(.soloRoom)>*{width:100%;height:clamp(47px,13dvh,94px);min-width:0;flex-direction:column;justify-content:center;gap:1px;padding:1px;overflow:hidden;font-size:.91em;white-space:nowrap}
 #lobby #party .player>svg,#lobby #party .player small{display:none}
 #lobby #party .player .face{height:65%;width:auto;margin:0}
 #lobby #party .player>span:not(.face){width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -97,7 +97,7 @@ body.largeTouch #battle .stick{width:clamp(86px,22vmin,148px);height:clamp(86px,
  #lobby #groupCamera,#lobby #hobbies button{height:6.1dvh;width:28vw;flex-direction:row;gap:3px}
  #lobby #groupCamera{left:65%;width:30%}
  #lobby aside{width:94%;right:3%;bottom:max(2%,var(--home));font-size:min(3vw,1.57dvh)}
- #lobby #party .slots:not(.five,.soloRoom)>*{height:7dvh}
+ #lobby #party .slots:not(.soloRoom)>*{height:7dvh}
  #lobby #party .actions button{font-size:clamp(10px,2.7vw,15px);min-height:34px}
  #lobby #play{font-size:clamp(14px,4.3vw,21px)}
  #lobby #party{gap:4px;padding:6px}

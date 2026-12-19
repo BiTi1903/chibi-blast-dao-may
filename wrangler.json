@@ -26,6 +26,10 @@
       {
         "name": "ARENAS",
         "class_name": "ArenaLive"
+      },
+      {
+        "name": "VOICE",
+        "class_name": "RoomVoice"
       }
     ]
   },
@@ -34,6 +38,12 @@
       "tag": "arena-v1",
       "new_sqlite_classes": [
         "ArenaLive"
+      ]
+    },
+    {
+      "tag": "voice-v1",
+      "new_sqlite_classes": [
+        "RoomVoice"
       ]
     }
   ]

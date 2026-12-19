@@ -111,3 +111,16 @@ test('The live release uses only the locked Cloudflare store, with no old servic
   assert.doesNotMatch(source,/\.run\.app|firestore\.googleapis|google\.internal|firebaseio\.com|\.chatgpt\.site/)
  }
 })
+
+test('The production readiness probe passes with real room, profile and duel handlers', async()=>{
+ const DB={batch(){},prepare(){return {bind:()=>({first:()=>({secret:'test-only'})})}}};
+ const routes=[];
+ const ready=await verifyWorker(sha,async(url,init)=>{
+  const response=await game.fetch(new Request(url,init),{DB,D1_FRESH:true});
+  routes.push([new URL(url).pathname,response.status]);
+  response.headers.set('X-Chibi-Release',sha);
+  return response
+ });
+ assert.equal(ready,true);
+ assert.deepEqual(routes.sort(),[['/api/duel',401],['/api/profile',401],['/api/room',200]])
+});

@@ -1,6 +1,6 @@
 import {installButton,bindInstall} from './mobile.js';
 import {symbol} from './symbols.js';
-import {player,genders} from './player.js';
+import {player} from './player.js';
 function creator(){return import('./creator.js')}
 function welcome(root){
  for(const [n,c] of [...root.children].entries()){
@@ -43,7 +43,6 @@ function activate(r){
 }
 export const offline=location.hostname==='appassets.androidplatform.net'||new URL(location.href).searchParams.has('may');
 if(offline)document.body.classList.add('offline3');
-export let firstVisit=false;
 const localKey='anh3.d1.local.v1';
 export function resume(){
  return new Promise((resolve,reject)=>{
@@ -55,7 +54,7 @@ export function resume(){
    const create=async()=>{
     const {createPlayer}=await creator();
     createPlayer(root,null,()=>{root.querySelector('#firstName')?.focus()},u=>{
-     firstVisit=true;u.heroNames={[u.hero]:u.name};root.remove();resolve(player(u))
+     u.heroNames={[u.hero]:u.name};root.remove();resolve(player(u))
     });
     $('#choosePin').textContent='Vào chơi';
     $('#returnGate').hidden=true;
@@ -75,15 +74,15 @@ export function resume(){
      <div class="pair${start?' triple':' single'}" role="img" aria-label="${start?'Ba nhân vật, một nam và hai nữ':'Nhân vật bạn chọn'}">${'<canvas width="480" height="500"></canvas>'.repeat(start?3:1)}</div>
     </div>
     <form class="sheet" novalidate>
-      <div class="tag">${start?'3 ANH EM':'BƯỚC 2 / 2'}</div>
+
       <h1>${start?'Chào bạn!':'Tạo tài khoản'}</h1>
-      <p class="subtitle">${start?(invite?'Đăng nhập để vào phòng của bạn bè.':'Hẹn bạn bè cùng chơi trên đảo mây.'):'Nhân vật '+genders[draft.hero]+' · Có thể đổi tên hiển thị sau.'}</p>
+      ${start&&invite?'<p class="subtitle">Đăng nhập để vào phòng</p>':''}
       ${pin}
       ${pinBox('gamePass','Mật khẩu 6 số')}
       ${start?'':pinBox('repeatPass','Nhập lại mật khẩu')}
       <p role="alert" class="warn"></p>
       <button type="submit" class="sun">${symbol(start?'enter':'lock')}${start?'Vào chơi':'Tạo tài khoản'} </button>
-      ${start?'<button type="button" id="createGame" class="sea">'+symbol('add')+' Tạo tài khoản mới</button><div class="gateLinks"><button type="button" id="playLocal">Chơi trên máy</button>'+installButton+'</div>':'<button type="button" id="goBack">'+symbol('prev')+' Quay lại</button>'}
+      ${start?'<button type="button" id="createGame" class="sea">'+symbol('add')+' Tạo tài khoản</button><div class="gateLinks"><button type="button" id="playLocal">Chơi trên máy</button>'+installButton+'</div>':'<button type="button" id="goBack">'+symbol('prev')+' Quay lại</button>'}
     </form></section>`;
    $('#mark').append(brand);
    if(start){welcome($('.pair'));bindInstall(root);$('#playLocal').onclick=()=>location.assign(location.pathname+'?may=1')}else import('./doll.js').then(({portrait3d})=>{if($('canvas'))portrait3d($('canvas'),draft?.hero||0,draft?.look||player().look)}).catch(()=>{});
@@ -123,7 +122,6 @@ export function resume(){
      const r=await api(start?'load':'new',payload);
      const user=activate(r);
      document.querySelector('#tools').before(brand);
-     firstVisit=!start;
      root.remove();resolve(user)
     }catch(error){
      warn(error.status?error.message:'Không kết nối được với máy chủ lưu game. Hãy thử lại.');

@@ -22,6 +22,12 @@ Chỉ cho người tin cậy sửa workflow và ghi vào `main`. Có thể [yêu
 
 ## Chơi
 
+* **Trò nhỏ → Bom Hoa** có 6 bản đồ, kích thước từ 15 × 13 đến 19 × 15. Chọn bản đồ để đấu với 3 máy. Muốn chơi với bạn, tạo phòng ở sảnh, mời bạn rồi chủ phòng chọn bản đồ. Kéo bên trái hoặc nhấn WASD để di chuyển. Chạm nút bom hoặc nhấn Space. Tia nổ phá khóm hoa, kích hoạt bom khác và dừng ở tường. Mỗi người có 2 tim. Hết 150 giây, ai còn nhiều tim nhất thắng. Bằng điểm thì hòa. Trò này không tính hạng súng.
+* Trong **Bạn bè**, chọn **Xin vào** rồi chờ chủ phòng chấp nhận. Có thể mời lại cùng người sau 5 giây.
+* Trong **Chat** của phòng, bấm mic và cấp quyền để nói chuyện. Người cùng phòng cần bật thoại để nghe nhau. Có thể tắt mic để chỉ nghe hoặc bấm × để rời. Bản APK 3.2 chưa có quyền thu âm. Trên điện thoại hãy dùng trình duyệt hỗ trợ AudioWorklet.
+* Vào bếp, chạm **Góc 1** để chuyển sang góc nhìn thứ ba. Mở **Thêm** để tạo dáng. Nút máy ảnh lưu hình bếp không kèm giao diện. Trong **Xếp quán**, mũi tên chỉ mặt trước của thiết bị.
+* **Pet** lớn lên tại các mốc 100, 400 và 1.000 XP của tài khoản. Bấm vào từng mốc để xem thử. **Cửa hàng** có 12 bộ mới. Áo và quần hoặc váy được bán riêng bằng vàng trong game.
+
 * Đăng ký bằng tên tài khoản và mật khẩu 6 chữ số. Tài khoản máy chủ cũ không được nhập lại. Không chia sẻ mật khẩu hoặc mã cá nhân.
 * Chọn nam hoặc nữ, đổi ngoại hình rồi mở thêm đồ qua nhiệm vụ. **Chibi từ ảnh AI** phân tích một chân dung trên thiết bị, gợi ý vài đặc điểm gần giống từ các tùy chọn có sẵn. Game chỉ lưu mã lựa chọn. Vào **Cửa hàng** để thử và mua đồ hiệu ứng bằng vàng.
 * Khi vào phòng, chat mặc định gửi trong phòng. Chọn Sảnh để nhắn cho mọi người. Tin nhắn hiện lại trên màn hình của cả người gửi.
@@ -29,7 +35,11 @@ Chỉ cho người tin cậy sửa workflow và ghi vào `main`. Có thể [yêu
 * **Bếp** có **Làm tự do** và **Mở quán**. Tạo phòng hoặc vào lại mã bắt đầu bằng B. Một quán online có tối đa bốn người, tự lưu độc lập với sảnh đấu. Mã bếp ngoại tuyến chỉ dùng được trên máy. Ai biết mã bếp đều có thể vào và thay đổi bố trí.
 * Kéo để nhìn hoặc dùng các phím mũi tên. Chạm vào chỗ muốn đặt, nhấn E để dùng tâm ngắm. Chọn nguyên liệu, chạm để rót hết hoặc giữ Rót để đong. Chạm vết đổ để lau. Đổi vị trí nguyên liệu trên kệ hoặc xếp quán trên lưới 9×8. Đổi góc nhìn bằng **Góc 1 / Góc 3**.
 * **Sổ món** cho phép ghim từng bước gợi ý. Bếp có sẵn trà đã ủ, bột đã ủ và cốt bánh đã nướng. Chọn **Dụng cụ** để khuấy, đóng nắp, nướng, cắt hoặc lưu món. Trong quán, xem đơn trên đầu khách, mang món tới gần bàn và chạm vào khách. Khách ăn xong mới để lại đánh giá và vàng nếu đạt yêu cầu.
-* Có thể chơi Caro trên cùng máy hoặc qua mạng. Chế độ thi nấu ăn đã được bỏ khỏi giao diện.
+* Chơi Caro trên cùng máy hoặc qua mạng. Chạm một lần để chọn, chạm lại chính ô đó để đánh. Với luật **Chặn 2 đầu**, một hàng từ 5 quân bị đối thủ chặn cả hai phía không được tính thắng. Mép bàn không tính là quân chặn.
+
+## Phòng thời gian thực
+
+Bom Hoa dùng chung kết nối ArenaLive và đường dự phòng HTTP của đấu súng. Chủ phòng mô phỏng trận, mỗi người gửi thao tác. Khi mất WebSocket, mức dùng Workers và D1 có thể tăng. RoomVoice là Durable Object riêng, kiểm tra tư cách thành viên phòng và chuyển tiếp âm thanh mono 16 kHz qua WebSocket bảo mật. Máy chủ không lưu bản ghi âm. Mỗi người đang nói gửi khoảng 16 KB/giây trước chi phí giao thức. Lưu lượng tăng theo số người nghe. Đây không phải cuộc gọi mã hóa đầu cuối. Theo dõi giới hạn Workers, Durable Objects và D1 trong Cloudflare khi tăng số phòng.
 
 ## Chạy web và máy chủ
 

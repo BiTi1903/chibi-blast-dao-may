@@ -170,3 +170,26 @@ test('Live movement requires the current seat and round and falls back when anot
  emit({});
  assert.deepEqual(events.pop(),[1008,'resync'])
 });
+
+test('A kitchen gesture is visible between syncs, expires and never enters the room save',async()=>{
+ const {sql,send,row}=await sandbox();
+ const {code}=await send({op:'pantry',action:'create'});
+ const sync=(data={},i=0)=>send({op:'pantry',code,action:'sync',...data},i);
+ await send({op:'pantry',code,action:'join'},1);
+ await sync({pose:'kiss'});
+ assert.equal((await sync({},1)).players[0].pose.kind,'kiss');
+ assert.ok(!row(code).frame.includes('pose'));
+ sql.prepare("UPDATE rooms SET p0=json_set(p0,'$.pose.at',1) WHERE code=?").run(code);
+ assert.equal((await sync({pose:'constructor'})).players[0].pose,undefined);
+ sql.close()
+});
+test('Bom Hoa starts on the selected board for guests without affecting shooting ranks',async()=>{
+ const {send,sql}=await sandbox();
+ const {code,token}=await send({op:'create'}),key={code,token,me:0};
+ const who=await send({op:'join',code},1);
+ const {round}=await send({op:'start',boom:5,...key});
+ const guest=await send({op:'sync',code,me:who.me,token:who.token},1);
+ assert.equal(guest.frame.boom,5);
+ await send({op:'finish',...key,round,frame:{boom:5,time:0,p:[{id:0,k:0,d:0},{id:1,k:0,d:0}]}});
+ assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM match_points').get().n,0);sql.close()
+});

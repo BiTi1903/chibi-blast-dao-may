@@ -25,12 +25,12 @@ export function studio({compact=false}={}){
   const m=mesh(p,a,c,x,y,z);if(!r)m.scale.set(w,h,d);return m
  }
  function cyl(p,x,y,z,r,h,c,b=r,n=28){
-  if(compact)n=Math.min(n,10);
+  if(compact)n=Math.min(n,r>=.20?16:10);
   const ratio=b/r,shape=geo('c'+n+'-'+ratio,()=>new T.CylinderGeometry(1,ratio,1,n));
   const m=mesh(p,shape,c,x,y,z);m.scale.set(r,h,r);return m
  }
  function ball(p,x,y,z,a,b,d,c,seg=18){
-  if(compact)seg=Math.min(seg,Math.max(a,b,d)>.4?10:7);
+  if(compact)seg=Math.min(seg,Math.max(a,b,d)>.30?14:8);
   const m=mesh(p,geo('b'+seg,()=>new T.SphereGeometry(1,seg,Math.max(compact?4:8,seg*.7|0))),c,x,y,z);m.scale.set(a,b,d);return m
  }
  function ring(p,x,y,z,r,t,c,flat=false,n=32){
@@ -56,7 +56,7 @@ export function studio({compact=false}={}){
   }
   return cached(textures,key,()=>{
    const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'),w,h,c);
-   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=compact?1:4;return t
+   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=compact?2:4;return t
   })
  }
  function flat(p,x,y,z,w,h,t,lay=false,transparent=false){
@@ -148,8 +148,8 @@ export function studio({compact=false}={}){
   return g
  }
  const orb=(p,x,y,z,r,c)=>ball(p,x,y,z,r,r,r,c);
- function petModel(parent,pet){
-  return makePet(parent,pet,{group,ball,bar,cyl,ring,glow,jewel,batch,mesh})
+ function petModel(parent,pet,stage=0){
+  return makePet(parent,pet,{group,ball,bar,cyl,ring,glow,jewel,batch,mesh},stage)
  }
  function star(p,x,y,z,r,c){
   const g=group(p,x,y,z);
@@ -244,7 +244,7 @@ export function studio({compact=false}={}){
   if(look[49]||coat===0){
    if(customer)cyl(a,0,.521,0,.276,.034,trim,.284,22)
   }
-  if(print&&print!==7){
+  if(print&&print!==7&&coat<21){
    const z=(!customer||coat===3)?.326:coat>=11?.316:.274;
    if(print===4){
     if(!customer||coat===3){
@@ -490,7 +490,10 @@ export function studio({compact=false}={}){
     const next=[.081*Math.cos(i*.47),.475+.081*Math.sin(i*.47),-.273-i*.013];bar(a,q,next,.029,peach);q=next
    }
   }
-  if(look[32])petModel(a,look[32]).position.set(.67,.434,.064);
+  if(look[32]&&!arenaKit){
+   const level=look[51]||0;
+   petModel(a,look[32],level).position.set(.69+.065*level,.45+.049*level,.064)
+  }
   if(name)label(a,0,2.128,0,1.28,.252,name,'#ffffff','#203d48');
   // Align each limb to its resting pose. Locomotion temporarily replaces the pose.
   const effects=group(a),arm=limbs[3];
@@ -607,6 +610,7 @@ export function studio({compact=false}={}){
    }
    batch(far);far.visible=false;
    const stride=gait();
+   if(rig==='kitchen')actor.joints={close,spine,knees};
    actor.ride=(x,z,yaw,dt,distance,busy=false,aim=0)=>{
     const p=stride(x,z,yaw,dt,a.scale.y,busy,aim);
     far.visible=distance>(far.visible?8:9)*a.scale.y;

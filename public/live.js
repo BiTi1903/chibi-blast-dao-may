@@ -1,13 +1,14 @@
 // Only movements use this path. A lost packet immediately falls back to
 // the regular API. One outstanding request keeps phones from building a backlog.
 export function arenaLink(){
- let socket,identity='',retryAt=0,checkpoint=0,pending;
+ let streaming=false,checkpointing=false,socket,identity='',retryAt=0,checkpoint=0,pending;
  function close(){
-  const old=socket;socket=null;identity='';
+  const old=socket;socket=null;streaming=false;identity='';
   if(old)old.close();
   pending?.(null)
  }
  async function exchange(payload,body){
+  checkpointing=false;
   if(typeof WebSocket==='undefined'||!payload.token||document.hidden)return null;
   const key=[payload.code,payload.round,payload.me,payload.token].join('.');
   if(identity&&identity!==key)close();
@@ -26,14 +27,14 @@ export function arenaLink(){
    }catch{return null}
   }
   if(socket?.readyState!==1||pending)return null;
-  if(Date.now()-checkpoint>9000){checkpoint=Date.now();return null}
+  if(Date.now()-checkpoint>9000){checkpoint=Date.now();checkpointing=streaming;return null}
   return new Promise(resolve=>{
    const timeout=setTimeout(close,950);
-   pending=result=>{clearTimeout(timeout);pending=null;resolve(result)};
+   pending=result=>{clearTimeout(timeout);pending=null;streaming=!!result;resolve(result)};
    try{socket.send(body)}catch{close()}
   })
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)close()});
  window.addEventListener('pagehide',close);
- return {exchange,close}
+ return {exchange,close,checkpointing:()=>checkpointing,connected:()=>socket?.readyState===1&&streaming}
 }

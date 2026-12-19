@@ -48,6 +48,8 @@ test('Two authenticated players exchange game phrases, reactions and a targeted 
  for(const options of Object.values(phrases)){
   for(const text of options)assert.equal((await (await call(a,{text})).json()).chat.at(-1).text,text)
  }
+ assert.deepEqual(reactions,['cry','sad','smirk','laugh']);
+ for(const text of ['Xin chào','Đợi mình nhé'])await call(a,{text});
  for(const emote of reactions){
   await call(a,{emote});
   assert.equal((await (await call(b)).json()).chat.at(-1).emote,emote)

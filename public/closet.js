@@ -21,9 +21,9 @@ export const options=[
  [4,'Kính','Không|Kính tròn|Kính vàng|Kính hồng|Kính đen',null,1],
  [4,'Mũ','Không|Mũ nồi|Tai mèo|Tai thỏ|Vương miện|Hào quang|Bánh kem|Mũ phi công',null,1],
  [0,'Kẹp tóc','Không|Hoa cúc|Nơ|Sao băng|Trái tim|Kẹo dâu|Tia chớp|Đôi sao',null,1],
- [3,'Áo','Áo thun|Thủy thủ|Hoodie|Yếm|Áo khoác|Áo len|Áo công chúa|||||Khoác dâu kem|Thợ máy đồng|Lụa sen|Đua đêm|Vũ khúc trăng|Giáp băng|Đầm Thiên Hà|Áo Choàng Hoàng Gia|Phượng Hoàng Lửa|Chiến Thần Quang Minh',null,2],
+ [3,'Áo','Áo thun|Thủy thủ|Hoodie|Yếm|Áo khoác|Áo len|Áo công chúa|||||Khoác dâu kem|Thợ máy đồng|Lụa sen|Đua đêm|Vũ khúc trăng|Giáp băng|Đầm Thiên Hà|Áo Choàng Hoàng Gia|Phượng Hoàng Lửa|Chiến Thần Quang Minh|Cô dâu Ngọc Lan|Chú rể Dạ Yến|Nơ Ballet|Varsity Đại Dương|Lụa Anh Đào|Street Đường Đua|Đầm Dạ Hội|Vest Champagne|Áo Khoác Kẹo Bông|Hoodie Matcha|Đầm Công Chúa Băng|Hoàng Tử Ánh Trăng',null,2],
  [3,'Màu áo',clothColors,fabrics,5],
- [3,'Quần và váy','Quần ngắn|Váy xòe|Jean|Váy tầng|Sọc thể thao|Váy voan|||||Váy dâu tây|Quần thợ máy|Váy lá sen|Quần đua|Váy trăng non|Giáp tuyết|Váy Ngân Hà|Quần Hoàng Đế|Váy Phượng Hoàng|Giáp Quang Minh',null,2],
+ [3,'Quần và váy','Quần ngắn|Váy xòe|Jean|Váy tầng|Sọc thể thao|Váy voan|||||Váy dâu tây|Quần thợ máy|Váy lá sen|Quần đua|Váy trăng non|Giáp tuyết|Váy Ngân Hà|Quần Hoàng Đế|Váy Phượng Hoàng|Giáp Quang Minh|Váy cưới Ngọc Lan|Quần Dạ Yến|Váy tầng Ballet|Quần Đại Dương|Váy lụa Anh Đào|Cargo Đường Đua|Váy Dạ Hội|Quần Champagne|Váy Kẹo Bông|Jogger Matcha|Váy Công Chúa Băng|Quần Ánh Trăng',null,2],
  [3,'Giày dép','Sneaker|Ủng|Giày nơ|Giày gấu|Dép thỏ|Ánh kim|Ba lê ngọc|Giày phản lực|Hài băng|Bốt sét|Hài Thủy Tinh Sao|Bốt Thiên Thần',null,2],
  [4,'Hoa tai','Không|Ngọc trai|Vòng vàng|Dâu tây|Trái tim|Sao'],
  [4,'Vòng cổ','Không|Ngọc biển|Nơ hồng|Trái tim|Mặt trời|Cà vạt'],
@@ -51,9 +51,9 @@ export const options=[
  [3,'Họa tiết áo','Trơn|Trái tim|Ngôi sao|Hoa nhỏ|Sọc ngang|Gấu con|Nơ|Cánh chim',null,2],
  [3,'Màu viền',clothColors,fabrics,5]
 ].map(([group,name,items,colors,free],i)=>({slot:i+7,group,name,list:items.split('|'),colors,free:free??([4,6].includes(group)?1:2)}));
-export const lookLength=8+options.length;
+export const lookLength=9+options.length;
 export const outfitOrder=[21,22,48,49,23,46,24,47];
-export const cleanLook=look=>Array.from({length:lookLength},(_,i)=>Math.max(0,Math.min(i<7||i===50?3:options[i-7].list.length-1,Number(look?.[i])|0)));
+export const cleanLook=look=>Array.from({length:lookLength},(_,i)=>Math.max(0,Math.min(i<7||i>=50?3:options[i-7].list.length-1,Number(look?.[i])|0)));
 // Numeric positions in existing saves never shift. Empty titles are retired IDs.
 // Within each list the first 'free' entries are available on the first fitting.
 const cuts={
@@ -66,8 +66,8 @@ const cuts={
  18:[[0,1,3],[0,2,4]],
  19:[[0,2,3,4,5],[0,1,6,7]],
  20:[[0,1,2,4,5],[0,3,6,7]],
- 21:[[1,3,6,11,13,15,17,19],[2,0,4,5,12,14,16,18,20]],
- 23:[[1,3,5,10,12,14,16,18],[0,2,4,11,13,15,17,19]],
+ 21:[[1,3,6,11,13,15,17,19,21,23,25,27,29,31],[2,0,4,5,12,14,16,18,20,22,24,26,28,30,32]],
+ 23:[[1,3,5,10,12,14,16,18,20,22,24,26,28,30],[0,2,4,11,13,15,17,19,21,23,25,27,29,31]],
  24:[[2,3,4,6,8,10],[0,1,5,7,9,11]],
  25:[[0,1,3,4],[0,2,5]],
  26:[[0,2,3],[0,1,4,5]],
@@ -126,8 +126,8 @@ const rewards={
 // Prices are in earned coins. Purchasing one piece never grants lower IDs.
 const prices={
  7:{9:600,11:600},
- 21:{13:900,14:900,15:1600,16:1600,17:4800,18:4800,19:6200,20:6200},
- 23:{12:750,13:750,14:1200,15:1200,16:4200,17:4200,18:5400,19:5400},
+ 21:{13:900,14:900,15:1600,16:1600,17:4800,18:4800,19:6200,20:6200,21:2400,22:2400,23:980,24:980,25:1450,26:1450,27:1800,28:1800,29:750,30:750,31:2600,32:2600},
+ 23:{12:750,13:750,14:1200,15:1200,16:4200,17:4200,18:5400,19:5400,20:2200,21:2200,22:850,23:850,24:1200,25:1200,26:1600,27:1600,28:600,29:600,30:2300,31:2300},
  24:{8:550,9:550,10:3600,11:3600},
  28:{11:2200,12:2200,13:6500,14:6500},
  41:{7:2800,8:2800},

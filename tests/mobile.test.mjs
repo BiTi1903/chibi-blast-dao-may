@@ -51,7 +51,8 @@ test('3 Anh Em exposes an absolute JPG for social previews and a matching app do
  const tags=Object.fromEntries([...page.matchAll(/<meta (?:name|property)="([^"]+)" content="([^"]+)"/g)].map(([,key,value])=>[key,value]));
  assert.equal(tags['og:url'],home);
  assert.equal(tags['og:title'],'3 Anh Em');
- assert.equal(tags['og:image'],home+'art/3-anh-em.jpg');
+ assert.equal(tags['og:image'],home+'art/3-anh-em.jpg?v=chibi2');
+ assert.equal(tags['og:image:secure_url'],tags['og:image']);
  assert.equal(tags['og:image:type'],'image/jpeg');
  assert.equal(tags['twitter:card'],'summary_large_image');
  assert.equal(tags['twitter:image'],tags['og:image']);

@@ -55,8 +55,8 @@ async function ranking(db,id,kind){
 }
 const makeCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),i=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[i%32]).join('');
 const playerAt=(r,id)=>r.a===id?0:r.b===id?1:-1;
-function freshRound(kind,n=0){
- return {mid:crypto.randomUUID(),kind,n,turn:n%2,board:Array(side*side).fill(0),last:-1,seq:0,
+function freshRound(kind,n=0,blockBoth=false){
+ return {mid:crypto.randomUUID(),kind,n,blockBoth,turn:n%2,board:Array(side*side).fill(0),last:-1,seq:0,
   ready:[false,false],start:0,until:0,winner:null,again:[false,false]}
 }
 async function results(db,r,s){
@@ -67,7 +67,7 @@ export async function duelApi(req,db){
  if(req.method!=='POST'||!req.headers.get('content-type')?.includes('application/json'))return fail('Yêu cầu không hợp lệ.',405);
  const id=await sessionId(req,db);
  if(!id)return fail('Đăng nhập lại để đấu hạng.',401);
- const body=await req.text();if(body.length>32000)return fail('Món quá lớn.',413);
+ const body=await req.text();if(body.length>32000)return fail('Dữ liệu quá lớn.',413);
  let d;try{d=JSON.parse(body)}catch{return fail('Dữ liệu không hợp lệ.')}
  if(!d||typeof d!=='object')return fail('Dữ liệu không hợp lệ.');
  if(d.op==='rank')return ranking(db,id,d.kind);
@@ -81,15 +81,16 @@ export async function duelApi(req,db){
   const self={name:viewName(who.name),hero,look:lookFor(hero,who.look)};
   if(d.op!=='join'&&kind!=='caro')return fail('Chọn trò chơi.');
   if(d.op==='join'&&!/^[A-Z0-9]{6}$/.test(code))return fail('Mã phòng gồm 6 ký tự.');
+  const blockBoth=d.blockBoth===true;
   if(d.op!=='create'){
    const r=await single(db,`UPDATE duels SET b=?,open=0,touched=?,state=json_set(state,'$.players[1]',json(?))
-    WHERE code=(SELECT code FROM duels WHERE kind='caro' AND b IS NULL AND a<>? AND touched>? AND (CASE WHEN ?='join' THEN code=? ELSE open=1 AND kind=? END)
-    ORDER BY touched LIMIT 1) AND b IS NULL RETURNING *`,id,t,JSON.stringify(self),id,t-45000,d.op,code,kind||'');
+    WHERE code=(SELECT code FROM duels WHERE kind='caro' AND b IS NULL AND a<>? AND touched>? AND (CASE WHEN ?='join' THEN code=? ELSE open=1 AND kind=? AND coalesce(json_extract(state,'$.blockBoth'),0)=? END)
+    ORDER BY touched LIMIT 1) AND b IS NULL RETURNING *`,id,t,JSON.stringify(self),id,t-45000,d.op,code,kind||'',+blockBoth);
    if(r)return send(r);
    if(d.op==='join')return fail('Phòng đã đủ người, đã đóng hoặc là phòng của bạn.',404)
   }
   await update(db,'DELETE FROM duels WHERE touched<? OR (a=? AND b IS NULL)',t-86400000,id);
-  const state=JSON.stringify({...freshRound(kind),players:[self]});
+  const state=JSON.stringify({...freshRound(kind,0,blockBoth),players:[self]});
   for(let i=0;i<5;i++){
    const k=makeCode();if(/^\d+$/.test(k))continue;
    const r=await single(db,'INSERT OR IGNORE INTO duels(code,kind,a,state,touched,open) VALUES(?,?,?,?,?,?) RETURNING *',k,kind,id,state,t,+(d.op==='find'));
@@ -112,7 +113,7 @@ export async function duelApi(req,db){
  if(s.winner!==null&&d.op==='again')await results(db,r,s);
  if(d.op==='again'&&s.winner!==null&&!s.left){
   s.again[me]=true;
-  if(s.again.every(Boolean))Object.assign(s,freshRound(s.kind,s.n+1),{line:null,reason:'',cancelled:false})
+  if(s.again.every(Boolean))Object.assign(s,freshRound(s.kind,s.n+1,s.blockBoth),{line:null,reason:'',cancelled:false})
  }else if(d.op==='leave'){
   if(s.winner===null){s.winner=1-me;s.reason='Đối thủ đã rời';s.cancelled=!s.start||t<s.start||s.seq<2}
   s.left=true
@@ -123,7 +124,7 @@ export async function duelApi(req,db){
   }else if(d.op==='move'){
    if(!s.start||s.kind!=='caro'||s.turn!==me||d.seq!==s.seq||!Number.isInteger(d.i)||s.board[d.i]!==0)return fail('Ô đã chọn hoặc chưa đến lượt.',409);
    s.board[d.i]=me+1;s.seq++;s.last=d.i;
-   s.line=winningLine(s.board,d.i);
+   s.line=winningLine(s.board,d.i,s.blockBoth);
    if(s.line)s.winner=me;else if(s.seq===s.board.length)s.winner=-1;
    else{s.turn=1-me;s.until=t+35000}
 

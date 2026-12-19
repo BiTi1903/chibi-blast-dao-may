@@ -2,8 +2,11 @@
 .duelMenu button,.duelMenu input{min-height:44px;border-radius:14px;padding:6px 12px}
 .duelMenu>div:not(.versus),.rankTabs{display:flex;gap:6px}
 .duelMenu input{min-width:0;width:1px;flex:1;border:2px solid #ccc1f7;text-transform:uppercase}
-.versus{font-size:44px;background:linear-gradient(145deg,#ffeebb,#fff5dd);border-radius:20px;color:#4e317c}
-.versus b{color:#ed4664}.versus em{color:#1571cb;font-style:normal}
+.caroRules{padding:4px;background:#ebe7fb;border-radius:17px}
+.caroRules button{flex:1;background:transparent;color:#50397e;font-size:15px}
+.caroRules button[aria-pressed=true]{background:#633fc1;color:white;box-shadow:0 3px #412887}
+#caroHelp{font-size:14px;line-height:1.35}
+#caroHint{grid-column:1/-1;font-size:13px;color:#fff;line-height:1.25}
 .rankTabs{margin-bottom:14px;flex-wrap:wrap}.rankTabs button{flex:1 1 28%;font-size:13px;min-height:38px;padding:4px 8px;white-space:nowrap}
 #rankRows{display:grid;gap:6px;margin-bottom:14px}
 #rankRows>div{display:flex;align-items:center;gap:10px;padding:12px;border-radius:15px;background:#e2ebfa}
@@ -44,7 +47,14 @@
  .duelSide button{padding:4px 8px}
 }
 
-/* A drag is a preview. Only pointer-up commits the move. */
+/* Keep the candidate visible between taps, including after pointer capture ends. */
+#caroBoard.turn .chosenCell{background:#ffdf85;box-shadow:inset 0 0 0 2px #ce8119}
+#caroBoard .chosenCell:not(.preview)::after{content:attr(data-mark);opacity:.68}
+#caroBoard .chosenCell[data-mark="○"]{color:#066ebd}
+@media(orientation:landscape) and (max-height:360px){
+ #caroHint{font-size:12px}
+ .duelSide header b{font-size:12px}
+}
 #caroBoard.turn button{touch-action:none}
 #caroBoard.turn .v0.preview{position:relative;background:#ffdb6d;box-shadow:inset 0 0 0 2px #de8e25;z-index:1}
 #caroBoard .preview:after{position:absolute;left:50%;bottom:calc(100% + 15px);transform:translateX(-50%);pointer-events:none;content:attr(data-mark);font:900 24px/38px Nunito;width:38px;color:#173e6c;background:#fffbea;border:2px solid #183664;border-radius:13px;box-shadow:0 3px 0 #17335366}

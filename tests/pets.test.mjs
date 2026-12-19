@@ -39,3 +39,20 @@ test('Each companion unlocks by progress, fits the viewer and reacts after scene
  }
  s.dispose(scene)
 });
+
+test('Pet evolution follows saved XP for every companion and does not alter old outfit slots',async()=>{
+ const {player,petMilestones}=await import('../public/player.js');
+ const scene=new Scene(),s=studio();
+ for(let stage=0;stage<4;stage++){
+  const u=player({xp:petMilestones[stage],look:Array(51).fill(0)});
+  assert.equal(u.look[51],stage);
+  for(let id=1;id<=7;id++){
+   const pet=s.petModel(scene,id,stage);
+   pet.animate(.53);
+   assert.equal(pet.scale.x,1+.165*stage);
+   assert.ok(new Box3().setFromObject(pet,true).max.y<.85);
+   s.clear(pet);pet.removeFromParent()
+  }
+ }
+ s.dispose(scene)
+});

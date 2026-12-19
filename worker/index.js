@@ -192,7 +192,9 @@ export async function room(req,db){
  if(!me){
   fields.push('touched=?','arena=?');args.push(t,limit(d.arena,7));
   for(let i=1;i<slots.length;i++){fields.push("p"+i+"=CASE WHEN json_extract(p"+i+",'$.t')<? THEN NULL ELSE p"+i+" END");args.push(cut)}
-  if(d.op==='start'){guard=" AND phase='lobby' AND coalesce(json_extract(frame,'$.duel'),0)=0";fields.push("phase='playing'","round=round+1","frame=NULL")}
+  if(d.op==='start'){guard=" AND phase='lobby' AND coalesce(json_extract(frame,'$.duel'),0)=0";fields.push("phase='playing'","round=round+1","frame=?");
+   const boom=limit(d.boom,6);args.push(boom?JSON.stringify({boom}):null)
+  }
   else if(d.op==='reset'){guard=" AND phase!='lobby'";fields.push("phase='lobby'","frame=NULL")}
   else if(d.frame){guard=" AND phase='playing'";
    fields.push('frame=?');args.push(JSON.stringify(d.frame));
@@ -239,7 +241,7 @@ export async function room(req,db){
    if(raceDone)await recordPoints(db,'maze-'+await hashText(row.host)+'-'+track.start,'maze',members,track.winner);
    else{
     const frame=JSON.parse(row.frame),players=frame?.p;
-    if(frame?.time===0&&Array.isArray(players)&&players.length===members.length&&members.every(q=>players.some(p=>p?.id===q.id&&!p.bot&&Number.isInteger(p.k)&&p.k>=0&&p.k<=10&&Number.isInteger(p.d)&&p.d>=0))&&players.reduce((v,p)=>v+p.k-p.d,0)===0){
+    if(!frame?.boom&&frame?.time===0&&Array.isArray(players)&&players.length===members.length&&members.every(q=>players.some(p=>p?.id===q.id&&!p.bot&&Number.isInteger(p.k)&&p.k>=0&&p.k<=10&&Number.isInteger(p.d)&&p.d>=0))&&players.reduce((v,p)=>v+p.k-p.d,0)===0){
      const [a,b]=players.slice().sort((a,b)=>b.k-a.k||a.d-b.d);
      await recordPoints(db,'arena-'+await hashText(row.host)+'-'+row.round,'arena',members,a.k===b.k&&a.d===b.d?-1:a.id)
     }

@@ -14,11 +14,17 @@ async function request(data){
 export function bootDuels({user,save,panel,close,tone,toast,esc,inviteOnline,busy}){
  const stage=$('#duels'),lobby=$('#lobby');
  let round,timer,countdown,joined=false,shift=0,previous='',working=false,pending,searching=false;
+ let blockBoth=false,selected=null,submitting=false;
  function room(code=''){
   if(busy()){toast('Rời phòng hiện tại trước nhé.');return}
-  panel(title.caro+' · 1 đấu 1','<div class="duelMenu"><div class="versus caro"><b>✕</b> · · · <em>○</em></div><strong>5 quân thẳng hàng</strong>'+
+  panel(title.caro+' · 1 đấu 1','<div class="duelMenu"><div class="caroRules" role="group" aria-label="Luật thắng">'+
+   ['Tự do','Chặn 2 đầu'].map((label,i)=>'<button data-pvp="rule" data-val="'+i+'" aria-pressed="'+(!!i===blockBoth)+'">'+label+'</button>').join('')+
+   '</div><small id="caroHelp">'+ruleText()+'</small>'+
   (offline?'':button('find','Tìm đối thủ','yellow')+button('create','Tạo phòng riêng')+'<div><input id="duelPin" placeholder="Mã phòng" aria-label="Mã phòng" maxlength="6" autocapitalize="characters" value="'+esc(code)+'">'+button('join','Vào','blue')+'</div>')+
   button('local','Hai người cùng máy')+'</div>','duels')
+ }
+ function ruleText(){
+  return blockBoth?'5+ quân thẳng hàng, không bị chặn cả hai đầu.':'5+ quân thẳng hàng là thắng.'
  }
  function selfStageRow(k){
   if(k==='diff'){
@@ -79,7 +85,7 @@ export function bootDuels({user,save,panel,close,tone,toast,esc,inviteOnline,bus
   }
  }
  function hide(){
-  resetDrag();portraits.clear();
+  resetDrag();clearSelection();portraits.clear();
   clearTimeout(timer);round=null;previous='';pending=null;joined=false;
   clearTimeout(countdown);close();stage.hidden=true;lobby.hidden=false;stage.replaceChildren()
  }
@@ -121,12 +127,14 @@ export function bootDuels({user,save,panel,close,tone,toast,esc,inviteOnline,bus
   const hash=[s.mid,s.seq,s.winner,s.players.length,s.start,s.ready,s.again,s.left].join('|');
   if(hash===previous)return;
   previous=hash;
+  resetDrag();clearSelection();
   stage.hidden=false;
   if(!stage.firstElementChild){
    stage.innerHTML='<section class="duelSide"><header>'+button('back','‹ Sảnh')+'<b>'+title.caro+'</b></header></section>'+
     '<div id="caroBoard">'+s.board.map((_,i)=>'<button data-pvp="move" data-val="'+i+'"></button>').join('')+'</div>'
   }
   const panel=stage.firstElementChild,board=stage.lastElementChild;
+  panel.querySelector('header b').textContent=s.blockBoth?'Chặn 2 đầu':'Caro tự do';
   // Keep the header, chat button and board cells mounted across moves.
   while(panel.lastChild!==panel.firstChild)panel.lastChild.remove();
   panel.insertAdjacentHTML('beforeend',s.players.map((q,i)=>
@@ -134,7 +142,7 @@ export function bootDuels({user,save,panel,close,tone,toast,esc,inviteOnline,bus
    (s.local?'':'<canvas class="duelAvatar" data-seat="'+i+'" aria-hidden="true" width="144" height="144"></canvas>')+
    '<b>'+(i?'○':'✕')+'</b><span>'+esc(q.name)+'</span><small>'+
    (s.ready[i]&&!s.start?'✓':!s.local&&i===s.me?'Bạn':'')+'</small></div>'
-  ).join('')+'<strong aria-live="polite">'+status(s)+' <time></time></strong>'+action(s));
+  ).join('')+'<strong aria-live="polite">'+status(s)+' <time></time></strong>'+(playing&&(s.local||s.turn===s.me)?'<small id="caroHint" aria-live="polite">Chạm 2 lần cùng ô</small>':'')+action(s));
   if(!s.local)showPlayers(s.players);
   board.classList.toggle('turn',!!playing&&(s.local||s.turn===s.me));
   s.board.forEach((v,i)=>{
@@ -147,13 +155,30 @@ export function bootDuels({user,save,panel,close,tone,toast,esc,inviteOnline,bus
  }
  function local(){
   clearTimeout(timer);close();lobby.hidden=true;previous='';
-  round={kind:'caro',players:[{name:user.name},{name:'Bạn chơi'}],board:Array(side**2).fill(0),local:true,me:0,turn:round?.local?1-round.opening:0,seq:0,start:1,winner:null,again:[],ready:[]};
+  round={kind:'caro',blockBoth,players:[{name:user.name},{name:'Bạn chơi'}],board:Array(side**2).fill(0),local:true,me:0,turn:round?.local?1-round.opening:0,seq:0,start:1,winner:null,again:[],ready:[]};
   round.opening=round.turn;redraw()
  }
+ function clearSelection(){
+  if(selected){selected.classList.remove('chosenCell');selected.removeAttribute('aria-pressed')}
+  selected=null;submitting=false
+ }
+ // A selection stays local. Only the second tap on the same empty cell sends a move.
  function play(i){
-  const s=round;if(!s.start||s.board[i]||s.winner!==null)return;
-  if(!s.local){if(s.turn===s.me)send('move',{i,seq:s.seq});return}
-  s.seq++;s.last=i;s.board[i]=s.turn+1;s.line=winningLine(s.board,i);
+  const s=round;
+  if(!s?.start||submitting||s.board[i]!==0||s.winner!==null||(!s.local&&s.turn!==s.me))return;
+  const cell=stage.lastElementChild.children[i];
+  if(selected!==cell){
+   clearSelection();selected=cell;
+   cell.dataset.mark=s.turn?'○':'✕';
+   cell.classList.add('chosenCell');cell.setAttribute('aria-pressed','true');
+   $('#caroHint').textContent='Chạm lại để đánh';
+   return
+  }
+  if(!s.local){
+   submitting=true;$('#caroHint').textContent='Đang đánh…';
+   send('move',{i,seq:s.seq,mid:s.mid});return
+  }
+  s.seq++;s.last=i;s.board[i]=s.turn+1;s.line=winningLine(s.board,i,s.blockBoth);
   if(s.line||s.seq===s.board.length){
    s.winner=s.line?s.turn:-1;user.localStats??=[0,0,0];user.localStats[s.line?s.turn:2]++;save();tone(688,.22,1220)
   }else s.turn=1-s.turn;
@@ -180,13 +205,22 @@ export function bootDuels({user,save,panel,close,tone,toast,esc,inviteOnline,bus
    round=data;redraw()
   }catch(err){
    if(prev!==round)return;
+   if(op==='move'){
+    submitting=false;
+    if($('#caroHint'))$('#caroHint').textContent='Chạm lại để thử lại';
+   }
    if(err.status===409&&op!=='poll'&&!extra.retry)pending=op==='move'?['poll',{}]:[op,{...extra,retry:true}];
    else if((err.status===401||err.status===404)&&round){hide();toast(err.message)}
    else if(op!=='poll')toast(err.status?err.message:'Mất kết nối, thử lại nhé.')
   }finally{
    working=false;
    if(round&&!round.local){
-    if(pending){const next=pending;pending=null;timer=setTimeout(()=>send(...next),100)}
+    if(pending){
+     const next=pending;pending=null;
+     const stale=next[0]==='move'&&(next[1].mid!==round.mid||next[1].seq!==round.seq||round.winner!==null);
+     if(stale)clearSelection();
+     timer=setTimeout(()=>stale?send('poll'):send(...next),0)
+    }
     else if(!round.left)timer=setTimeout(()=>send('poll'),document.hidden?12000:round.start&&round.winner===null?850:1900)
    }
   }
@@ -226,6 +260,12 @@ export function bootDuels({user,save,panel,close,tone,toast,esc,inviteOnline,bus
   const op=b.dataset.pvp,v=b.dataset.val;
   if(op==='move'&&e.detail)return;
   tone();
+  if(op==='rule'){
+   blockBoth=v==='1';
+   for(const el of document.querySelectorAll('.caroRules button'))el.setAttribute('aria-pressed',String(el===b));
+   $('#caroHelp').textContent=ruleText();return
+  }
+  if(op==='create'||op==='find')return send(op,{blockBoth});
   if(op==='local'||(op==='again'&&round.local))return local();
   if(op==='move')return play(+v);
   if(op==='rank')return rank(v);

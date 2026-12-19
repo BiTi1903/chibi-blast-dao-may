@@ -1,3 +1,5 @@
+import {openVoice} from './voice.js';
+export {RoomVoice} from './voice.js';
 export {ArenaLive} from './live.js';
 import game from './index.js';
 import {ready} from './bootstrap.js';
@@ -17,10 +19,14 @@ const schema = [
 const routes = new Set(['/api/profile', '/api/duel', '/api/room']);
 export default {
   async fetch(request, env) {
-    const path = new URL(request.url).pathname;
-    if (/^\/api\/live\/[A-Z0-9]{6}$/.test(path)) {
-      if(request.headers.get('Upgrade')?.toLowerCase()!=='websocket'||request.headers.get('Origin')!=='https://biti1903.github.io')
+    const url=new URL(request.url),path=url.pathname;
+    const voice=/^\/api\/voice\/(arena|kitchen|caro)\/([A-Z0-9]{6})$/.exec(path);
+    if (voice||/^\/api\/live\/[A-Z0-9]{6}$/.test(path)) {
+      const origin=request.headers.get('Origin');
+      const local=url.hostname==='127.0.0.1'&&origin===url.origin;
+      if(request.headers.get('Upgrade')?.toLowerCase()!=='websocket'||!local&&origin!=='https://biti1903.github.io')
         return new Response(null,{status:403});
+      if(voice)return openVoice(request,env,voice[1],voice[2]);
       return env.ARENAS.getByName(path.slice(-6)).fetch(request)
     }
     if (!routes.has(path)) {

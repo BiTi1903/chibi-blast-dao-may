@@ -1,3 +1,4 @@
+import {sticker,messageLine} from './stickers.js';
 import {chatText,EMOTES,reactions} from './chat.js';
 export {EMOTES,reactions};
 export const phrases={
@@ -27,7 +28,6 @@ const face=icon('<path fill="white" d="M6 18.5 3 21l.8-5A9 9 0 0 1 2 10.8C2 5.8 
 const bell=icon('<path d="M6 9a6 6 0 0 1 12 0c0 5 1 5 2 7H4c1-2 2-2 2-7Zm4 11q2 2 4 0"/><path class="quietLine" d="M3 3 21 21"/>');
 const cross=icon('<path d="m6 6 12 12M6 18 18 6"/>');
 const arrow=icon('<path d="m3 3 18 9-18 9 3-9-3-9Zm3 9h14"/>');
-const label=msg=>msg.text||(EMOTES[msg.emote]?.[0]||'')+(msg.targetName?' → '+msg.targetName:'');
 
 // Each input keeps only the lobby and the current room. Never carry a draft
 // across an invite, a rematch with a different code, or a room exit.
@@ -42,7 +42,7 @@ export function switchDraft(input,drafts,{key,hint,room}){
  input.placeholder=hint;
  return prev!==key
 }
-export function bootGameChat({offline,send,markRead,enter,tone,accept,currentRoom}){
+export function bootGameChat({offline,send,markRead,enter,tone,accept,currentRoom,displayName}){
  const roots=Object.keys(slots).map(id=>document.getElementById(id)).filter(Boolean);
  const toggle=document.createElement('button');
  toggle.id='gameChatToggle';toggle.type='button';
@@ -57,7 +57,7 @@ export function bootGameChat({offline,send,markRead,enter,tone,accept,currentRoo
  panel.innerHTML='<div class="gcHead"><b id="gameChatTitle">'+(offline?'Chat trên máy':'Chat chung')+'</b>'+
   '<button type="button" class="gcMute">'+bell+'</button><button type="button" class="gcClose" aria-label="Đóng chat">'+cross+'</button></div>'+
   '<div class="gcFeed" role="log" aria-live="polite" aria-label="Tin nhắn"></div>'+
-  '<div class="gcPhrases"></div><div class="gcEmotes">'+reactions.map(k=>'<button type="button" data-reaction="'+k+'" aria-label="'+EMOTES[k][1]+'">'+EMOTES[k][0]+'</button>').join('')+'</div>'+
+  '<div class="gcPhrases"></div><div class="gcEmotes">'+reactions.map(k=>'<button type="button" data-reaction="'+k+'" aria-label="'+EMOTES[k][1]+'">'+sticker(k)+'</button>').join('')+'</div>'+
   '<form><input maxlength="80" aria-label="Tin nhắn" autocomplete="off" enterkeyhint="send" placeholder="'+(offline?'Chỉ hiện trên máy này…':'Nhắn với mọi người…')+'"><button type="submit" aria-label="Gửi tin nhắn">'+arrow+'</button></form>';
  const pop=document.createElement('div');
  pop.id='gameChatPop';pop.hidden=true;pop.setAttribute('role','status');
@@ -78,10 +78,10 @@ export function bootGameChat({offline,send,markRead,enter,tone,accept,currentRoo
   try{localStorage.setItem('anh3.quietChat',quiet?'1':'0')}catch{}
  };
  function notify(msg){
-  if(!game&&msg.from!==me||!panel.hidden||document.hidden||document.querySelector('dialog[open]')||msg.emote==='invite')return;
+  if(!panel.hidden||document.hidden||document.querySelector('dialog[open]')||msg.emote==='invite')return;
   if(msg.from!==me&&(quiet||msg.target&&msg.target!==me))return;
-  pop.querySelector('b').textContent=msg.from===me?'Bạn':msg.name;
-  pop.querySelector('span').textContent=label(msg);
+  pop.querySelector('b').textContent=msg.from===me?displayName():msg.name;
+  messageLine(pop.querySelector('span'),msg);
   pop.classList.toggle('gcReaction',!!msg.emote&&!msg.text);
   pop.hidden=false;
   for(const animation of pop.getAnimations?.()||[])animation.currentTime=0;
@@ -96,8 +96,8 @@ export function bootGameChat({offline,send,markRead,enter,tone,accept,currentRoo
    if(existing.delete(key))continue;
    const row=document.createElement('div'),name=document.createElement('b'),line=document.createElement('span');
    row.dataset.id=key;row.classList.toggle('mine',m.from===me);
-   name.textContent=m.from===me?'Bạn':m.name;
-   line.textContent=label(m);row.append(name,line);
+   name.textContent=m.from===me?displayName():m.name;
+   messageLine(line,m);row.append(name,line);
    if(m.emote==='invite'&&m.roomCode&&m.roomCode!==currentRoom()?.code&&m.from!==me){
     const b=document.createElement('button');b.type='button';b.textContent='Vào';
     b.onclick=()=>{close();accept(m)};row.append(b)
@@ -172,7 +172,7 @@ export function bootGameChat({offline,send,markRead,enter,tone,accept,currentRoo
    close();pop.hidden=true;game=next;panel.dataset.game=game;feed.replaceChildren();
    enter();
    if(!game){toggle.remove();return}
-   $('.gcPhrases').replaceChildren(...phrases[game].map(text=>{
+   $('.gcPhrases').replaceChildren(...(root.classList.contains('bloom')?['Né bom!','Chạy thôi!','Chơi lại nhé?']:phrases[game]).map(text=>{
     const b=document.createElement('button');
     b.type='button';b.textContent=b.dataset.phrase=text;return b
    }))

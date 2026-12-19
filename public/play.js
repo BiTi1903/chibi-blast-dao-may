@@ -1,7 +1,8 @@
+import {arenaNames,gunStats} from './arena-config.js';
+export {arenaNames,gunStats};
 import {createArena3D,unit,shotY,coverHeight} from './arena3d.js';
 import {nightScore} from './score.js';
 import {colors,defaults as names} from './art.js';
-export const arenaNames=['3 Anh Em','Bến Cảng','Trạm Gió','Vườn Đào','Băng Trôi','Đồi Kẹo','Đêm Sao','Suối Cát'];
 const palettes=[
  ['#f1d59d','#65ceef','#ff9862','#24bdde'],['#bed6e3','#60bcf1','#e8ae47','#2796be'],
  ['#8bd39c','#70cdab','#ff9572','#5abfa3'],['#ffd3dc','#e681ad','#9a85d9','#f28aa2'],
@@ -13,7 +14,6 @@ export function miniMap(i){
  const [floor,c1,c2]=palettes[i];
  return '<svg aria-hidden="true" viewBox="0 0 1320 760"><rect width="1320" height="760" rx="65" fill="'+floor+'"/>'+maps[i].map(([x,y,w,h],k)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+(k%2?c2:c1)+'" rx="14" stroke="#183654" stroke-width="12"/>').join('')+spawns.map(([x,y],k)=>'<circle cx="'+x+'" cy="'+y+'" r="30" fill="'+(k?'#ef476f':'#139d5f')+'" stroke="#fff" stroke-width="10"/>').join('')+'</svg>'
 }
-export const gunStats=([d=0,s=0,m=0]=[])=>({damage:2,reload:(12-d)/10,delay:.2-.018*s,mag:16+4*m});
 const $=q=>document.querySelector(q),canvas=$('#arena'),ctx=canvas.getContext('2d'),W=1320,H=760,R=25;
 const maps=[
  [[202,155,156,62],[962,543,156,62],[202,543,156,62],[962,155,156,62],[421,285,72,182],[827,285,72,182],[566,120,188,60],[566,580,188,60],[112,345,64,64],[1144,345,64,64],[624,343,72,72]],
@@ -285,32 +285,11 @@ function box(x,y,w,h,r,fill,stroke,l=2){
  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=l;ctx.stroke()}
 }
 function dot(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill()}
-function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
 function label(s,x,y,size,c='#fff',outline='#0a2043'){
  ctx.font=size+'px Nunito';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.strokeStyle=outline;ctx.lineWidth=5;ctx.strokeText(s,x,y,174);ctx.fillStyle=c;ctx.fillText(s,x,y,174)
 }
-let radarBox=null,radarKey='';
 function hud(selector,value){
  const el=$(selector);if(el.textContent!==value)el.textContent=value
-}
-function radar(){
- const key=innerWidth+'x'+innerHeight;
- if(!radarBox||radarKey!==key){
-  const b=$('#health').getBoundingClientRect();
-  radarBox={left:b.left||12,bottom:Math.max(b.bottom,innerHeight>innerWidth?58:42)};radarKey=key
- }
- const width=clamp(innerWidth*.126,95,167),height=width*H/W;
- const x=radarBox.left+3,y=radarBox.bottom+13,s=width/W;
- box(x-3,y-3,width+6,height+6,9,'#0e2856cd','#fdfffece',2);
- for(const [l,t,w,h] of blocks)rect(x+l*s,y+t*s,w*s,h*s,'#a2c0db');
- for(const m of game.med)if(m.cd<=0)dot(x+m.x*s,y+m.y*s,2.5,'#62f79c');
- for(const p of game.p)if(!p.dead&&p!==local){
-  dot(x+p.x*s,y+p.y*s,3.8,'#561837');
-  dot(x+p.x*s,y+p.y*s,2.9,'#ff647d')
- }
- ctx.save();ctx.translate(x+local.x*s,y+local.y*s);ctx.rotate(angle);
- ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(-5,-5);ctx.lineTo(-3,0);ctx.lineTo(-5,5);ctx.closePath();
- ctx.lineWidth=2;ctx.strokeStyle='#142349';ctx.stroke();ctx.fillStyle='#ffe35a';ctx.fill();ctx.restore()
 }
 function overlay3D({w,h,dt,now,dpr}){
  const hit=arena3d.sync({w,h,dt,now,game,local,angle,pitch,fx});
@@ -335,19 +314,19 @@ function overlay3D({w,h,dt,now,dpr}){
   }
   dot(0,0,3,'#16254b');dot(0,0,2,aimed?'#ff6059':'#fff');ctx.restore()
  }
- radar();
  if(game.time>90){
   const touch=getComputedStyle(sticks.move.el).display!=='none';
   label(arenaNames[opts.arena],w*.5,h*.325,clamp(w*.038,20,30),'#ffe678');
-  label(touch?'Vuốt ngang, dọc để ngắm':'WASD đi · Kéo ngắm',w*.5,h*.62,16);
-  label(touch?'Giữ nút đỏ để bắn':'Giữ chuột trái để bắn',w*.5,h*.62+22,16)
+  label(touch?'Vuốt ngắm · Giữ để bắn':'WASD · Giữ chuột để bắn',w*.5,h*.62,15)
  }
  if(local.hurt){ctx.strokeStyle='#ff2c5cab';ctx.lineWidth=23;ctx.strokeRect(0,0,w,h)}
  for(const e of fx){e.life-=dt;e.x+=e.dx*dt;e.y+=e.dy*dt}fx=fx.filter(e=>e.life>0)
 }
 function paint(dt,now){
  hud('#health','♥  '+local.health+' / '+maxHealth);
- const w=innerWidth,h=innerHeight,dpr=Math.min(2,window.devicePixelRatio||1,Math.sqrt(2100000/(w*h)));
+ const w=innerWidth,h=innerHeight,mode=document.body.dataset.graphics;
+ const [limit,budget]=mode==='detail'?[2,2100000]:mode==='speed'?[1,550000]:[1.35,950000];
+ const dpr=Math.min(limit,window.devicePixelRatio||1,Math.sqrt(budget/(w*h)));
  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
  if(arena3d){
   try{overlay3D({w,h,dt,now,dpr})}catch(e){fallback(e)}
@@ -370,8 +349,10 @@ function tick(){
  const now=performance.now(),dt=Math.max(0,(now-prev)/1000);prev=now;
  ctrl=controls(dt);
  if(opts.owner){
-  elapsed+=Math.min(dt,2);
-  if(dt>2)game.time=Math.max(0,game.time-(dt-2));
+  // A stalled frame must not queue two seconds of physics and bot decisions.
+  const catchUp=8/60;
+  elapsed+=Math.min(dt,catchUp);
+  if(dt>catchUp)game.time=Math.max(0,game.time-(dt-catchUp));
   while(elapsed>=1/60&&game.time>0){step(1/60);elapsed-=1/60;tap=aimTap=false}
  }else simulateGuest(Math.min(dt,.08));
  if(game.time<=0){const f=gameFrame();stopGame();opts.end(f)}
@@ -383,7 +364,7 @@ function loop(now){
  lastPaint=now
 }
 function resetInput(){aimTap=tap=false;pressed={};mouse={};keyFire=false;Object.values(sticks).forEach(s=>s.release())}
-export function stopGame(){radarKey='';beat?.stop();beat=null;clearInterval(timer);cancelAnimationFrame(anim);game=null;unmount3D();resetInput()}
+export function stopGame(){beat?.stop();beat=null;clearInterval(timer);cancelAnimationFrame(anim);game=null;unmount3D();resetInput()}
 export function pauseGame(value){paused=value;if(value)beat?.hush();prev=performance.now();resetInput()}
 export function startGame(config){
  stopGame();boostId=0;opts=config;if(opts.audio)beat=nightScore(opts.audio,true);const list=[...config.members];

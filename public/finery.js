@@ -1,3 +1,4 @@
+import {collectionOutfit} from './wedding.js';
 import {priceOf} from './closet.js';
 
 // Extra cuts use the same coordinates, dye channels and material cache as the base
@@ -103,7 +104,8 @@ export function adorn(look,a,top,limbs,kit){
   glint(a,0,.628,.333,.063)
  }
  // Keep the centre available for custom prints and pendants.
- if(coat>=11){
+ if(coat>=21||skirt>=20)collectionOutfit(look,a,top,limbs,kit);
+ if(coat>=11&&coat<=20){
   const tint=[rose,0x824526,0x228e88,ink,0x703ed5,blue,0x2b1d68,0x1d3b8a,0xc92a54,0xedf6ff][coat-11]||blue;
   const accent=[milk,gold,0x85f7c6,0x5dffeb,0xffd783,ice,0xffa8e8,0xffdf72,0xffc745,0x4ef6ff][coat-11]||ice;
   const gem=[2,5,4,1,3,1,3,1,2,1][coat-11]||1;

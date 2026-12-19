@@ -1,4 +1,6 @@
 import {cleanLook,lookFor} from './closet.js';
+export const petMilestones=[0,100,400,1000];
+export const petStage=xp=>Math.max(0,petMilestones.findLastIndex(n=>xp>=n));
 export const genders=['Nữ','Nam'];
 export const choices=[1,0];
 export function initialLook(hero){
@@ -23,6 +25,7 @@ export function player(data={}){
   if(u.heroNames?.[old])u.heroNames[u.hero]=u.heroNames[old]
  }
  u.look=Array.isArray(u.look)?lookFor(u.hero,u.look):initialLook(u.hero);
+ u.look[51]=petStage(u.xp);
  u.looks={[u.hero]:u.look};
  return u
 }

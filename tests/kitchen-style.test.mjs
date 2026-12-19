@@ -80,3 +80,38 @@ test('Kitchen hand poses stay finite, mirrored and articulated with every access
   }
  }
 })
+
+test('Aisles, seats and supplies follow the edited layout. Placed dishes cannot be buried',async()=>{
+ const {facing,center}=await import('../public/pantry.js');
+ const s=startRoom('serve'),layout=s.layout.slice();
+ layout[18]='cold';layout[19]='.';layout[46]='table';layout[45]='seat';
+ assert.equal(facing(layout,18).turn,1);
+ assert.equal(facing(layout,46).j,45);
+ assert.deepEqual(operate(s,0,{type:'layout',layout},0),{});
+ operate(s,0,{type:'create',kind:'cake',size:30},0);
+ assert.ok(operate(s,0,{type:'place',...center(18)},0).error);
+ assert.deepEqual(operate(s,0,{type:'place',...center(30)},0),{});
+ layout[30]='.';
+ assert.ok(operate(s,0,{type:'layout',layout},0).error)
+});
+test('Third person keeps the actor in frame even at a wall and never changes heading',async()=>{
+ const {kitchenCamera}=await import('../public/kitchen-camera.js');
+ for(const x of [-5.36,0,5.36])for(const z of [-4.74,0,4.74])for(const yaw of [0,1,Math.PI,Math.PI*1.5]){
+  const at={x,z,yaw},q=kitchenCamera(at,yaw,.43,true);
+  assert.ok(Math.abs(q.x)<5.5&&Math.abs(q.z)<4.9&&q.y<4);
+  assert.deepEqual(q,kitchenCamera(at,yaw,.43,true));
+  const camera=new T.PerspectiveCamera(63,1,.055,26);
+  camera.rotation.set(-q.angle,yaw,0,'YXZ');camera.position.set(q.x,q.y,q.z);camera.updateMatrixWorld();
+  for(const y of [0,1.7]){
+   const pt=new T.Vector3(x,y,z).project(camera);
+   assert.ok(Math.abs(pt.y)<1&&Math.abs(pt.z)<1)
+  }
+  assert.equal(at.yaw,yaw)
+ }
+});
+test('Each topping stays finite and on the cake even at the rim',()=>{
+ for(const id of rackStock(5)){
+  const bounds=new T.Box3().setFromObject(food({kind:'cake',size:20,parts:[{id,x:.199,z:0,amount:65}]}));
+  assert.ok(bounds.min.y>=-.001&&bounds.max.y<.35&&bounds.max.x<=.212,id)
+ }
+});

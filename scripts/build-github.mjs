@@ -29,6 +29,7 @@ for(const [file,path] of [['profile.js','api/profile'],['main.js','/api/room'],[
 await edit('index.html',s=>s.replaceAll('href="/','href="./').replace('src="main.js"','src="main.js?v='+revision+'"'));
 await edit('manifest.webmanifest',s=>s.replaceAll('"/','"./'));
 await cp(out+'3 Anh Em.apk',out+'anh-3-3d.apk');
+await edit('voice.js',s=>s.replace("key,location.href","key,'"+api+"'"));
 await edit('live.js',s=>s.replace("payload.code,location.href","payload.code,'"+api+"'"));
 await edit('mobile.js',s=>s.replace("register('/sw.js'","register('./sw.js'"));
 await edit('app/offline.html',s=>s.replace('src="/app/','src="./app/'));

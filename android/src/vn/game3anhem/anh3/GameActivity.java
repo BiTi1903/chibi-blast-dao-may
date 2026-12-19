@@ -28,6 +28,29 @@ public final class GameActivity extends Activity {
     private ValueCallback<Uri[]> portrait;
     private static final int OPEN_FACE = 32;
 
+    private static final int VOICE = 33;
+    private static final String MIC = android.Manifest.permission.RECORD_AUDIO;
+    private PermissionRequest pendingMic;
+
+    private boolean canUseMic(PermissionRequest r) {
+        Uri origin = r.getOrigin();
+        String[] resources = r.getResources();
+        return web.getUrl() != null && trusted(Uri.parse(web.getUrl()))
+            && "https".equals(origin.getScheme()) && HOST.equals(origin.getHost())
+            && (origin.getPort() == -1 || origin.getPort() == 443)
+            && resources.length == 1 && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resources[0]);
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] grants) {
+        super.onRequestPermissionsResult(code, permissions, grants);
+        if (code != VOICE || pendingMic == null) return;
+        PermissionRequest r = pendingMic;
+        pendingMic = null;
+        if (canUseMic(r) && checkSelfPermission(MIC) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+            r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+        else r.deny();
+    }
+
     private boolean trusted(Uri u) {
         String p = u.getPath();
         boolean pathOk = "/".equals(BASE_PATH) || (p != null && (p.equals(BASE_PATH) || p.startsWith(BASE_PATH)));
@@ -87,10 +110,22 @@ public final class GameActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setJavaScriptCanOpenWindowsAutomatically(false);
-        s.setUserAgentString(s.getUserAgentString()+" Anh3Android/3.2");
+        s.setUserAgentString(s.getUserAgentString()+" Anh3Android/3.3");
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setWebChromeClient(new WebChromeClient(){
+            @Override public void onPermissionRequest(PermissionRequest r) {
+                if (!canUseMic(r) || pendingMic != null) { r.deny(); return; }
+                if (checkSelfPermission(MIC) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+                    r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                else {
+                    pendingMic = r;
+                    requestPermissions(new String[]{MIC}, VOICE);
+                }
+            }
+            @Override public void onPermissionRequestCanceled(PermissionRequest r) {
+                if (pendingMic == r) pendingMic = null;
+            }
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (view.getUrl()==null || !trusted(Uri.parse(view.getUrl()))) return false;
                 if(portrait!=null) portrait.onReceiveValue(null);
@@ -199,5 +234,5 @@ public final class GameActivity extends Activity {
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus)immersive();}
     @Override protected void onPause(){web.onPause();super.onPause();}
     @Override protected void onResume(){super.onResume();web.onResume();immersive();}
-    @Override protected void onDestroy(){web.stopLoading();web.destroy();super.onDestroy();}
+    @Override protected void onDestroy(){pendingMic=null;web.stopLoading();web.destroy();super.onDestroy();}
 }

@@ -115,13 +115,26 @@ function ingredient(b,id){
   case 'basil':leaf(b,c);break;
   case 'strawberries':berry(b,c);break;
   case 'foam':case 'icing':swirl(b,c);break;
-  case 'pearl':case 'whitePearl':case 'boba':case 'berry':
-   b.ball(c,0,.018,0,.019,.019,.019,0,0,0,10);
-   b.ball(light,-.009,.034,.004,.005,.002,.004,0,0,.46);break;
+  case 'berry':
+   b.ball(c,0,.018,0,.022,.019,.022,0,0,0,12);
+   b.disk(shade,0,.036,0,.008,.003,.005,5);
+   for(let i=0;i<5;i++)b.ball(light,.008*cos(i*tau/5),.037,.008*sin(i*tau/5),.003,.002,.003);
+   break;
+  case 'pearl':case 'whitePearl':case 'boba':{
+   const r=id==='boba'?.015:.019;
+   b.ball(c,0,r,0,r,r,r,0,0,0,12);
+   b.ball(light,-r*.42,r*1.85,r*.26,.005,.002,.004,0,0,.46);
+   if(id==='boba')b.hoop(light,0,r*1.48,0,r*.85,.0013,10,pi*.8);
+   break
+  }
   case 'pudding':
    b.disk(c,0,.019,0,.032,.038,.041,14);
    b.disk(0xb8742a,0,.04,0,.031,.005,.032,14);break;
-  case 'ice':case 'jelly':
+  case 'jelly':
+   b.cube(c,0,.014,0,.054,.026,.037);
+   b.cube(light,0,.026,0,.047,.006,.029);
+   b.ball(ivory,-.013,.03,.002,.007,.001,.002);break;
+  case 'ice':
    b.cube(c,0,.024,0,.045,.045,.045,.12,0,.09);
    b.cube(0xeaffff,.007,.046,.007,.018,.004,.019,.12,.2,.1);break;
   case 'blue':
@@ -390,18 +403,19 @@ function cup(b,g,o,r,h,parts){
  for(const p of dry){
   if(wet.length&&dryMix.includes(p.id))continue;
   const floats=['foam','icing','ice','berry','sprinkles'].includes(p.id);
+  const centerScale=min(1,(bottom-.047)/max(.001,Math.hypot(p.x||0,p.z||0)));
   const count=min(16,max(1,Math.ceil(amount(p)/(p.id==='ice'?11:4))));
   const y=floats?max(.014,top-.012):floor;
   if(p.id==='foam'||p.id==='icing'){
    b.disk(tint(p.id),0,y+.009,0,width(y)-.007,.018);
-   if(!o.lid)swirl(b.at(p.x||0,y+.01,p.z||0,0,1.25),tint(p.id))
+   if(!o.lid)swirl(b.at((p.x||0)*centerScale,y+.01,(p.z||0)*centerScale,0,1.25),tint(p.id))
   }else if(p.id==='pudding'){
-   ingredient(b.at(p.x||0,y,p.z||0),p.id)
+   ingredient(b.at((p.x||0)*centerScale,min(h-.045,y),(p.z||0)*centerScale),p.id)
   }else{
    for(let j=0;j<count;j++){
     const a=j*tau/count+floor*5,loose=!wet.length||floats;
     const s=p.id==='ice'?.93:min(.94,10/count);
-    const dy=min(h-.026,y+(j%3)*.006),rj=width(dy)-(loose?.034:.016);
+    const dy=min(h-(p.id==='ice'?.048:.036),y+(j%3)*.006),rj=width(dy)-(loose?.036:p.id==='jelly'?.028:.017);
     const d=loose?rj*Math.sqrt((j+.5)/count):rj;
     const x=(p.x||0)+d*cos(a),z=(p.z||0)+d*sin(a),k=min(1,rj/max(.001,Math.hypot(x,z)));
     ingredient(b.at(x*k,dy,z*k,a,s),p.id)
@@ -441,17 +455,25 @@ function crust(b,o,r,h,t){
 function cake(b,o,r,h,t){
  const sponge=bakeColor(mix([0xffd68c,0x693626,0x86b739][o.style]||0xffd68c,0x8f4424,min(1,t)*.26),t);
  const icing=o.color??0xffb2ba;
- b.disk(sponge,0,h*.47,0,r-.006,h*.94,r-.006,40);
- for(const y of [.3,.65]){
-  b.disk(ivory,0,h*y,0,r-.003,h*.15,r-.003,40);
-  b.disk(icing,0,h*y,0,r-.002,h*.048,r-.002,40)
+ // Adjacent profiles meet edge to edge. No coincident cylinders at the cream bands.
+ const side=r-.006;
+ b.lathe(sponge,[[0,.001],[r-.014,.001],[side,.008],[side,h*.26]],48);
+ for(const y of [.26,.60]){
+  const low=h*y,high=low+h*.11;
+  b.lathe(ivory,[[side,low],[r-.003,low+.003],[r-.003,high-.003],[side,high]],48);
+  b.lathe(sponge,[[side,high],[side,y<.5?h*.6:h-.024]],48)
  }
- b.disk(icing,0,h-.013,0,r-.001,.024,r-.001,40);
- b.hoop(icing,0,h-.014,0,r-.011,.013,42);
- for(let i=0;i<26;i++){
-  const a=i*tau/26,d=r-.01;
-  b.ball(icing,d*cos(a),h-.023,d*sin(a),.014,.018+.008*(i%3),.014);
-  b.ball(i%2?ivory:mix(icing,ivory,.36),(r-.023)*cos(a),h,(r-.023)*sin(a),.013,.012,.014)
+ b.lathe(icing,[[side,h-.024],[r-.001,h-.02],[r,h-.011],[r-.004,h-.004],[r-.013,h],[0,h]],56);
+ for(let i=0;i<20;i++){
+  const a=i*tau/20,d=r-.009;
+  b.ball(icing,d*cos(a),h-.022,d*sin(a),.011,.014+.006*(i%3),.011);
+  if(i%2)continue;
+  const dollop=b.at((r-.024)*cos(a),h-.002,(r-.024)*sin(a),a);
+  for(let n=0;n<5;n++){
+   const t=n*tau/5;
+   dollop.ball(n%2?ivory:mix(icing,ivory,.64),.009*cos(t),.01,.009*sin(t),.012,.015,.011,.36,-t)
+  }
+  dollop.ball(ivory,0,.022,0,.011,.012,.011)
  }
 }
 function bake(b,o,r,h,parts){
@@ -459,13 +481,24 @@ function bake(b,o,r,h,parts){
  if(o.kind==='cake')cake(b,o,r,h,t);else crust(b,o,r,h,t);
  const points=[];
  for(const [i,p] of parts.entries()){
-  const {id}=p,x=p.x||0,z=p.z||0,q=min(1.6,max(.44,Math.cbrt((p.amount||1)/18)));
+  const {id}=p,q=min(1.45,max(.52,Math.cbrt((p.amount||1)/18)));
+  const inset=min(1,(r-.048*q)/max(.001,Math.hypot(p.x||0,p.z||0)));
+  const x=(p.x||0)*inset,z=(p.z||0)*inset;
   const spread=liquid(id)||['cheese','blue','cheddar','parmesan','icing'].includes(id);
   let bottom=h;
   for(const pt of points)if(Math.hypot(pt.x-x,pt.z-z)<pt.r)bottom=max(bottom,pt.y);
   const c=bakeColor(tint(id),t);
   if(spread){
-   const d=max(.019,min(r*.86-Math.hypot(x,z),.024*Math.sqrt(p.amount||1)+.014));
+   const d=max(.019,min(r*.89-Math.hypot(x,z),.024*Math.sqrt(p.amount||1)+.014));
+   if(id==='icing'){
+    if(p.amount>=45){
+     b.at(x,bottom-.001,z).lathe(c,[[d,0],[d,.009],[d-.006,.015],[0,.015]],40);
+     points.push({x,z,r:d,y:bottom+.014})
+    }else{
+     swirl(b.at(x,bottom,z,i,q),c);points.push({x,z,r:q*.035,y:bottom+.052*q})
+    }
+    continue
+   }
    const thick=liquid(id)?.006:.012;
    b.ball(c,x,bottom+.002,z,d,thick,d,0,0,0,20);
    for(let j=0;j<8;j++){
@@ -485,7 +518,7 @@ function bake(b,o,r,h,parts){
    const ring=o.kind==='cake'?.012:o.style===2?.034:o.style===1?.027:.017;
    const level=points.reduce((y,pt)=>pt.r>.07?max(y,pt.y):y,h);
    slice.cube(0x8e5025,0,.001,r*.49,.004,.006,r*.98);
-   slice.cube(0x8e5025,0,level-h,(r-ring)*.5,.004,.004,r-ring);
+   if(level>h+.004)slice.cube(0x8e5025,0,level-h,(r-ring)*.5,.004,.004,r-ring);
    slice.ball(0x8e5025,0,ring*.069,r-ring,.002,ring*.75,ring*1.05)
   }
  }

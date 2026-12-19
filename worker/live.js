@@ -16,6 +16,9 @@ export class ArenaLive {
   if(!row||player?.token!==token)return new Response(null,{status:403});
   const [client,server]=Object.values(new WebSocketPair());
   for(const old of this.ctx.getWebSockets(slot))old.close(1000,'replaced');
+  // A reconnecting member can read an older checkpoint than the running room.
+  if(this.row?.round===row.round&&this.row.code===row.code&&this.row.host===row.host&&this.row.frame)
+   row.frame=this.row.frame;
   this.row=row;
   this.ctx.acceptWebSocket(server,[slot]);
   server.serializeAttachment({me,token,round:row.round});

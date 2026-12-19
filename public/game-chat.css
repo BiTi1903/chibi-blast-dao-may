@@ -50,7 +50,7 @@
  flex:none;align-self:flex-start;display:flex;align-items:baseline;gap:6px;max-width:96%;
  padding:5px 9px;border-radius:12px 12px 12px 4px;background:#284977;color:white
 }
-#gameChat .gcFeed b{font:13px Nunito;max-width:98px;flex:none;color:#ffdc75}
+#gameChat .gcFeed b{font:13px Nunito;max-width:15ch;white-space:normal;overflow-wrap:anywhere;flex:none;color:#ffdc75}
 #gameChat .gcFeed .mine{align-self:flex-end;background:#076874;border-radius:12px 12px 4px 12px}
 #gameChat .mine b{color:#a8fff5}
 #gameChat .gcFeed span{min-width:0;white-space:pre-wrap}
@@ -67,9 +67,9 @@
 #gameChatPop{
  top:calc(max(7px,var(--notch)) + 56px);left:50%;translate:-50% 0;
  display:flex;gap:8px;align-items:center;pointer-events:none;padding:6px 12px;
- max-width:min(64vw,360px);width:max-content;font-size:14px;border-radius:16px
+ max-width:min(92vw,410px);width:max-content;font-size:14px;border-radius:16px
 }
-#gameChatPop b{color:#ffdc75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42%;flex-shrink:0}
+#gameChatPop b{color:#ffdc75;white-space:normal;overflow-wrap:anywhere;max-width:min(48vw,17ch);flex:none}
 #gameChatPop span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #gameChatPop.gcReaction span{font-size:26px}
 @media(prefers-reduced-motion:no-preference){
@@ -184,3 +184,43 @@ body:has(dialog[open]) #roomNotice,body:has(#gameChat:not([hidden])) #roomNotice
 @media(max-height:640px) and (orientation:portrait),(max-height:390px) and (orientation:landscape){
  #lobby #cardLink,#lobby #heroName,#lobby #shopGold,#lobby [data-act=ranks]{min-height:31px}
 }
+
+/* Room voice stays reachable after closing either chat panel. */
+#voiceBar{position:fixed;right:max(10px,var(--safe-r));top:calc(max(8px,var(--notch)) + 55px);z-index:78;display:flex;gap:3px;padding:3px;background:#10254ced;border-radius:18px;border:1px solid #a9dcff}
+#voiceBar button,.plazaPanelHead .roomMic{min-width:34px;height:34px;padding:3px 8px;font:13px Nunito;color:white;background:#284a7b;border-radius:15px}
+#voiceBar button[aria-pressed=true],#gameChat button.roomMic[aria-pressed=true],.plazaPanelHead .roomMic[aria-pressed=true]{background:#167462}
+#voiceBar button:last-child{font-size:20px;background:#ab2a50}
+#gameChat .gcHead .roomMic{width:34px;flex-shrink:0}
+#gameChat .roomMic svg,.plazaPanelHead .roomMic svg{display:block;margin:auto}
+#voiceBar[hidden],.roomMic[hidden]{display:none}
+
+#brand:has(#voiceBar:not([hidden]))>svg{visibility:hidden}
+#brand #voiceBar{position:absolute;pointer-events:auto;top:50%;left:50%;right:auto;translate:-50% -50%;width:max-content;white-space:nowrap}
+@media(orientation:landscape) and (max-width:700px){
+ #lobby header #brand:has(#voiceBar:not([hidden])){position:relative;inset:auto}
+ #brand #voiceBar button{padding:2px 4px;min-width:28px;font-size:11px}
+}
+
+.sticker{display:inline-block;vertical-align:middle;width:38px;height:38px;pointer-events:none;overflow:visible}
+.sticker :is(.squish,.drops,.gleam,.blink,.giggle){transform-box:fill-box;transform-origin:center}
+.sticker .squish{transform-origin:50% 90%}
+#gameChatPop .sticker,.plazaFloat .sticker{width:58px;height:58px}
+#gameChat .gcEmotes button,#plazaChat .plazaQuick button{padding:1px;line-height:1}
+#onlineBar .pCardBtns button[data-plaza-act]{padding:1px}
+@media(prefers-reduced-motion:no-preference){
+ .st-cry .squish{animation:sob .48s ease-in-out 5}
+ .sticker .drops{animation:tear .8s ease-in 3}
+ .st-sad .squish{animation:droop 1.4s ease-in-out 2}
+ .sticker .blink{animation:blinkSad 1.4s ease-in-out 2}
+ .st-smirk .squish{animation:smug 1.35s ease-in-out 2}
+ .sticker .gleam{animation:twinkleStar 1.35s ease-in-out 2}
+ .st-laugh .squish,.sticker .giggle{animation:bounceLaugh .48s ease-in-out 5}
+ button .sticker :is(.squish,.drops,.gleam,.blink,.giggle){animation-iteration-count:infinite}
+}
+@keyframes sob{25%{transform:rotate(-6deg) scale(1.06,.92)}75%{transform:rotate(6deg) scale(.96,1.06)}}
+@keyframes tear{0%{opacity:0;transform:translateY(-3px)}25%{opacity:1}100%{opacity:0;transform:translateY(10px)}}
+@keyframes droop{50%{transform:rotate(7deg) scale(1.05,.92)}}
+@keyframes blinkSad{0%,40%,57%,100%{transform:scaleY(1)}48%{transform:scaleY(.08)}}
+@keyframes smug{30%,60%{transform:translateY(-2px) rotate(-9deg)}}
+@keyframes twinkleStar{0%,75%,100%{transform:scale(.4);opacity:.25}37%{transform:scale(1.25) rotate(90deg);opacity:1}}
+@keyframes bounceLaugh{27%{transform:scale(1.11,.9)}68%{transform:translateY(-4px) rotate(6deg) scale(.95,1.06)}}

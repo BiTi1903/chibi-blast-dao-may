@@ -204,3 +204,63 @@ test('Input-only battle sync preserves the seat and returns full players again o
  assert.equal(full.players[1].name,'Mai');
  assert.deepEqual(full.players[1].look,start.players[1].look)
 });
+
+test('Blocked ends only count opposing stones, do not wrap, and do not hide a crossing win',()=>{
+ for(const [a,gap] of [[22,1],[1,side],[0,side+1],[10,side-1]]){
+  const b=Array(side*side).fill(0);
+  b[a]=b[a+6*gap]=2;
+  for(let i=1;i<6;i++)b[a+gap*i]=1;
+  assert.equal(winningLine(b,a+3*gap,true),null);
+  assert.equal(winningLine(b,a+3*gap).length,5);
+  b[a]=0;assert.equal(winningLine(b,a+gap,true).length,5)
+ }
+ const b=Array(side*side).fill(0);b.fill(1,11,16);b[10]=b[16]=2;
+ assert.equal(winningLine(b,13,true).length,5);
+ const center=60;
+ for(let i=-2;i<=2;i++)b[center+i]=b[center+i*side]=1;
+ b[center-3]=b[center+3]=2;
+ assert.deepEqual(winningLine(b,center,true),[38,49,60,71,82])
+});
+
+test('Caro matches only the selected rule, enforces it server-side and keeps it for rematches',async()=>{
+ const {code,mid}=await call(0,'find',{kind:'caro',blockBoth:true}),id={code,mid};
+ const free=await call(2,'find',{kind:'caro'});
+ assert.notEqual(free.code,code);
+ const guest=await call(1,'find',{kind:'caro',blockBoth:true});
+ assert.equal(guest.code,code);assert.equal(guest.blockBoth,true);
+ await call(2,'leave',free);
+ await call(0,'ready',id);await call(1,'ready',id);
+ const moves=[1,0,2,6,3,21,4,22,5,23,11,24,12,25,13,26];
+ for(const [seq,i] of moves.entries()){
+  const result=await call(seq%2,'move',{...id,seq,i,blockBoth:false});
+  assert.equal(result.winner,seq===15?1:null)
+ }
+ await call(0,'again',id);const next=await call(1,'again',id);
+ assert.equal(next.blockBoth,true);
+ assert.equal(next.turn,1);
+ await call(0,'leave',{code,mid:next.mid})
+});
+
+test('Only the host receives join requests. Invites are private and can be resent in five seconds',async()=>{
+ const plaza=(i,extra={},status=200)=>call(i,'plaza',extra,status,room);
+ const {code}=await call(0,'create',{},200,room);
+ const host={roomCode:code,roomKind:'arena'};
+ const a=await plaza(0,host),b=await plaza(1),c=await plaza(2);
+ const listed=c.users.find(u=>u.id===a.me);
+ assert.equal(listed.inRoom,true);assert.equal(listed.roomCode,'');
+ await plaza(1,{ask:a.me});
+ assert.equal((await plaza(2)).asks.length,0);
+ const [ask]=(await plaza(0,host)).asks;
+ assert.equal(ask.from,b.me);
+ await plaza(2,{...host,answerId:ask.id},409);
+ const invite={...host,target:b.me,emote:'invite',text:'Mời vào phòng đấu'};
+ await plaza(0,{...invite,answerId:ask.id});
+ assert.equal((await plaza(0,host)).asks.length,0);
+ assert.equal((await plaza(1)).chat.at(-1).roomCode,code);
+ assert.ok(!(await plaza(2)).chat.some(m=>m.roomCode===code));
+ await plaza(0,invite,429);
+ await plaza(0,{...invite,target:c.me});
+ const clock=Date.now,now=clock();
+ try{Date.now=()=>now+5000;await plaza(0,invite)}finally{Date.now=clock}
+ await call(0,'leave',{code,token:a.token},403,room)
+});

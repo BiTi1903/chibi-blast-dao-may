@@ -1,3 +1,4 @@
+import {kitchenActions,actionDuration} from '../public/kitchen-actions.js';
 import {applyDish} from '../public/dish-reward.js';
 import {advanceTasks} from '../public/growth.js';
 import {handIndices} from '../public/hand-fashion.js';
@@ -49,8 +50,10 @@ async function updateKitchen(req,db,d){
   x:number(d.at?.x,-5.5,5.5),z:number(d.at?.z,-4.9,4.9),yaw:number(d.at?.yaw,-7,7)};
  seat.handStyle=handIndices(d.handStyle);
  seat.look=lookFor(seat.hero,d.look);
+ const pose=action==='sync'&&typeof d.pose==='string'&&Object.hasOwn(kitchenActions,d.pose)?{kind:d.pose,at:now}:undefined;
+ const fresh=q=>q?.pose?.at>now-actionDuration?q.pose:undefined;
  const packed=(key,me,state,seats,rev,result,paidRev)=>answer({code:key,me,rev,now,result,paidRev,
-  state:rev===d.rev&&!join?undefined:state,players:seats.flatMap((q,id)=>q?[{id,x:q.x,z:q.z,yaw:q.yaw,name:q.name,hero:q.hero,look:q.look,handStyle:q.handStyle}]:[])});
+  state:rev===d.rev&&!join?undefined:state,players:seats.flatMap((q,id)=>q?[{id,x:q.x,z:q.z,yaw:q.yaw,name:q.name,hero:q.hero,look:q.look,handStyle:q.handStyle,pose:fresh(q)}]:[])});
  if(create){
   const state=startRoom(d.mode,now);
   for(let n=0;n<6;n++){
@@ -89,8 +92,9 @@ async function updateKitchen(req,db,d){
   if(me<0)me=seats.indexOf(null);
   if(me<0)return fail('Phòng đã đủ 4 người.');
   const prev=seats[me];let result;
+  seat.pose=pose||fresh(prev);
   // Keep idle seats alive without rewriting the entire restaurant on each poll.
-  if(action==='sync'&&!cmd&&prev&&now-prev.t<10000&&rev===row.round&&
+  if(action==='sync'&&!pose&&!cmd&&prev&&now-prev.t<10000&&rev===row.round&&
      seats.every((q,i)=>!!q===!!JSON.parse(row['p'+i]))&&
      ['x','z','yaw','name','hero'].every(k=>prev[k]===seat[k])&&
      String(prev.handStyle)===String(seat.handStyle)&&String(prev.look)===String(seat.look))

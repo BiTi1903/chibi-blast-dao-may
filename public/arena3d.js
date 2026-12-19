@@ -319,7 +319,7 @@ function medpack(S,scene){
 export function createArena3D(canvas,{arena,W,H,blocks,local,mods,cpu=false}){
  const S=studio({compact:true}),scene=new T.Scene(),palette=themes[arena];
  const camera=new T.PerspectiveCamera(67,1,.035,112);
- const {renderer,size}=gameSurface(canvas,{cpu,pixelLimit:135000,budget:850000,dpr:1.35});
+ const {renderer,size}=gameSurface(canvas,{cpu,pixelLimit:135000,budget:850000,dpr:1.35,minScale:.65});
  const fighters=new Map(),bullets=[],particles=[],packs=[],animate=[];
  const projected=new T.Vector3(),clip=new T.Matrix4(),frustum=new T.Frustum();
  const bounds=new T.Sphere(new T.Vector3(),2.5),economy=lowPower();
@@ -381,9 +381,13 @@ export function createArena3D(canvas,{arena,W,H,blocks,local,mods,cpu=false}){
   for(const [id,show] of fighters)if(!game.p.some(p=>p.id===id))show({dead:true});
   for(const p of game.p){
    if(p===local)continue;
-   if(!fighters.has(p.id))fighters.set(p.id,fighter(S,scene,p));
    bounds.center.set(p.x*unit,1,p.y*unit);
-   fighters.get(p.id)(p,dt,t,local,frustum.intersectsSphere(bounds))
+   const visible=!p.dead&&frustum.intersectsSphere(bounds);
+   if(!fighters.has(p.id)){
+    if(!visible)continue;
+    fighters.set(p.id,fighter(S,scene,p))
+   }
+   fighters.get(p.id)(p,dt,t,local,visible)
   }
   for(let j=0;j<Math.max(packs.length,game.med.length);j++){
    const pack=packs[j]??=medpack(S,scene),m=game.med[j];

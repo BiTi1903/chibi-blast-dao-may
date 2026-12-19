@@ -109,7 +109,7 @@ export function createPlayer(root,draft,back,next){
      (colors?'<i style="--paint:'+(swatch?paint(swatch):'linear-gradient(135deg,#e5f2ff 46%,#cf5767 46% 54%,#fff 54%)')+'"></i>'+(slot===15?label:''):'<canvas width="100" height="100" aria-hidden="true"></canvas>')+'</button>'
    }).join('')+'</div></div>'
   }).join('');
-  if(tab===3||tab===6)list.insertAdjacentHTML('beforeend','<div class="growthHint">'+symbol('lock')+' Làm nhiệm vụ để mở thêm đồ, tích vàng để mua đồ hiệu ứng.</div>');
+  if(tab===3||tab===6)list.insertAdjacentHTML('beforeend','<div class="growthHint">'+symbol('lock')+' Làm nhiệm vụ để mở thêm đồ.</div>');
   repaint();previews()
  }
  $('.sheet').onclick=e=>{
@@ -147,7 +147,7 @@ export function createPlayer(root,draft,back,next){
    const {suggest}=await import('./portrait-ai.js'),traits=await suggest(src);
    if(stopped||hero!==u.hero)return;
    beforeAI=u.look.slice();Object.assign(u.look,traits);tab=2;zoom=false;point('front');show();
-   ai.textContent='Hoàn tác AI';note.textContent='Đã tạo gợi ý. Bạn có thể chỉnh lại.'
+   ai.textContent='Hoàn tác AI';note.textContent='Đã gợi ý kiểu mới.'
   }catch(e){note.textContent=e.message?.startsWith('Ảnh')?e.message:'Thử ảnh rõ mặt, nhìn thẳng nhé.'}
   finally{ai.disabled=false}
  };

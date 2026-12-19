@@ -19,7 +19,7 @@ export function visibleChat(messages,me){
  return messages.filter(m=>m.emote!=='invite'||m.from===me||m.target===me||!m.target)
 }
 
-export function roomInvites({currentRoom,createRoom,join,copy,getState,send,toast,chime,esc,readInvite}){
+export function roomInvites({currentRoom,createRoom,join,copy,getState,send,toast,chime,esc,readInvite,changed}){
  const picker=document.createElement('dialog');
  picker.id='friendPicker';picker.setAttribute('aria-label','Mời bạn online');
  picker.innerHTML='<div class="modal-head"><h2>Mời bạn</h2><button type="button" class="exit" aria-label="Đóng">×</button></div>'+
@@ -31,7 +31,20 @@ export function roomInvites({currentRoom,createRoom,join,copy,getState,send,toas
  document.body.append(picker,notice);
  const sent=new Map(),pending=new Set();
  let selected=null,timer;
- const key=(uid,room)=>room.code+':'+uid;
+ const key=(uid,room)=>room.kind+':'+room.code+':'+uid;
+ let tick;
+ function cooldown(uid,room=currentRoom()){
+  if(pending.has(uid))return 'Đang mời…';
+  const seconds=room?Math.ceil(((sent.get(key(uid,room))||0)-Date.now())/1000):0;
+  return seconds>0?seconds+'s':''
+ }
+ function updateButtons(){
+  clearTimeout(tick);
+  const now=Date.now();
+  for(const [id,until] of sent)if(until<=now)sent.delete(id);
+  render();changed();
+  if(sent.size)tick=setTimeout(updateButtons,Math.min(...Array.from(sent.values(),end=>(end-now-1)%1000+1)))
+ }
  const list=()=>picker.open?picker.querySelector('[data-invite-list]'):document.querySelector('#modal[open] [data-invite-list]');
  function render(){
   const host=list();if(!host)return;
@@ -40,10 +53,8 @@ export function roomInvites({currentRoom,createRoom,join,copy,getState,send,toas
    if(picker.open)picker.close();return
   }
   const {users,me}=getState(),all=candidates(users,me,room);
-  const now=Date.now();
-  for(const [id,until] of sent)if(until<=now)sent.delete(id);
   const rows=all.map(u=>{
-   const id=key(u.id,room),state=pending.has(u.id)?'Đang gửi…':sent.has(id)?'Đã mời ✓':'';
+   const state=cooldown(u.id,room);
    return '<div><span>'+esc(u.name)+'</span><button type="button" class="blue" data-invite-id="'+esc(u.id)+'" '+(state?'disabled':'')+'>'+(state||'Mời')+'</button></div>'
   }).join('');
   const html='<b>Bạn đang online · '+all.length+'</b>'+(room.locked?'<p>Trận đã bắt đầu</p>':room.full?'<p>Phòng đã đủ người</p>':
@@ -58,9 +69,9 @@ export function roomInvites({currentRoom,createRoom,join,copy,getState,send,toas
    if(b)invite(b.dataset.inviteId,room)
   }
  }
- async function invite(uid,expected){
-  if(pending.has(uid))return;
-  pending.add(uid);render();
+ async function invite(uid,expected,answerId){
+  if(cooldown(uid))return;
+  pending.add(uid);updateButtons();
   try{
    if(!currentRoom()&&!expected)await createRoom();
    const room=currentRoom();if(!room)return;
@@ -71,10 +82,10 @@ export function roomInvites({currentRoom,createRoom,join,copy,getState,send,toas
    if(!friend){toast('Bạn này đã vào phòng hoặc vừa ngoại tuyến.');return}
    const id=key(uid,room);
    if(sent.get(id)>Date.now()){toast('Bạn vừa gửi lời mời rồi.');return}
-   if(await send({emote:'invite',target:uid,roomCode:room.code,text:inviteText(room.kind)})){
-    sent.set(id,Date.now()+15000);toast('Đã mời '+friend.name+' vào '+titles[room.kind]+'!')
+   if(await send({emote:'invite',answerId,target:uid,roomCode:room.code,text:inviteText(room.kind)})){
+    sent.set(id,Date.now()+5000);toast('Đã mời '+friend.name+' vào '+titles[room.kind]+'!')
    }
-  }finally{pending.delete(uid);render()}
+  }finally{pending.delete(uid);updateButtons()}
  }
  function refresh(){
   render();send()
@@ -95,16 +106,34 @@ export function roomInvites({currentRoom,createRoom,join,copy,getState,send,toas
   if(!msg||!msg.roomCode||msg.target&&msg.target!==getState().me)return;
   readInvite(msg.id);join(msg.roomCode,inviteKind(msg))
  }
- function receive(fresh){
+ let shownAsk='';
+ function respond(ask,approve){
+  const room=currentRoom();if(!room)return;
+  if(approve)invite(ask.from,room,ask.id);
+  else send({answerId:ask.id});
+  notice.hidden=true
+ }
+ function receive(fresh,asks=[]){
   render();
   const {me}=getState();
   const msg=fresh.findLast(m=>m.emote==='invite'&&m.target===me&&m.from!==me&&m.roomCode);
-  if(!msg||msg.roomCode===currentRoom()?.code)return;
+  const ask=asks[0];
+  if(shownAsk&&!asks.some(a=>a.id===shownAsk)){shownAsk='';notice.hidden=true}
+  if(!msg&&(!ask||ask.id===shownAsk))return;
+  if(msg?.roomCode&&msg.roomCode===currentRoom()?.code)return;
+  shownAsk=msg?'':ask.id;
+  notice.querySelector('.yellow').textContent=msg?'Vào':'Đồng ý';
+  if(!msg){
+   notice.querySelector('span').textContent=ask.name+' xin vào phòng';
+   notice.querySelector('.yellow').onclick=()=>respond(ask,true);
+   notice.querySelector('button:last-child').onclick=()=>respond(ask,false)
+  }else{
   notice.querySelector('span').textContent=msg.name+' mời vào '+titles[inviteKind(msg)];
   notice.querySelector('.yellow').onclick=()=>accept(msg);
   notice.querySelector('button:last-child').onclick=()=>{readInvite(msg.id);notice.hidden=true};
+  }
   notice.hidden=false;chime();
   clearTimeout(timer);timer=setTimeout(()=>notice.hidden=true,15000)
  }
- return {pick,invite,receive,refresh,accept}
+ return {pick,invite,receive,refresh,accept,cooldown,respond}
 }
