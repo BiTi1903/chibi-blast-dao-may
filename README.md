@@ -33,7 +33,7 @@ Trong Cài đặt, chọn **Tự động**, **Mượt** hoặc **Nét** trước
 
 ## Cập nhật máy chủ GitHub Pages trên Cloud Run
 
-Dùng một bản checkout sạch của `main` trong Cloud Shell có quyền triển khai dịch vụ `game-3anhem`, dự án `crested-ability-k3x0l`, vùng `asia-south1`. Chạy `bash scripts/deploy-cloud-run.sh`. Script dựng phiên bản thử chưa nhận lưu lượng, kiểm tra `/healthz` và các tính năng API rồi mới chuyển lưu lượng. Giữ thông tin phiên bản trước để quay lại khi cần. Bản WebView hiện có vẫn nạp web từ GitHub Pages.
+Dùng một bản checkout sạch của `main` trong Cloud Shell có quyền triển khai dịch vụ `game-3anhem`, dự án `crested-ability-k3x0l`, vùng `asia-south1`. Chạy `bash scripts/deploy-cloud-run.sh`. Script dựng phiên bản thử chưa nhận lưu lượng, kiểm tra phiên bản giao thức và tính năng qua `/api/room` rồi mới chuyển lưu lượng. Giữ thông tin phiên bản trước để quay lại khi cần. Bản WebView hiện có vẫn nạp web từ GitHub Pages.
 
 **Dữ liệu quán cũ** có thể chỉ tồn tại trong SQLite tạm của máy chủ cũ. Kiểm tra và sao lưu nếu có quyền truy xuất trước khi thay phiên bản. Máy chủ mới lưu quán trong Firestore khi tạo quán, vào lại hoặc thay đổi món. Món đang cầm sẽ nằm tại vị trí người chơi sau khi khởi động lại. Chỗ ngồi, trận đang chạy và tin nhắn tạm thời vẫn phụ thuộc vào phiên máy chủ. Giữ cấu hình một phiên bản phục vụ phòng trực tiếp để người chơi cùng phòng gặp nhau.
 

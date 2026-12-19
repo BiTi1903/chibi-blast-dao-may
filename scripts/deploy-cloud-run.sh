@@ -18,8 +18,8 @@ gcloud run deploy "$service" "${target[@]}" --source="$stage" --no-traffic --tag
 candidate=$(describe | node -p 'const {status}=JSON.parse(require("fs").readFileSync(0));const t=status.traffic.find(t=>t.tag===process.argv[1]); if(!t?.url||!t.revisionName)throw Error("Chưa có bản thử"); [t.url,t.revisionName].join(" ")' "$tag")
 read -r url revision <<< "$candidate"
 check_api(){
- curl -fsS --retry 3 --max-time 45 "$1/healthz" | grep -qx ok
- curl -fsS --retry 2 --max-time 45 -H 'Content-Type: application/json' -d '{"op":"capabilities"}' "$1/api/room" |
+ # Cloud Run may intercept /healthz. The room API runs only after storage restore.
+ curl -fsS --retry 3 --max-time 45 -H 'Content-Type: application/json' -d '{"op":"capabilities"}' "$1/api/room" |
  node -e 'const v=JSON.parse(require("fs").readFileSync(0)); if(v.protocol!==2||!v.roomChat||!v.aimPitch||!v.frameDelta||!v.kitchenSync)throw Error("API chưa sẵn sàng")'
 }
 check_api "$url"
