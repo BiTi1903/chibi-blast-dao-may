@@ -1,4 +1,4 @@
-import {symbol} from './symbols.js?v=9c8dad3c06fe';
+import {symbol} from './symbols.js?v=b749693653f9';
 export const androidApp=/Anh3Android\//.test(navigator.userAgent);
 const homeScreen=androidApp||navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
 const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -29,9 +29,9 @@ function showInstall(){
   if(device==='android'){
    // Only offer a native APK that is actually published on this server.
    const target=d.querySelector('#androidApk');
-   fetch('./3-anh-em-mic-3.3.apk',{method:'HEAD',cache:'no-store'}).then(r=>{
+   fetch('./3-anh-em-mic-3.3.1.apk',{method:'HEAD',cache:'no-store'}).then(r=>{
     if(r.ok && /application\/(vnd\.android\.package-archive|octet-stream)/i.test(r.headers.get('content-type')||'') && target.isConnected){
-     target.innerHTML='<a class="apkGet" href="./3-anh-em-mic-3.3.apk" download="3-anh-em-mic-3.3.apk">'+down+' Tải 3 Anh Em Mic · 3.3</a>';
+     target.innerHTML='<a class="apkGet" href="./3-anh-em-mic-3.3.1.apk" download="3-anh-em-mic-3.3.1.apk">'+down+' Tải 3 Anh Em Mic · 3.3.1</a>';
     }
    }).catch(()=>{})
   }
@@ -78,7 +78,7 @@ window.anh3Back=()=>{
  return false
 };
 if('serviceWorker' in navigator && window.top===window.self&&!androidApp){
- const register=()=>navigator.serviceWorker.register('./sw.js?v=9c8dad3c06fe',{updateViaCache:'none'}).catch(()=>{});
+ const register=()=>navigator.serviceWorker.register('./sw.js?v=b749693653f9',{updateViaCache:'none'}).catch(()=>{});
  if(document.readyState==='complete')register();
  else window.addEventListener('load',register,{once:true})
 }

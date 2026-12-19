@@ -1,8 +1,8 @@
-import {choose,items} from './wardrobe.js?v=9c8dad3c06fe';
-import {symbol} from './symbols.js?v=9c8dad3c06fe';
-import {genders,choices,initialLook,player} from './player.js?v=9c8dad3c06fe';
-import {options,starterChoices} from './closet.js?v=9c8dad3c06fe';
-import {stage} from './doll.js?v=9c8dad3c06fe';
+import {choose,items} from './wardrobe.js?v=b749693653f9';
+import {symbol} from './symbols.js?v=b749693653f9';
+import {genders,choices,initialLook,player} from './player.js?v=b749693653f9';
+import {options,starterChoices} from './closet.js?v=b749693653f9';
+import {stage} from './doll.js?v=b749693653f9';
 
 const tabs=[
  ['Da','skin',15],['Tóc','hair',7,8],['Mặt','face',12,10,11,13,40],
@@ -28,7 +28,6 @@ export function createPlayer(root,draft,back,next){
   <div class="sheet">
    <div class="nameRow"><input type="text" id="firstName" maxlength="14" autocomplete="off" placeholder="Tên nhân vật" aria-label="Tên nhân vật">
    <div id="gender" role="group" aria-label="Chọn một nhân vật cho tài khoản"></div></div>
-   <div class="faceImport"><button id="faceAI" type="button">Chibi từ ảnh AI</button><input id="faceFile" type="file" accept="image/jpeg,image/png,image/webp" hidden><small aria-live="polite">Ảnh chỉ xử lý trên máy bạn</small></div>
    <div class="firstTabs"></div>
    <div id="firstOptions"></div>
    <p class="warn" role="alert"></p>
@@ -117,7 +116,7 @@ export function createPlayer(root,draft,back,next){
   const {h,t,slot,index}=b.dataset;
   if(h!==undefined){
    if(u.hero===+h)return;
-   u.hero=+h;beforeAI=null;ai.textContent='Chibi từ ảnh AI';note.textContent='Ảnh chỉ xử lý trên máy bạn';
+   u.hero=+h;
    if(!fitting.has(u.hero))fitting.set(u.hero,initialLook(u.hero));
    u.look=fitting.get(u.hero);
    point('front')
@@ -132,24 +131,6 @@ export function createPlayer(root,draft,back,next){
    if(+slot===7&&+index===6)point('turnR')
   }else return;
   show()
- };
- let beforeAI;
- const ai=$('#faceAI'),file=$('#faceFile'),note=$('.faceImport small');
- ai.onclick=()=>{
-  if(beforeAI){u.look=beforeAI;beforeAI=null;fitting.set(u.hero,u.look);show();ai.textContent='Chibi từ ảnh AI';note.textContent='Đã hoàn tác';return}
-  file.click()
- };
- file.onchange=async()=>{
-  const src=file.files[0];if(!src)return;
-  file.value='';ai.disabled=true;note.textContent='Đang nhận diện trên máy…';
-  const hero=u.hero;
-  try{
-   const {suggest}=await import('./portrait-ai.js?v=9c8dad3c06fe'),traits=await suggest(src);
-   if(stopped||hero!==u.hero)return;
-   beforeAI=u.look.slice();Object.assign(u.look,traits);tab=2;zoom=false;point('front');show();
-   ai.textContent='Hoàn tác AI';note.textContent='Đã gợi ý kiểu mới.'
-  }catch(e){note.textContent=e.message?.startsWith('Ảnh')?e.message:'Thử ảnh rõ mặt, nhìn thẳng nhé.'}
-  finally{ai.disabled=false}
  };
  $('#returnGate').onclick=()=>{done();back()};
  $('#choosePin').onclick=()=>{

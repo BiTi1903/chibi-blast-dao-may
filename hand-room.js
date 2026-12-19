@@ -1,8 +1,8 @@
-import * as T from './three.module.min.js?v=9c8dad3c06fe';
-import {rendererFor,software} from './render.js?v=9c8dad3c06fe';
-import {hand,animateHand,food} from './pantry-art.js?v=9c8dad3c06fe';
-import {handTabs,handCatalog,handAccess,wornHands,purchaseHand,equipHands} from './hand-fashion.js?v=9c8dad3c06fe';
-import {ic} from './art.js?v=9c8dad3c06fe';
+import * as T from './three.module.min.js?v=b749693653f9';
+import {rendererFor,software} from './render.js?v=b749693653f9';
+import {hand,animateHand,food} from './pantry-art.js?v=b749693653f9';
+import {handTabs,handCatalog,handAccess,wornHands,purchaseHand,equipHands} from './hand-fashion.js?v=b749693653f9';
+import {ic} from './art.js?v=b749693653f9';
 
 export function handStage(canvas,user,tile=false){
  const renderer=tile?software(canvas,true,20000):rendererFor(canvas,true);

@@ -1,7 +1,7 @@
-import {installButton,bindInstall} from './mobile.js?v=9c8dad3c06fe';
-import {symbol} from './symbols.js?v=9c8dad3c06fe';
-import {player} from './player.js?v=9c8dad3c06fe';
-function creator(){return import('./creator.js?v=9c8dad3c06fe')}
+import {installButton,bindInstall} from './mobile.js?v=b749693653f9';
+import {symbol} from './symbols.js?v=b749693653f9';
+import {player} from './player.js?v=b749693653f9';
+function creator(){return import('./creator.js?v=b749693653f9')}
 function welcome(root){
  for(const [n,c] of [...root.children].entries()){
   const image=new Image();
@@ -85,7 +85,7 @@ export function resume(){
       ${start?'<button type="button" id="createGame" class="sea">'+symbol('add')+' Tạo tài khoản</button><div class="gateLinks"><button type="button" id="playLocal">Chơi trên máy</button>'+installButton+'</div>':'<button type="button" id="goBack">'+symbol('prev')+' Quay lại</button>'}
     </form></section>`;
    $('#mark').append(brand);
-   if(start){welcome($('.pair'));bindInstall(root);$('#playLocal').onclick=()=>location.assign(location.pathname+'?may=1')}else import('./doll.js?v=9c8dad3c06fe').then(({portrait3d})=>{if($('canvas'))portrait3d($('canvas'),draft?.hero||0,draft?.look||player().look)}).catch(()=>{});
+   if(start){welcome($('.pair'));bindInstall(root);$('#playLocal').onclick=()=>location.assign(location.pathname+'?may=1')}else import('./doll.js?v=b749693653f9').then(({portrait3d})=>{if($('canvas'))portrait3d($('canvas'),draft?.hero||0,draft?.look||player().look)}).catch(()=>{});
    async function edit(){
     if(busy)return;
     busy=true;
