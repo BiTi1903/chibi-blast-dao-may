@@ -1,119 +1,89 @@
-import {test} from 'node:test';
-import {strict as assert} from 'node:assert';
-import {spawnSync} from 'node:child_process';
-import {mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
-import {tmpdir} from 'node:os';
-import {join} from 'node:path';
-
-// The real shell scripts run against a closed set of stand-ins, never cloud APIs.
-function run(script,scenario='ok'){
- const dir=mkdtempSync(join(tmpdir(),'chibi-ci-'));
- const sha='a'.repeat(40),logs=join(dir,'calls');
- try{
-  writeFileSync(logs,'');
-  const fake=(name,body)=>writeFileSync(join(dir,name),'#!/bin/bash\necho "'+name+' $*" >> "$LOG"\n'+body,{mode:0o700});
-  fake('git',`
-    case $1 in
-      diff) exit 0 ;;
-      rev-parse) echo "$GITHUB_SHA" ;;
-      ls-remote) if [[ $CASE == stale ]] && grep -q '^curl ' "$LOG"; then echo new; else echo "$GITHUB_SHA"; fi ;;
-      *) exit 1 ;;
-    esac`);
-  fake('docker',`
-    if [[ $1 == image ]]; then
-      echo asia-south1-docker.pkg.dev/crested-ability-k3x0l/chibi-releases/game-3anhem@sha256:${'b'.repeat(64)}
-    fi`);
-  fake('gcloud',`
-    case "$*" in
-      'projects describe '*) echo 646790841215 ;;
-      'services list --enabled '*)
-        if [[ $CASE == noList ]]; then exit 1; fi
-        if [[ $CASE == emptyList ]]; then exit 0; fi
-        echo iam.googleapis.com
-        echo run.googleapis.com
-        echo artifactregistry.googleapis.com
-        if [[ $CASE != missing && $CASE != denied ]]; then
-          echo iamcredentials.googleapis.com
-          echo sts.googleapis.com
-        fi ;;
-      'services enable '*)
-        [[ $CASE == missing ]] || exit 1 ;;
-      'run services describe '*'serviceAccountName)'*) echo runtime@example.invalid ;;
-      'run services describe '*) echo '{"status":{"latestReadyRevisionName":"new","traffic":[{"percent":100,"revisionName":"old"},{"tag":"check-aaaaaaaaaa","revisionName":"new","url":"https://test.invalid"}]}}' ;;
-      'iam workload-identity-pools providers list '*) if [[ $CASE == foreign ]]; then echo foreign; fi ;;
-    esac`);
-  fake('curl',`
-    if [[ $CASE == invalid ]]; then echo '{"protocol":1}'; else
-     echo '{"protocol":2,"roomChat":true,"aimPitch":true,"frameDelta":true,"kitchenSync":true}'; fi`);
-  const args=script==='connect-github'?[]:['--image'];
- const r=spawnSync('bash',['scripts/'+script+'.sh',...args],{input:scenario==='cancel'?'stop\n':'game-3anhem\n',encoding:'utf8',
-    env:{PATH:dir+':'+process.env.PATH,LOG:logs,CASE:scenario,GITHUB_SHA:sha,GITHUB_ACTIONS:'true',GITHUB_REF:'refs/heads/main'}});
-  return {ok:r.status===0,log:readFileSync(logs,'utf8'),error:r.stderr};
- }finally{rmSync(dir,{recursive:true,force:true})}
-}
-test('Only a working candidate from current main receives traffic',()=>{
- for(const mode of ['stale','invalid','ok']){
-  const r=run('deploy-cloud-run',mode);
-  assert.match(r.log,/deploy game-3anhem .*--image=.*@sha256:[b]{64} --no-traffic/);
-  assert.match(r.log,/test\.invalid\/api\/room/);
-  assert.equal(r.ok,mode==='ok',r.error);
-  assert.equal(r.log.includes('update-traffic'),r.ok);
-  if(r.ok)assert.match(r.log,/--to-revisions=new=100[\s\S]*asia-south1\.run\.app\/api\/room/);
- }
-});
-test('The setup binds only the release identity and refuses a shared pool',()=>{
- const r=run('connect-github');
- assert.ok(r.ok,r.error);
- assert.match(r.log,/services list --enabled/);
- assert.doesNotMatch(r.log,/services enable /);
- assert.match(r.log,/repository_id == '1501626287'.*refs\/heads\/main.*release.yml@refs\/heads\/main.*chibi-production/);
- assert.doesNotMatch(r.log,/projects add-iam-policy-binding|keys create/);
- assert.match(r.log,/--role=roles\/iam.workloadIdentityUser/);
- const bad=run('connect-github','foreign');
- assert.equal(bad.ok,false);
- assert.doesNotMatch(bad.log,/add-iam-policy-binding/);
-});
-test('Setup enables only absent APIs and stops before IAM when access is denied',()=>{
- const missing=run('connect-github','missing');
- assert.ok(missing.ok,missing.error);
- assert.deepEqual(missing.log.match(/^gcloud services enable .*$/gm),[
-  'gcloud services enable iamcredentials.googleapis.com sts.googleapis.com --quiet --project=crested-ability-k3x0l'
- ]);
- for(const scenario of ['denied','noList','emptyList','cancel']){
-  const stopped=run('connect-github',scenario);
-  assert.equal(stopped.ok,false);
-  assert.doesNotMatch(stopped.log,/add-iam-policy-binding|repositories create|service-accounts create|pools create/);
-  if(scenario==='denied')assert.match(stopped.error,/gcloud services enable iamcredentials.googleapis.com sts.googleapis.com --project=crested-ability-k3x0l/);
-  else assert.doesNotMatch(stopped.log,/services enable /);
- }
-});
-test('The shared target remains the existing Chibi service across developer environments',()=>{
- const target=JSON.parse(readFileSync('production.json','utf8'));
- assert.equal(target.api,'https://game-3anhem-646790841215.asia-south1.run.app');
- assert.equal(target.database,'game-3anhem-db');
- assert.equal(target.project,JSON.parse(readFileSync('.firebaserc','utf8')).projects.production);
- const release=readFileSync('.github/workflows/release.yml','utf8');
- assert.ok(release.includes('projects/'+target.number+'/locations/global/workloadIdentityPools/'));
- assert.ok(release.includes('chibi-release@'+target.project+'.iam.gserviceaccount.com'));
-});
-test('Only the original server permits a web release during pending cloud authorization',()=>{
- const dir=mkdtempSync(join(tmpdir(),'chibi-legacy-'));
- try{
-  const output=join(dir,'output');
-  for(const [status,data,expected] of [
-   [200,{protocol:2},false],[503,{error:'unavailable'},false],[400,{error:'other'},false],
-   [400,{protocol:2,error:'Mã phòng gồm 6 ký tự.'},false],[400,{error:'Mã phòng gồm 6 ký tự.'},true]
-  ]){
-   writeFileSync(output,'');
-   const code=`globalThis.fetch=async(url,init)=>{
-    if(!url.endsWith('/api/room')||JSON.parse(init.body).op!=='capabilities')throw Error('Unexpected request');
-    return Response.json(${JSON.stringify(data)},{status:${status}})
-   };await import('./scripts/check-legacy-release.mjs')`;
-   const r=spawnSync(process.execPath,['--input-type=module','-e',code],{
-    env:{GITHUB_OUTPUT:output,GITHUB_STEP_SUMMARY:join(dir,'summary')},encoding:'utf8'
-   });
-   assert.equal(r.status===0,expected,r.stderr);
-   assert.equal(readFileSync(output,'utf8'),expected?'legacy=true\n':'');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {cloudApi,provision,fingerprint,settings,verifyWorker} from '../scripts/deploy-cloudflare.mjs';
+import target from '../production.json' with {type:'json'};
+import game from '../worker/index.js';
+const sha='a'.repeat(40),id='12345678-1234-1234-1234-123456789abc';
+const subdomain=new URL(target.api).hostname.split('.')[1];
+const release=readFileSync('.github/workflows/release.yml','utf8');
+function cloud({existing=false,tables=[],sub=subdomain}={}){
+ const calls=[];
+ const request=async(path,body)=>{
+  calls.push([path,body]);
+  const db={uuid:id,name:target.database};
+  if(path==='/workers/subdomain')return {subdomain:sub};
+  if(path.startsWith('/d1/database?name='))return existing?[db]:[];
+  if(path==='/d1/database'){
+   assert.equal(existing,false);assert.equal(body.name,db.name);existing=true;return db
   }
- }finally{rmSync(dir,{recursive:true,force:true})}
+  assert.equal(path,'/d1/database/'+id+'/query');
+  if(body.sql.startsWith('SELECT'))return [{success:true,results:tables.map(name=>({name}))}];
+  assert.match(body.sql,/^CREATE TABLE chibi_origin_/);tables.push(body.sql.split(' ')[2]);
+  return [{success:true,results:[]}]
+ };
+ return {request,calls}
+}
+test('First release creates an isolated D1 exactly once and later releases preserve it',async()=>{
+ const cf=cloud();
+ const a=await provision(cf.request);
+ assert.equal(a.lock.fingerprint,fingerprint(id));
+ assert.ok(!JSON.stringify(a.lock).includes(id));
+ const b=await provision(cf.request,a.lock);
+ assert.deepEqual(a,b);
+ assert.equal(cf.calls.filter(([path])=>path==='/d1/database').length,1);
+ assert.equal(cf.calls.filter(([,b])=>b?.sql?.startsWith('CREATE')).length,1);
+ assert.doesNotMatch(JSON.stringify(cf.calls),/DROP|DELETE|TRUNCATE/)
 });
+test('Wrong account, missing DB, changed ID and accidental adoption of another game are rejected',async()=>{
+ const {lock}=await provision(cloud().request);
+ for(const [state,previous] of [
+  [{sub:'foreign'},null],[{},lock],[{existing:true,tables:['player_saves']},null],
+  [{existing:true},lock],[{existing:true},{...lock,fingerprint:'other'}]
+ ]){
+  const cf=cloud(state);
+  await assert.rejects(provision(cf.request,previous));
+  assert.equal(cf.calls.some(([,body])=>body&&!body.sql?.startsWith('SELECT')),false)
+ }
+});
+test('Cloudflare deployment is pinned to the game and refuses absent credentials',()=>{
+ assert.throws(()=>cloudApi('',undefined),/CLOUDFLARE/);
+ assert.throws(()=>settings('wrong',sha));
+ assert.throws(()=>settings(id,'topic'));
+ const built=settings(id,sha);
+ assert.equal(built.vars.CHIBI_RELEASE,sha);
+ assert.equal(built.d1_databases[0].database_id,id);
+ assert.equal(built.d1_databases[0].database_name,target.database);
+ assert.equal(built.name,target.service);
+ assert.equal(new URL(target.api).hostname.split('.')[0],built.name);
+ assert.ok(target.api.endsWith('.workers.dev'))
+});
+test('Pages requires both a checked main build and a validated D1 backend',()=>{
+ assert.match(release,/branches: \[main\]/);
+ assert.match(release,/github\.repository_id == '1501626287'/);
+ assert.match(release,/pages:\n    needs: \[check, backend\]/);
+ assert.doesNotMatch(release,/id-token: write|google-github-actions|continue-on-error|if: failure|gcloud/);
+ assert.equal(release.match(/secrets\.CLOUDFLARE_API_TOKEN/g)?.length,1);
+ assert.ok(release.indexOf('npm run verify')<release.indexOf('npm run deploy:cloudflare'));
+ assert.match(release,/git push origin HEAD:refs\/heads\/gh-pages/)
+});
+test('Release readiness requires the new SHA, kitchen persistence, room protocol and CORS',async()=>{
+ const headers={'X-Chibi-Release':sha,'Access-Control-Allow-Origin':'https://biti1903.github.io'};
+ const expected={protocol:2,kitchenSync:true,roomChat:true,frameDelta:true,aimPitch:true};
+ for(const [changes,h,ok] of [[{},headers,true],[{protocol:1},headers,false],[{kitchenSync:false},headers,false],[{}, {},false],[{},{...headers,'X-Chibi-Release':'old'},false]]){
+  const api=async(url,init)=>{
+   assert.equal(url,target.api+'/api/room');
+   assert.deepEqual(JSON.parse(init.body),{op:'capabilities'});
+   return Response.json({...expected,...changes},{headers:h})
+  };
+  assert.equal(await verifyWorker(sha,api),ok)
+ }
+});
+test('No prior card or legacy-login import can reach another service on D1',async()=>{
+ for(const data of [{op:'new',card:'A'.repeat(24)},{op:'load',legacy:true},{op:'secure'},{op:'new'}]){
+  const req=new Request('https://test.invalid/api/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  assert.equal((await game.fetch(req,{DB:{},D1_FRESH:true})).status,400)
+ }
+ assert.doesNotMatch(readFileSync('worker/index.js','utf8'),/chatgpt\.site|readOriginal/);
+ assert.doesNotMatch(readFileSync('public/profile.js','utf8'),/Chuyển thẻ cũ|Dùng mã cũ|chatgpt\.site/)
+})

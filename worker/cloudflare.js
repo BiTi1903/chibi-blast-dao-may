@@ -17,8 +17,7 @@ export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
     if (!routes.has(path)) {
-      if (path.startsWith('/api/')) return new Response(null, {status:404});
-      return env.ASSETS.fetch(request);
+      return new Response(null, {status:404});
     }
     if (request.method === 'OPTIONS') return game.fetch(request, env);
     if (request.method !== 'POST') return new Response(null, {status:405, headers:{Allow:'POST, OPTIONS'}});
@@ -28,6 +27,8 @@ export default {
       return Response.json({error:'Chưa kết nối được dữ liệu game.'},
         {status:503, headers:{'cache-control':'no-store'}});
     }
-    return game.fetch(request, env);
+    const response=await game.fetch(request,{DB:env.DB,D1_FRESH:true});
+    response.headers.set('X-Chibi-Release',env.CHIBI_RELEASE||'local');
+    return response;
   }
 };

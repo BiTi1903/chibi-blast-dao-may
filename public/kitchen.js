@@ -9,7 +9,7 @@ const portion=p=>ingredient[p.id]+' · '+p.amount+(isLiquid(p.id)?' ml':' g');
 const title=o=>o?.kind==='part'?portion(o.parts[0]):o?.kind==='spill'?'Vết đổ':o?vessels[o.kind][0]+' '+o.size+(o.kind==='cup'?' ml':' cm'):'';
 const chips=o=>o.parts.map(portion).join(' · ');
 const image=n=>'<canvas class="sample3" data-meal="'+n+'" width="172" height="150"></canvas>';
-const recentKey='anh3.lastkitchen';
+const recentKey='anh3.d1.lastkitchen';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}};
 const persist=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o));return true}catch{return false}};
 const palette=[0x42bcb2,0xff82a2,0x793fa6,0xffb448,0x427be5,0xffeed2,0x874224];
@@ -54,10 +54,10 @@ export function bootKitchen({earn,offline,copy,inviteOnline,request,user,save,to
    if(id!==epoch||!m('.pan3')||!modal.open)return;
    if(offline){
     code=key||'B'+Array.from(crypto.getRandomValues(new Uint8Array(5)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join('');
-    state=key?stored('kitchen.'+key):startRoom(mode,Date.now());
+    state=key?stored('anh3.d1.kitchen.'+key):startRoom(mode,Date.now());
     if(!state){toast('Chưa có mã bếp này trên máy.');return}
     players=[{id:0,hero:user.hero,name:user.name,look:user.look}];me=0;delta=0;
-    persist('kitchen.'+code,state);persist(recentKey,code)
+    persist('anh3.d1.kitchen.'+code,state);persist(recentKey,code)
    }else{receive(r);user.lastKitchen=code;save()}
    rackOnly=false;tool='';pin=-1;mode=state.mode;aimTag='';tab=0;kind='cup';size=500;style=0;
    close();visible=true;root.hidden=false;document.querySelector('#lobby').hidden=true;
@@ -80,7 +80,7 @@ export function bootKitchen({earn,offline,copy,inviteOnline,request,user,save,to
   if(!offline)request({action:'leave',code}).catch(()=>{});
   else{
    const obj=held();if(obj)Object.assign(obj,{by:null,x:view?.at.x||0,z:view?.at.z||0});
-   persist('kitchen.'+code,state)
+   persist('anh3.d1.kitchen.'+code,state)
   }
   epoch++;view?.stop();view=null;root.hidden=true;root.replaceChildren();heldStart=0
  }
@@ -94,7 +94,7 @@ export function bootKitchen({earn,offline,copy,inviteOnline,request,user,save,to
  }
  async function sync(){
   if(!visible||busy||offline)return;
-  busy=true;const id=epoch,entry=queue[0];let delay=players.length>1?310:880;
+  busy=true;const id=epoch,entry=queue[0];let delay=players.length>1?450:3000;
   try{
    const r=await request({action:'sync',code,rev,at:view.at,...entry});
    if(id!==epoch)return;
@@ -117,7 +117,7 @@ export function bootKitchen({earn,offline,copy,inviteOnline,request,user,save,to
   const next=JSON.parse(JSON.stringify(state)),result=operate(next,me,cmd,clock());
   if(result.error){msg(result.error);return}
   state=next;
-  if(!persist('kitchen.'+code,state))toast('Bộ nhớ máy đã đầy.');
+  if(!persist('anh3.d1.kitchen.'+code,state))toast('Bộ nhớ máy đã đầy.');
   reward(result);orders()
  }
  let serveStreak=0;

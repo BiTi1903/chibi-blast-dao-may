@@ -6,14 +6,13 @@ import {portrait3d} from './doll.js';
 
 const read=(k,def=null)=>{try{return JSON.parse(localStorage.getItem(k))??def}catch{return def}};
 const remove=k=>{try{localStorage.removeItem(k)}catch{}};
-const guest='chibiblast.user2',slot='chibi.card';
 let session='',rev=0,dirty=false,status='',inFlight,timer,last='',cacheKey='',conflict=false,serverRev=0,expired=false;
 export function roomHeaders(op){
  return (op==='create'||op==='join'||op==='duel'||op==='pantry'||op==='plaza'||op==='roomChat')?{'X-Game-Session':session}:{}
 }
-async function api(op,payload={},pin=''){
+async function api(op,payload={}){
  const body=JSON.stringify({op,...payload});
- const auth=op==='save'?{'X-Game-Session':session}:{'X-Player-Key':pin};
+ const auth=op==='save'?{'X-Game-Session':session}:{};
  const response=await fetch('api/profile',{method:'POST',headers:{'Content-Type':'application/json',...auth},body,
   redirect:'error',cache:'no-store',signal:AbortSignal.timeout(16000),keepalive:op==='save'&&new Blob([body]).size<60000});
  const r=await response.json();
@@ -24,10 +23,9 @@ async function api(op,payload={},pin=''){
 const pinBox=(id,label)=>`<label class="pinLabel" for="${id}">${label}</label><div class="keyField">
  <input id="${id}" type="password" inputmode="numeric" pattern="[0-9]{6}" autocomplete="off" maxlength="6" autocapitalize="off" spellcheck="false" placeholder="○ ○ ○ ○ ○ ○">
  <button type="button" data-show="${id}" aria-label="Hiện mã" title="Hiện mã">${symbol("show")}</button></div>`;
-const passBox=(id,label,isNew)=>'<label class="pinLabel" for="'+id+'">'+label+'</label><div class="keyField passBox"><input id="'+id+'" type="password" autocomplete="'+(isNew?'new-password':'current-password')+'" maxlength="96" placeholder="Tối thiểu 6 ký tự"><button type="button" data-show="'+id+'" aria-label="Hiện mật khẩu" title="Hiện mật khẩu">'+symbol('show')+'</button></div>';
 function activate(r){
  session=r.session;rev=r.rev;status='Đã lưu trên máy chủ';
- cacheKey='chibi.pending.'+session.split('.')[0].slice(0,24);
+ cacheKey='anh3.d1.pending.'+session.split('.')[0].slice(0,24);
  const pending=read(cacheKey);
  let data=r.data;
  if(pending?.data&&pending.data.hero===data.hero){
@@ -41,7 +39,7 @@ function activate(r){
 export const offline=location.hostname==='appassets.androidplatform.net'||new URL(location.href).searchParams.has('may');
 if(offline)document.body.classList.add('offline3');
 export let firstVisit=false;
-const localKey='anh3.local.v2';
+const localKey='anh3.d1.local.v1';
 export function resume(){
  return new Promise(resolve=>{
   const root=document.querySelector('#gate'),brand=document.querySelector('#brand');
@@ -62,9 +60,8 @@ export function resume(){
   const invite=new URL(location.href).searchParams.has('phong');
   let busy=false;
   function screen(mode='load',draft=null){
-   const legacy=mode==='legacy',start=mode==='load'||legacy,secure=mode==='secure',migrate=mode==='migrate',old=migrate?read(slot,''):'';
-   const oldGuest=migrate?read(guest):null;
-   const pin=legacy||secure?pinBox('gamePin','Mã chơi cũ'):'<label class="pinLabel" for="accountName">Tên tài khoản</label><input id="accountName" autocomplete="username" placeholder="Nhập tên tài khoản" minlength="3" maxlength="24" autocapitalize="off" spellcheck="false">';
+   const start=mode==='load';
+   const pin='<label class="pinLabel" for="accountName">Tên tài khoản</label><input id="accountName" autocomplete="username" placeholder="Nhập tên tài khoản" minlength="3" maxlength="24" autocapitalize="off" spellcheck="false">';
    root.className='entering'+(start?'':' shortHero');
    root.innerHTML=`<section class="welcome">
     <div class="intro">
@@ -72,71 +69,53 @@ export function resume(){
      <div class="pair${start?' triple':' single'}" role="img" aria-label="${start?'Ba nhân vật, một nam và hai nữ':'Nhân vật bạn chọn'}">${'<canvas width="480" height="500"></canvas>'.repeat(start?3:1)}</div>
     </div>
     <form class="sheet" novalidate>
-      <div class="tag">${start?'3 ANH EM':secure?'MÃ CHƠI CŨ':migrate?'TIẾN ĐỘ CŨ':'BƯỚC 2 / 2'}</div>
-      <h1>${legacy?'Đăng nhập mã cũ':start?'Chào bạn!':secure?'Bảo vệ mã cũ':migrate?'Chuyển thẻ cũ':'Tạo tài khoản'}</h1>
-      <p class="subtitle">${legacy?'Lần đầu, mã và mật khẩu cũ sẽ được xác thực trên máy chủ Anh 3 Pixel để sao chép tiến độ.':start?(invite?'Đăng nhập để vào phòng của bạn bè.':''):secure?'Tạo mật khẩu cho mã cũ trên máy chủ gốc.':migrate?'Chép tiến độ vào tài khoản mới.':'Nhân vật '+genders[draft.hero]+' · Có thể đổi tên hiển thị sau.'}</p>
-      ${migrate?`<label class="pinLabel" for="oldCard">Thẻ cũ 24 ký tự</label><input id="oldCard" type="password" maxlength="40" autocomplete="off" placeholder="Nhập thẻ cũ 24 ký tự">
-       <small>Thẻ sẽ được gửi đến máy chủ gốc của thẻ để đọc tiến độ.</small>
-       ${oldGuest?.gun?'<label class="guestOption"><input type="checkbox" id="fromGuest">Dùng bản chơi khách trên máy này</label>':''}`:''}
+      <div class="tag">${start?'3 ANH EM':'BƯỚC 2 / 2'}</div>
+      <h1>${start?'Chào bạn!':'Tạo tài khoản'}</h1>
+      <p class="subtitle">${start?(invite?'Đăng nhập để vào phòng của bạn bè.':'Máy chủ mới · Tạo tài khoản để bắt đầu lại.'):'Nhân vật '+genders[draft.hero]+' · Có thể đổi tên hiển thị sau.'}</p>
       ${pin}
-      ${legacy?passBox('gamePass','Mật khẩu cũ',false):pinBox('gamePass','Mật khẩu 6 số')}
+      ${pinBox('gamePass','Mật khẩu 6 số')}
       ${start?'':pinBox('repeatPass','Nhập lại mật khẩu')}
       <p role="alert" class="warn"></p>
-      <button type="submit" class="sun">${symbol(start?'enter':'lock')}${start?'Vào chơi':secure?'Lưu và vào chơi':migrate?'Chuyển và vào chơi':'Tạo tài khoản'} </button>
-      ${start&&!legacy?'<button type="button" id="createGame" class="sea">'+symbol('add')+' Tạo tài khoản mới</button><div class="gateLinks"><button type="button" id="playLocal">Chơi trên máy</button>'+installButton+'<details><summary>Tài khoản cũ</summary><div><button type="button" id="legacy">Dùng mã cũ</button><button type="button" id="migrate">Chuyển thẻ cũ</button></div></details></div>':'<button type="button" id="goBack">'+symbol('prev')+' Quay lại</button>'}
+      <button type="submit" class="sun">${symbol(start?'enter':'lock')}${start?'Vào chơi':'Tạo tài khoản'} </button>
+      ${start?'<button type="button" id="createGame" class="sea">'+symbol('add')+' Tạo tài khoản mới</button><div class="gateLinks"><button type="button" id="playLocal">Chơi trên máy</button>'+installButton+'</div>':'<button type="button" id="goBack">'+symbol('prev')+' Quay lại</button>'}
     </form></section>`;
    $('#mark').append(brand);
-   if(start){trio($('.pair'));bindInstall(root);if(!legacy)$('#playLocal').onclick=()=>location.assign(location.pathname+'?may=1')}else portrait3d($('canvas'),draft?.hero||0,draft?.look||player().look);
-   if(secure){$('#gamePin').value=draft;$('#gamePin').readOnly=true}
-   if(old)$('#oldCard').value=old;
-   if($('#fromGuest'))$('#fromGuest').onchange=e=>{$('#oldCard').disabled=e.target.checked};
+   if(start){trio($('.pair'));bindInstall(root);$('#playLocal').onclick=()=>location.assign(location.pathname+'?may=1')}else portrait3d($('canvas'),draft?.hero||0,draft?.look||player().look);
    function edit(){createPlayer(root,draft,()=>screen(),u=>screen('new',u))}
    if(!start&&draft?.name)$('#accountName').value=draft.name;
-   if(start&&!legacy){$('#legacy').onclick=()=>screen('legacy');$('#createGame').onclick=edit;$('#migrate').onclick=()=>screen('migrate')}
-   else $('#goBack').onclick=migrate||secure||legacy?()=>screen():edit;
+   if(start)$('#createGame').onclick=edit;
+   else $('#goBack').onclick=edit;
    for(const b of root.querySelectorAll('[data-show]')){
     const input=$('#'+b.dataset.show);
     b.onclick=()=>{
      input.type=input.type==='text'?'password':'text';b.innerHTML=symbol(input.type==='text'?'hide':'show');b.title=(input.type==='text'?'Ẩn ':'Hiện ')+(b.dataset.show.endsWith('Pass')?'mật khẩu':'mã');b.setAttribute('aria-label',b.title)
     };
-    input.oninput=()=>{if(!legacy||b.dataset.show.endsWith('Pin'))input.value=input.value.replace(/[^0-9]/g,'').slice(0,6);$('.warn').textContent=''}
+    input.oninput=()=>{input.value=input.value.replace(/[^0-9]/g,'').slice(0,6);$('.warn').textContent=''}
    }
    const warn=message=>{$('.warn').textContent=message};
    $('form').onsubmit=async e=>{
     e.preventDefault();if(busy)return;
-    const value=$('#gamePin')?.value||'',account=$('#accountName')?.value.trim();
-    if((secure||legacy)&&!/^\d{6}$/.test(value)){warn('Mã cũ cần đúng 6 chữ số.');return}
-    if(account!=null&&account.length<3){warn('Tên tài khoản cần ít nhất 3 ký tự.');$('#accountName').focus();return}
+    const account=$('#accountName').value.trim();
+    if(account.length<3){warn('Tên tài khoản cần ít nhất 3 ký tự.');$('#accountName').focus();return}
     const password=$('#gamePass').value;
-    if(!legacy&&!/^\d{6}$/.test(password)){warn('Mật khẩu cần đúng 6 chữ số.');$('#gamePass').focus();return}
+    if(!/^\d{6}$/.test(password)){warn('Mật khẩu cần đúng 6 chữ số.');$('#gamePass').focus();return}
     if(!start&&password!==$('#repeatPass').value){warn('Hai mật khẩu chưa giống nhau.');$('#repeatPass').focus();return}
-    const payload={password,account,legacy:legacy||secure};
-    if(draft&&!secure){draft.heroNames={[draft.hero]:draft.name};payload.data=draft}
-    if(migrate){
-     if($('#fromGuest')?.checked)payload.data=player(oldGuest);
-     else{
-      payload.card=$('#oldCard').value.toUpperCase().replace(/[\s-]/g,'');payload.source='island';
-      if(!/^[A-HJ-NP-Z2-9]{24}$/.test(payload.card)){warn('Kiểm tra lại thẻ cũ 24 ký tự.');return}
-     }
-    }
+    const payload={password,account};
+    if(draft){draft.heroNames={[draft.hero]:draft.name};payload.data=draft}
     busy=true;warn('');
     const button=$('.sun'),text=button.innerHTML;button.textContent='Đang kết nối…';
     for(const b of root.querySelectorAll('button,input'))b.disabled=true;
     try{
-     const r=await api(start?'load':secure?'secure':'new',payload,value);
+     const r=await api(start?'load':'new',payload);
      const user=activate(r);
-     if(migrate&&old&&payload.card===old)remove(slot);
      document.querySelector('#tools').before(brand);
-     firstVisit=!start&&!secure;
+     firstVisit=!start;
      root.remove();resolve(user)
     }catch(error){
-     if(error.status===428){busy=false;screen('secure',value);return}
-     if(secure&&error.status===409){busy=false;screen();$('.warn').textContent=error.message;return}
      warn(error.status?error.message:'Không kết nối được với máy chủ lưu game. Hãy thử lại.');
 
      button.innerHTML=text;
      for(const b of root.querySelectorAll('button,input'))b.disabled=false;
-     if($('#fromGuest')?.checked)$('#oldCard').disabled=true;
      busy=false
     }
    }

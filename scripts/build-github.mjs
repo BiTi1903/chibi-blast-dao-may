@@ -1,6 +1,7 @@
 // Keep GitHub Pages at the project path. Only game API calls leave this origin.
 import production from '../production.json' with {type:'json'};
 const {api}=production;
+if(!/^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$/.test(api)||!api.startsWith('https://'+production.service+'.'))throw Error('Sai địa chỉ Worker');
 const commit=process.env.GITHUB_SHA||'';
 const revision=/^[a-f0-9]{40}$/.test(commit)?commit.slice(0,12):'island3d10';
 import {cp,writeFile,readFile,mkdir,rm,readdir} from 'node:fs/promises';

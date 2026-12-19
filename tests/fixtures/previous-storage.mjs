@@ -1,5 +1,4 @@
-// Cloud Run uses Firestore as the source of truth. SQLite is a local read
-// model for the existing leaderboard and room queries.
+// Archived adapter used only by isolated regression tests against an in-memory mock.
 const str=value=>({stringValue:String(value??'')});
 const int=value=>({integerValue:String(value)});
 const read=f=>f?.stringValue;

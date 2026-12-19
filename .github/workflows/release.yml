@@ -4,6 +4,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+env:
+  WRANGLER_SEND_METRICS: "false"
+  WRANGLER_HIDE_BANNER: "true"
+
 permissions:
   contents: read
 concurrency:
@@ -22,6 +26,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+      - run: npm ci --ignore-scripts --no-fund --no-audit
       - run: npm run verify
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -32,45 +37,47 @@ jobs:
 
   backend:
     needs: check
-    if: vars.CHIBI_CLOUD_RUN != 'false'
-    outputs:
-      legacy: ${{ steps.legacy.outputs.legacy }}
-    environment: chibi-production
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      id-token: write
+    timeout-minutes: 12
+    environment: chibi-production
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build server before authentication
-        run: bash scripts/build-cloud-image.sh
-      - name: Connect GitHub to Google Cloud using OIDC
-        id: auth
-        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          project_id: crested-ability-k3x0l
-          workload_identity_provider: projects/646790841215/locations/global/workloadIdentityPools/chibi-github/providers/main
-          service_account: chibi-release@crested-ability-k3x0l.iam.gserviceaccount.com
-      # Only a failed initial identity exchange may leave the compatible site on the original API.
-      # Keep the backend job red so a missing Google grant is never reported as a release.
-      - name: Check compatibility with the original API during initial setup
-        id: legacy
-        if: failure() && steps.auth.outcome == 'failure' && vars.CHIBI_CLOUD_RUN == ''
-        run: node scripts/check-legacy-release.mjs
-      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
-      - name: Test and promote the candidate revision
-        run: bash scripts/deploy-cloud-run.sh --image
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-fund --no-audit
+      - name: Check the previous D1 fingerprint and latest main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_SHA" = "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          mkdir -p .wrangler
+          gh api "repos/$GITHUB_REPOSITORY/git/trees/gh-pages" > .wrangler/tree.json
+          if jq -e '.tree[] | select(.path == "chibi-storage.json")' .wrangler/tree.json >/dev/null; then
+            gh api "repos/$GITHUB_REPOSITORY/contents/chibi-storage.json?ref=gh-pages" --jq .content | base64 -d > .wrangler/previous.json
+            test -s .wrangler/previous.json
+          else
+            # Only the pre-migration site is allowed to create the first empty DB.
+            gh api "repos/$GITHUB_REPOSITORY/contents/main.js?ref=gh-pages" --jq .content | base64 -d > .wrangler/old.js
+            grep -Fq 'game-3anhem-646790841215.asia-south1.run.app/api/room' .wrangler/old.js
+          fi
+      - name: Provision D1 once, apply migrations, deploy and check Worker
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npm run deploy:cloudflare
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: storage
+          path: .wrangler/next.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
 
   pages:
     needs: [check, backend]
-    if: >-
-      !cancelled() && needs.check.result == 'success' &&
-      (needs.backend.result == 'success' ||
-       (vars.CHIBI_CLOUD_RUN == 'false' && needs.backend.result == 'skipped') ||
-       (vars.CHIBI_CLOUD_RUN == '' && needs.backend.result == 'failure' && needs.backend.outputs.legacy == 'true'))
     permissions:
       contents: write
       pages: write
@@ -85,9 +92,15 @@ jobs:
         with:
           name: site
           path: ${{ runner.temp }}/site
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: storage
+          path: ${{ runner.temp }}/storage
       - name: Publish the tested output to the Pages source branch
         run: |
           site="$RUNNER_TEMP/site"
+          cp "$RUNNER_TEMP/storage/next.json" "$site/chibi-storage.json"
+          grep -Fq "$(jq -r .api "$site/chibi-storage.json")/api/room" "$site/main.js"
           grep -Fq "main.js?v=${GITHUB_SHA:0:12}" "$site/index.html"
           for apk in anh-3.apk anh-3-3d.apk; do cmp "$apk" "$site/$apk"; done
           rsync -rc --exclude='/.git*' --exclude='/CNAME' "$site/" ./

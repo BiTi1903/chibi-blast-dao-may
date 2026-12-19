@@ -1,6 +1,5 @@
 import {chatLimit,chatLifetime,chatText,EMOTES,reactions} from '../public/chat.js';
 import {kitchenRoom} from './pantry.js';
-import {readOriginal} from './import.js';
 import {duelApi,recordPoints} from './ranked.js';
 import {lookFor} from '../public/closet.js';
 import {hashText,siteKey,mac,sessionId,issueSession,allowAttempt,passwordDigest,passwordMatches} from './access.js';
@@ -206,7 +205,7 @@ export async function room(req,db){
  if(req.method!=='POST'||!req.headers.get('content-type')?.includes('application/json'))return error('Yêu cầu không hợp lệ.',405);
  let d;try{const body=await req.text();if(body.length>40000)return error('Dữ liệu quá lớn.');d=JSON.parse(body)}catch{return error('Dữ liệu không hợp lệ.')}
  if(!d||typeof d!=='object')return error('Lỗi dữ liệu.');
- if(d.op==='capabilities')return answer({protocol:2,roomChat:true,aimPitch:true,frameDelta:true,kitchenSync:!!db.storage?.saveKitchen});
+ if(d.op==='capabilities')return answer({protocol:2,roomChat:true,aimPitch:true,frameDelta:true,kitchenSync:!!db.storage?.saveKitchen||typeof db.batch==='function'});
  if(d.op==='pantry')return kitchenRoom(req,db,d);
  if(d.op==='roomChat')return roomChat(req,db,d);
  if(d.op==='plaza')return plazaRoom(req,db,d);
@@ -345,26 +344,20 @@ export async function room(req,db){
  return packet(row,me,key,inputsOnly)
 }
 // The former 24-character card can only be imported while choosing a new PIN.
-async function priorSave(db,card,source){
+async function priorSave(db,card){
  if(!/^[A-HJ-NP-Z2-9]{24}$/.test(card))return null;
  const old=await db.prepare('SELECT data FROM player_saves WHERE id=?').bind(await hashText(card)).first();
  if(old)return JSON.parse(old.data);
- if(db.local||source!=='island')return null;
- const res=await fetch('https://chibi-blast-dao-nang.thi-n-l-1697.chatgpt.site/api/profile',{
-  method:'POST',headers:{'content-type':'application/json','X-Player-Key':card},
-  body:JSON.stringify({op:'load'}),redirect:'error',signal:AbortSignal.timeout(7000)
- });
- if(res.status===401)return null;
- if(!res.ok)throw new Error('Legacy service unavailable');
- return (await res.json()).data
+ return null
 }
-export async function profile(req,db,ip='local',original=null){
+export async function profile(req,db,ip='local',fresh=false){
  if(req.method!=='POST'||!req.headers.get('content-type')?.includes('application/json'))return error('Yêu cầu không hợp lệ.',405);
  const body=await req.text();if(body.length>950000)return error('Sổ món quá lớn. Hãy xóa bớt công thức.',413);
  let p;try{p=JSON.parse(body)}catch{return error('Dữ liệu không hợp lệ.')}
  if(!['new','load','save','secure'].includes(p?.op))return error('Yêu cầu không hợp lệ.');
+ if(fresh&&(p.legacy||p.card||p.op==='secure'||(p.op!=='save'&&typeof p.account!=='string')))return error('Máy chủ mới chỉ dùng tên tài khoản và mật khẩu 6 số.');
  const key=await siteKey(db);
- let id,imported;
+ let id;
  if(p.op==='save'){
   id=await sessionId(req,db);
   if(!id)return error('Phiên đã hết hạn. Nhập lại mã chơi để lưu tiếp.',401)
@@ -378,19 +371,13 @@ export async function profile(req,db,ip='local',original=null){
    if(p.op==='secure')return error('Tên tài khoản đã được bảo vệ.');
    id=await mac(key,'account:'+account)
   }else{
-  if(original&&p.op==='new')return error('Hãy chọn tên tài khoản mới.');
   if(!/^\d{6}$/.test(pin))return error('Mã chơi phải gồm đúng 6 chữ số.',400);
   id=await mac(key,'player:'+pin);
   }
   const valid=typeof p.password==='string'&&p.password.trim().length>=6&&p.password.length<=96;
   if(p.op!=='load'&&!valid)return error('Mật khẩu cần từ 6 đến 96 ký tự.');
   const existing=db.storage?await db.storage.readPlayer(id):await db.prepare('SELECT rev,data,updated,verifier FROM player_saves WHERE id=?').bind(id).first();
-  if(!existing&&original&&account===null&&p.op!=='new'&&p.legacy===true){
-   // Only the dedicated legacy sign-in sends credentials to the original game.
-   imported=await original(pin,p);
-   if(imported.failure)return imported.failure;
-   if(!valid)return error('Tài khoản hoặc mật khẩu chưa đúng.',401)
-  }else if(p.op==='load'||p.op==='secure'){
+  if(p.op==='load'||p.op==='secure'){
    let row=existing;
    if(!row)return error('Tài khoản hoặc mật khẩu chưa đúng.',401);
    if(p.op==='secure'){
@@ -405,9 +392,9 @@ export async function profile(req,db,ip='local',original=null){
    return answer({session:await issueSession(key,id),rev:row.rev,data:JSON.parse(row.data),updated:Number(row.updated)})
   }
  }
- let u=imported?.data??p.data;
- if(!imported&&p.op==='new'&&p.card){
-  u=await priorSave(db,p.card,p.source);
+ let u=p.data;
+ if(p.op==='new'&&p.card){
+  u=await priorSave(db,p.card);
   if(!u)return error('Không tìm thấy thẻ cũ. Kiểm tra lại hoặc bỏ chọn chuyển tiến độ.',400);
   if(u.hero===2||u.hero===3){
    const old=u.hero;u.hero%=2;
@@ -419,10 +406,10 @@ export async function profile(req,db,ip='local',original=null){
  // A single active look belongs to the character originally chosen for this PIN.
  if(u.looks)u.looks={[u.hero]:u.look};
  const data=JSON.stringify(u),now=Date.now();
- if(p.op==='new'||imported){
+ if(p.op==='new'){
   const verifier=await passwordDigest(p.password);
-  const row=db.storage?await db.storage.writePlayer({id,data,updated:now,verifier,rev:imported?.rev||1})
-   :await db.prepare('INSERT INTO player_saves(id,data,updated,verifier,rev) VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING RETURNING rev').bind(id,data,now,verifier,imported?.rev||1).first();
+  const row=db.storage?await db.storage.writePlayer({id,data,updated:now,verifier,rev:1})
+   :await db.prepare('INSERT INTO player_saves(id,data,updated,verifier,rev) VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING RETURNING rev').bind(id,data,now,verifier,1).first();
   if(!row)return error(p.account!=null?'Tên tài khoản đã được dùng. Hãy chọn tên khác.':'Mã này đã có người dùng.',409);
   return answer({session:await issueSession(key,id),data:u,rev:Number(row.rev),updated:now})
  }
@@ -441,7 +428,8 @@ export async function profile(req,db,ip='local',original=null){
  }
  const row=await db.prepare("UPDATE player_saves SET data=?,updated=?,rev=rev+1 WHERE id=? AND rev=? AND json_extract(data,'$.hero')=? RETURNING rev").bind(data,now,id,Number(p.rev)||0,u.hero).first();
  if(row)return answer({rev:row.rev,updated:now});
- const current=await db.prepare("SELECT rev,json_extract(data,'$.hero') AS hero FROM player_saves WHERE id=?").bind(id).first();
+ const current=await db.prepare("SELECT rev,json_extract(data,'$.hero') AS hero,data,updated FROM player_saves WHERE id=?").bind(id).first();
+ if(fresh&&current&&current.rev===Number(p.rev)+1&&current.data===data)return answer({rev:current.rev,updated:current.updated});
  if(current&&current.hero!==u.hero)return error('Mỗi mã chỉ dùng được một nhân vật. Hãy tải lại trang.',403);
  return answer({error:'Thiết bị khác đã lưu bản mới hơn.',rev:current?.rev},409)
 }
@@ -449,7 +437,7 @@ export async function profile(req,db,ip='local',original=null){
 async function serve(request,env){
   const url=new URL(request.url);
   if(url.pathname==='/api/duel'){try{return await duelApi(request,env.DB)}catch{return error('Chưa kết nối được bảng đấu.',503)}}
-  if(url.pathname==='/api/profile'){try{return await profile(request,env.DB,request.headers.get('cf-connecting-ip')||'local',env.DB?.local?null:readOriginal)}catch{return error('Chưa kết nối được kho lưu game.',503)}}
+  if(url.pathname==='/api/profile'){try{return await profile(request,env.DB,request.headers.get('cf-connecting-ip')||'local',env.D1_FRESH===true)}catch{return error('Chưa kết nối được kho lưu game.',503)}}
   if(url.pathname==='/api/room'){
    try{return await room(request,env.DB)}catch{return error('Chưa kết nối được phòng. Vui lòng thử lại.',503)}
   }

@@ -6,4 +6,4 @@ case "$(git remote get-url --push origin)" in
   *) echo "Kho đích đã thay đổi. Dừng tự đẩy." >&2; exit 1 ;;
 esac
 git diff --quiet HEAD -- || { echo 'Có thay đổi chưa commit. Dừng tự đẩy.' >&2; exit 1; }
-npm test && npm run build && git push origin HEAD:refs/heads/main
+npm run verify && git push origin HEAD:refs/heads/main

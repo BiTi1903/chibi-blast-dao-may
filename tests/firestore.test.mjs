@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
-import {firestore} from '../firestore.mjs';
+import {firestore} from './fixtures/previous-storage.mjs';
 import game from '../worker/index.js';
 
 function cloud(){

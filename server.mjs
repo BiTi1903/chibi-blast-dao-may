@@ -1,13 +1,12 @@
-import {firestore} from './firestore.mjs';
 import http from 'node:http';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,statSync} from 'node:fs';
 import path from 'node:path';
 import game from './worker/index.js';
 
-const production=JSON.parse(readFileSync(new URL('./production.json',import.meta.url),'utf8'));
-const local=process.env.CHIBI_LOCAL_DEV==='1';
-const dbPath=local?'chibi-dev.sqlite':(process.env.DB_PATH||'/tmp/3anhem.sqlite');
+// Development always uses SQLite, never live cloud storage.
+const local=true;
+const dbPath=process.env.DB_PATH||'chibi-dev-d1.sqlite';
 const sqlite=new DatabaseSync(dbPath);
 sqlite.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;');
 sqlite.exec(readFileSync('drizzle/0000_rooms.sql','utf8').replace('CREATE TABLE rooms','CREATE TABLE IF NOT EXISTS rooms'));
@@ -39,15 +38,6 @@ const DB={
  }
 };
 
-// Local development never needs a cloud identity. On Cloud Run, fail
-// startup on an incomplete restore instead of serving an empty database.
-const storage=!local&&(process.env.K_SERVICE||process.env.FIRESTORE_DB||process.env.GCP_PROJECT)
- ?firestore(sqlite,{project:process.env.GCP_PROJECT||production.project,database:process.env.FIRESTORE_DB||production.database})
- :null;
-if(storage){
- await storage.restore();
- DB.storage=storage
-}
 sqlite.exec('CREATE INDEX IF NOT EXISTS recent_saves ON player_saves(updated DESC)');
 
 const types={
@@ -90,10 +80,7 @@ http.createServer(async(req,res)=>{
     headers,
     body:['GET','HEAD','OPTIONS'].includes(req.method)?undefined:body
    });
-   if(storage?.pending&&req.method==='POST'){
-    storage.flush().catch(e=>console.error('Score retry:',e.message))
-   }
-   const result=await game.fetch(request,{DB});
+   const result=await game.fetch(request,{DB,D1_FRESH:true});
    res.writeHead(result.status,Object.fromEntries(result.headers));
    res.end(Buffer.from(await result.arrayBuffer()));
    return
