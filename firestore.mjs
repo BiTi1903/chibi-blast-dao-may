@@ -82,6 +82,25 @@ export function firestore(sqlite,{project,database,fetcher=fetch,wait=delay}){
   const current=await readPlayer(id);
   return current&&current.rev===rev&&current.data===data&&current.verifier===verifier&&current.updated===updated?current:null
  }
+ // Store only durable kitchen state. Active seats and heartbeats stay local.
+ async function readKitchen(code){
+  const doc=await request('/kitchens/'+code);
+  if(!doc)return null;
+  const f=doc.fields;
+  return {host:read(f.host),frame:read(f.frame),round:number(f.round),version:doc.updateTime}
+ }
+ async function saveKitchen(code,snapshot,previousRound){
+  const {host,frame,round}=snapshot;
+  const same=row=>row?.host===host&&row.round===round&&row.frame===frame;
+  const current=previousRound===null?null:await readKitchen(code);
+  if(same(current))return true;
+  if(current&&(current.host!==host||current.round!==previousRound))return false;
+  const condition=current?'updateTime='+encodeURIComponent(current.version):'exists=false';
+  const saved=await request('/kitchens/'+code+'?currentDocument.'+condition,'PATCH',{
+   fields:{host:str(host),frame:str(frame),round:int(round)}
+  });
+  return !!saved||same(await readKitchen(code))
+ }
  async function restore(){
   const path='/game_settings/pin-v1';
   let settings=await request(path);
@@ -127,5 +146,5 @@ export function firestore(sqlite,{project,database,fetcher=fetch,wait=delay}){
    await flushing
   }
  }
- return {restore,readPlayer,writePlayer,queuePoints,flush,get pending(){return pending.size}}
+ return {restore,readKitchen,saveKitchen,readPlayer,writePlayer,queuePoints,flush,get pending(){return pending.size}}
 }

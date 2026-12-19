@@ -27,7 +27,7 @@ const maps=[
 ];
 const spawns=[[98,114],[1222,646],[1222,114],[98,646]];
 let opts,game,blocks,corners,anim,paused,prev,elapsed,fx=[],pressed={},mouse={},ctrl=[],local,latest,timer,lastPaint,report=[],sounds={},keyFire=false,tap=false,aimTap=false;
-let beat,arena3d,angle=0,pitch=0;
+let beat,arena3d,angle=0,pitch=0,frameGap=85;
 function mount3D(cpu=false){
  if(!canvas.isConnected)return;
  const screen=document.createElement('canvas');
@@ -175,6 +175,14 @@ export function advanceShot(b,dt,walls){
   b.bounces=1
  }
 }
+const released=[0,0,0,0,0,0];
+function remoteInput(id){
+ // The server also expires each guest separately. Stop latched input if
+ // the host itself loses contact while its local simulation keeps ticking.
+ const last=opts.lastSync?.();
+ if(last!=null&&performance.now()-last>450)return released;
+ return opts.getPlayers().find(q=>q.id===id)?.ctrl||released
+}
 function step(dt){
  game.time-=dt;
  if(opts.owner&&game.p.length>1){
@@ -186,7 +194,7 @@ function step(dt){
  for(let p of game.p){
   const g=gunStats(p.gun);p.hurt=Math.max(0,p.hurt-dt);p.inv=Math.max(0,p.inv-dt);p.wait-=dt;
   if(p.dead>0){p.dead-=dt;if(p.dead<=0)spawn(p);continue}
-  const [x,y,ax,ay,fire,load,request,elevation=0]=p.bot?botControl(p):p===local?ctrl:opts.getPlayers().find(q=>p.id===q.id)?.ctrl||[0,0,0,0,0,0];
+  const [x,y,ax,ay,fire,load,request,elevation=0]=p.bot?botControl(p):p===local?ctrl:remoteInput(p.id);
   p.sprint=Math.max(0,p.sprint-dt);
   if(request>p.used){
    p.used=request;
@@ -231,9 +239,16 @@ function step(dt){
  game.b=game.b.filter(b=>b.life>0);
  if(game.time<=0)game.time=0
 }
-export function gameFrame(){
+export function gameFrame(compact=false){
  if(!game)return null;
- return JSON.parse(JSON.stringify({time:game.time,p:game.p,b:game.b,med:game.med},(k,v)=>typeof v==='number'?Math.round(v*1000)/1000:v))
+ const p=compact?game.p.map(player=>{
+  if(player.bot)return player;
+  const {name,hero,look,gun,ctrl,...motion}=player;
+  return motion
+ }):game.p;
+ const frame={time:game.time,p,b:game.b,med:game.med};
+ if(compact)return {...frame,compact:true};
+ return JSON.parse(JSON.stringify(frame,(k,v)=>typeof v==='number'?Math.round(v*1000)/1000:v))
 }
 export function receiveFrame(f){
  if(!opts||!game||opts.owner||!Array.isArray(f?.p)||!Array.isArray(f.b)||!Array.isArray(f.med)||!f.p.find(p=>p?.id===opts.me))return;
@@ -250,7 +265,9 @@ export function receiveFrame(f){
   if(old&&p.id===opts.me&&old.ammo>p.ammo)shotSound();
   if(old&&!old.dead&&!p.dead&&distance(old,p)<90){p.tx=p.x;p.ty=p.y;p.x=old.x;p.y=old.y}
  }
- game=f;local=game.p.find(q=>q.id===opts.me);latest=performance.now()
+ const now=performance.now();
+ frameGap+=.2*(clamp(now-latest,50,360)-frameGap);
+ game=f;local=game.p.find(q=>q.id===opts.me);latest=now
 }
 function simulateGuest(dt){
  const lag=performance.now()-latest;
@@ -258,7 +275,7 @@ function simulateGuest(dt){
   if(p.tx!=null){const moving=p===local&&(ctrl[0]||ctrl[1]);const alpha=1-Math.exp(-dt*(moving?3:17));p.x+=(p.tx-p.x)*alpha;p.y+=(p.ty-p.y)*alpha}
   if(p.hurt)p.hurt=Math.max(0,p.hurt-dt)
  }
- if(lag<220&&game.time<=90){
+ if(lag<clamp(frameGap*1.8,220,370)&&game.time<=90){
   if(!local.dead){move(local,ctrl[0],ctrl[1],dt);if(ctrl[2])local.dir=Math.sign(ctrl[2])}
   for(const b of game.b)advanceShot(b,dt,blocks);game.b=game.b.filter(b=>b.life>0)
  }
@@ -376,7 +393,7 @@ export function startGame(config){
  game={p:list.map(createPlayer),time:93,b:[],med:[{x:287,y:345,cd:0},{x:1033,y:415,cd:0}]};
  local=game.p.find(q=>q.id===opts.me);angle=local.dir>0?0:Math.PI;pitch=0;
  mount3D();
- elapsed=0;lastPaint=prev=latest=performance.now();timer=setInterval(tick,16);fx=[];report=[];paused=false;anim=requestAnimationFrame(loop)
+ elapsed=0;frameGap=85;lastPaint=prev=latest=performance.now();timer=setInterval(tick,16);fx=[];report=[];paused=false;anim=requestAnimationFrame(loop)
 }
 const sticks={};
 for(let id of ['move','aim']){

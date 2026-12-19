@@ -9,8 +9,11 @@ const detail={
 export const ic=k=>'<svg aria-hidden="true" viewBox="0 0 24 24">'+(detail[k]||'<path d="'+icons[k]+'" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+(['next','prev','check','pause','plus'].includes(k)?3.6:2.35)+'"/>')+'</svg>';
 export const item=i=>'<span class="item" style="--pos:'+(i%2*100)+'% '+(i>1?100:0)+'%"></span>';
 export function face(i){return '<span class="face" style="--color:'+colors[i]+'"><canvas data-face="'+i+'" width="190" height="190"></canvas></span>'}
-const sprites=new Image,items=new Image;sprites.src='art/crew.webp';items.src='art/items.webp';
-export const artLoaded=Promise.all([sprites.decode(),items.decode()]);
+const sprites=new Image,items=new Image;
+export function loadArt(){
+ sprites.src='art/crew.webp';items.src='art/items.webp';
+ return Promise.all([sprites.decode(),items.decode()])
+}
 const cache=new Map();
 const necks=[[326,276],[298,279],[339,285],[300,300]];
 const hair=[

@@ -6,8 +6,9 @@ export function resolutionScale(){
  let scale=1,slow=0,fast=0;
  return dt=>{
   slow=dt>.028?slow+1:0;
-  fast=dt>0&&dt<.020?fast+1:0;
-  if(slow>=8){scale=Math.max(.55,scale-.15);slow=0}
+  // A single 21 ms frame should not discard a full second of headroom.
+  fast=dt>0&&dt<.020?fast+1:Math.max(0,fast-(dt>.028?12:2));
+  if(slow>=8){scale=Math.max(.55,scale-.15);fast=slow=0}
   if(fast>=120){scale=Math.min(1,scale+.05);fast=0}
   return scale
  }
@@ -16,8 +17,11 @@ export function resolutionScale(){
 // Keep touch coordinates and overlays in CSS pixels. Resize the drawing buffer
 // only on viewport or quality changes, never once per animation frame.
 export function gameSurface(canvas,{cpu=false,pixelLimit=150000,budget=960000,dpr=1.5}={}){
- const renderer=cpu?software(canvas,false,pixelLimit):rendererFor(canvas,false,{antialias:false,pixelLimit});
+ const mode=globalThis.document?.body?.dataset?.graphics;
+ const renderer=cpu?software(canvas,false,pixelLimit):rendererFor(canvas,false,{antialias:mode==='detail',pixelLimit});
  const quality=resolutionScale();
+ if(mode==='speed'){budget*=.68;dpr=Math.min(1,dpr)}
+ if(mode==='detail'&&!renderer.cpu){budget*=1.45;dpr=Math.max(dpr,1.65)}
  let width,height,scale;
  function size(w,h,dt=0){
   const next=quality(dt);

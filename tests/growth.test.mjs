@@ -31,3 +31,12 @@ test('Completing objectives counts once, even before collecting coins, and growt
  resetDaily(u,'2026-10-02');assert.equal(u.daily.cook,0);assert.equal(u.tasksDone,10);
  assert.equal(rank(u),4);assert.equal(player(JSON.parse(JSON.stringify(u))).look[50],3)
 });
+
+test('A maxed player can complete the daily gun task without buying an upgrade',()=>{
+ const u=player({gun:[[4,4,4],[4,4,4]]});
+ advanceTasks(u,{play:1},'2030-05-02');
+ assert.equal(u.daily.master,true);assert.ok(u.daily.done.includes('upgrade'));
+ advanceTasks(u,{play:1},'2030-05-02');assert.equal(u.tasksDone,2);
+ const fresh=player();advanceTasks(fresh,{play:1},'2030-05-02');
+ assert.ok(!fresh.daily.done.includes('upgrade'))
+});

@@ -29,6 +29,19 @@ const cross=icon('<path d="m6 6 12 12M6 18 18 6"/>');
 const arrow=icon('<path d="m3 3 18 9-18 9 3-9-3-9Zm3 9h14"/>');
 const label=msg=>msg.text||(EMOTES[msg.emote]?.[0]||'')+(msg.targetName?' → '+msg.targetName:'');
 
+// Each input keeps only the lobby and the current room. Never carry a draft
+// across an invite, a rematch with a different code, or a room exit.
+export function switchDraft(input,drafts,{key,hint,room}){
+ const prev=input.dataset.channel;
+ if(prev!==key){
+  if(prev)drafts.set(prev,input.value);
+  input.value=drafts.get(key)||'';
+  input.dataset.channel=key
+ }
+ for(const id of drafts.keys())if(id!=='lobby'&&id!==room)drafts.delete(id);
+ input.placeholder=hint;
+ return prev!==key
+}
 export function bootGameChat({offline,send,markRead,enter,tone,accept,currentRoom}){
  const roots=Object.keys(slots).map(id=>document.getElementById(id)).filter(Boolean);
  const toggle=document.createElement('button');
@@ -51,6 +64,7 @@ export function bootGameChat({offline,send,markRead,enter,tone,accept,currentRoo
  pop.innerHTML='<b></b><span></span>';
  document.body.append(panel,pop);
  const $=s=>panel.querySelector(s),feed=$('.gcFeed'),input=$('input'),mute=$('.gcMute');
+ const drafts=new Map();
  let game='',quiet=false,hideTimer,history=[],me='',pending=false;
  try{quiet=localStorage.getItem('anh3.quietChat')==='1'}catch{}
  function muteState(){
@@ -176,10 +190,8 @@ export function bootGameChat({offline,send,markRead,enter,tone,accept,currentRoo
   active:()=>!!game,
   open:()=>!panel.hidden,
   flash:payload=>notify({...payload,from:me}),
-  update(messages,self,unread,fresh,{key,hint}){
-   if(input.dataset.channel!==key){
-    input.dataset.channel=key;input.placeholder=hint;input.value='';pop.hidden=true;feed.replaceChildren()
-   }
+  update(messages,self,unread,fresh,channel){
+   if(switchDraft(input,drafts,channel)){pop.hidden=true;feed.replaceChildren()}
    history=messages;me=self;
    badge.hidden=!unread||!panel.hidden;
    badge.textContent=unread>9?'9+':String(unread);

@@ -17,6 +17,7 @@ export function resetDaily(user,date=new Date().toLocaleDateString('sv')){
  if(user.daily?.date!==date)user.daily={date,claimed:[],done:[]};
  const d=user.daily;
  d.done??=[];d.claimed??=[];
+ if(!d.upgrade&&[0,1].every(i=>user.gun?.[i]?.length===3&&user.gun[i].every(n=>n>=4)))d.master=true;
  user.tasksDone??=0;
  for(const [key] of missions)d[key]??=0;
  return d
@@ -24,7 +25,7 @@ export function resetDaily(user,date=new Date().toLocaleDateString('sv')){
 export function advanceTasks(user,add={},date){
  const d=resetDaily(user,date),before=rank(user),fresh=[];
  for(const [key,,target] of missions){
-  d[key]+=Math.max(0,Number(add[key])||0);
+  d[key]+=Math.max(0,Number(key==='upgrade'&&d.master?add.play:add[key])||0);
   if(d[key]>=target&&!d.done.includes(key)){
    d.done.push(key);user.tasksDone++;fresh.push(key)
   }

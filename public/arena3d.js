@@ -112,14 +112,22 @@ function panorama(S,scene,camera,i,palette,W,H,animate){
  const world=group(scene,W*unit/2,0,H*unit/2);
  const sea=i===7?0xf2b973:night?0x323784:0x33cde2;
  box(world,0,-.56,0,146,.52,146,sea);
+ // Small folded diamond fronds have a readable crest and tapered tip at
+ // horizon scale. Each uses eight triangles and joins the sector batch.
+ const frond=new T.BufferGeometry();
+ frond.setAttribute('position',new T.Float32BufferAttribute([
+  0,0,0, 1.24,.22,-.47, 2.92,-.32,0, 1.24,.22,.47,
+  1.2,.48,0, 1.2,.08,0
+ ],3));
+ frond.setIndex([4,1,0,4,2,1,4,3,2,4,0,3,5,0,1,5,1,2,5,2,3,5,3,0]);
+ frond.computeVertexNormals();frond.shared=true;
  function palm(parent,x,y,z){
   const tree=group(parent,x,y,z);
   cyl(tree,0,2.8,0,.18,5.6,0xb16c43,.35,8).rotation.z=.1;
   for(let k=0;k<8;k++){
    const leaf=group(tree,-.28,5.6,0);leaf.rotation.y=k*pi/4;
    const color=[0x38b966,0x1b9f75,0x86d845][k%3];
-   ball(leaf,.91,.18,0,1.16,.21,.47,color,7).rotation.z=.2+k%2*.22;
-   ball(leaf,2.06,.24+k%2*.33,0,.84,.14,.4,color,7).rotation.z=-.46;
+   S.mesh(leaf,frond,color,0,0,0).rotation.z=k%2*.26;
    if(k%3===0)ball(leaf,.33,-.14,0,.31,.36,.29,0x945039,7)
   }
  }
@@ -175,7 +183,7 @@ function panorama(S,scene,camera,i,palette,W,H,animate){
    }
   }else palm(prop,0,0,0)
  }
- sectors.forEach(batch);
+ sectors.forEach(batch);frond.dispose();
  if(!night)for(let k=0;k<8;k++){
   const t=k*pi/4+.26,boat=group(world,Math.cos(t)*27,.05,Math.sin(t)*17);
   boat.rotation.y=-t;box(boat,0,.23,0,1,.52,3.3,cream,.17);
@@ -237,7 +245,7 @@ function blaster(S,parent,hero,skin,mods={}){
   ball(hand,-.066*side,.02,.063,.062,.039,.041,skin);
   for(let j=0;j<3;j++)ball(hand,side*.032,.032,.046-j*.046,.048,.052,.027,skin)
  }
- S.batch(body);
+ S.batch(body);S.batch(body,true);
  let charm=null;
  if(cfg.charm){
   charm=group(gun,-.135,-.045,-.24);
@@ -257,32 +265,38 @@ function fighter(S,scene,p){
   look[7]=[2,0,3,5][p.hero];look[19]=[2,1,3,0][p.hero]
  }
  look[38]=0;
- const actor=S.chef(root,p.hero,look,'',true);
+ const actor=S.chef(root,p.hero,look,'',true,false,null,'arena');
  // Keep the eye line and health bar at a consistent playable height.
  actor.a.scale.multiplyScalar(1.31/actor.a.scale.y);
- const hand=group(root,-.43,.949,.62);
+ const grip=group(root,-.29,1.07,.14),hand=group(grip,0,-.121,.48);
  S.box(hand,0,.015,.12,.24,.24,.89,navy,.055);
  S.box(hand,0,.06,.1,.25,.214,.75,p.hero%2?0x3097eb:0xff5f97,.04);
  S.box(hand,0,.048,.49,.27,.28,.13,gold,.045);
  S.ring(hand,0,.22,.18,.085,.02,gold);
  S.ring(hand,0,.22,.18,.066,.01,S.glow(cyan));
  S.ring(hand,0,.048,.58,.082,.015,S.glow(cyan));
- S.batch(hand);
+ S.batch(hand);S.batch(hand,true);
  const shield=S.ring(root,0,.062,0,.74,.043,S.glow(cyan),true,24);
  const flash=S.ball(hand,0,.044,.66,.16,.16,.36,S.glow(0xffee73),8);
- let ammo=p.ammo,kick=0;
+ let ammo=p.ammo,kick=0,turn=null,load=0;
  return (q,dt,t,viewer)=>{
   root.visible=!q.dead&&Math.hypot(viewer.x-q.x,viewer.y-q.y)>24;
   if(!root.visible)return;
   root.position.set(q.x*unit,0,q.y*unit);
-  root.rotation.y=Math.atan2(q.aimX??q.dir,q.aimY||0);
-  const stride=Math.min(1,Math.hypot(q.vx||0,q.vy||0)/126);
-  actor.move(Math.sin(t*15)*.51*stride,true);
-  actor.limbs[1].rotation.x=-1.26;
-  actor.limbs[3].rotation.x=-1.02;
-  actor.limbs[3].rotation.y=-.89;
+  const yaw=Math.atan2(q.aimX??q.dir,q.aimY||0);
+  turn??=yaw;
+  const delta=yaw-turn;
+  turn+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*22));
+  root.rotation.y=turn;
+  const pos=root.position;
+  const pose=actor.ride(pos.x,pos.z,turn,dt,Math.hypot(viewer.x-q.x,viewer.y-q.y)*unit,true,q.pitch||0);
+  load+=((q.reload?1:0)-load)*(1-Math.exp(-dt*15));
+  actor.limbs[1].rotation.set(-1.26-pose.pitch*.66+.46*load,.42,0,'YXZ');
+  actor.limbs[3].rotation.set(-1.23-pose.pitch*.6+.35*load,-1.14,.16,'YXZ');
+  grip.position.y=1.07+pose.rise;
+  grip.rotation.set(-pose.pitch+load*.52-kick*.16,0,load*.55);
   if(ammo>q.ammo)kick=1;
-  ammo=q.ammo;hand.rotation.x=q.reload ? .52 : -(q.pitch||0)-kick*.16;flash.visible=kick>.52;
+  ammo=q.ammo;flash.visible=kick>.52;
   kick=Math.max(0,kick-dt*8);
   shield.visible=!!(q.inv||q.sprint||q.hurt);
   shield.material=S.glow(q.hurt?0xff5844:q.inv?cyan:gold)
@@ -321,7 +335,7 @@ export function createArena3D(canvas,{arena,W,H,blocks,local,mods,cpu=false}){
  const sky=panorama(S,scene,camera,arena,palette,W,H,animate);
  const {gun,burst,charm}=blaster(S,camera,local.hero,skinOf(local.look),mods);
  const reduce=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
- let width,height,fov,recoil=0,lastAmmo=local.ammo,walk=0;
+ let width,height,fov,recoil=0,lastAmmo=local.ammo,walk=0,pace=0;
  function resize(w,h,sprint,dt){
   size(w,h,dt);
   const a=w/h,angle=Math.min(94,Math.max(65,2*Math.atan(.9/a)*180/pi))+(sprint&&!reduce?5:0);
@@ -340,7 +354,8 @@ export function createArena3D(canvas,{arena,W,H,blocks,local,mods,cpu=false}){
   resize(w,h,local.sprint,dt);
   const t=now/1000;
   const x=local.x*unit,z=local.y*unit;
-  const speed=reduce?0:Math.min(1,Math.hypot(local.vx,local.vy)/215)||0;
+  pace+=((Math.min(1,Math.hypot(local.vx,local.vy)/215)||0)-pace)*(1-Math.exp(-dt*14));
+  const speed=reduce?0:pace;
   walk+=dt*speed*11;
   const bob=Math.sin(walk)*speed*.024;
   camera.position.set(x,shotY+bob,z);

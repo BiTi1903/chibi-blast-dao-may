@@ -135,3 +135,34 @@ test('Room polling and plaza refresh never read or rewrite Firestore collections
  await send({op:'plaza'});
  assert.equal(api.calls.length,0)
 });
+
+test('Cold kitchen restores objects without ghost seats and only checkpoints successful state changes',async()=>{
+ const api=cloud(),a=instance(api);await a.storage.restore();
+ const {session}=await a.post('new',{...account,data});
+ async function kitchen(app,action,args={}){
+  const req=new Request('https://example.invalid/api/room',{method:'POST',
+   headers:{'Content-Type':'application/json','X-Game-Session':session},
+   body:JSON.stringify({op:'pantry',action,mode:'free',name:'Lan',at:{x:.1,z:.55},...args})});
+  const r=await game.fetch(req,{DB:app.DB});
+  return {status:r.status,...await r.json()}
+ }
+ const {code}=await kitchen(a,'create');
+ assert.match(code,/^B[A-Z0-9]{5}$/);
+ const writes=()=>api.calls.filter(c=>c.method==='PATCH'&&c.path==='/kitchens/'+code).length;
+ assert.equal(writes(),1);
+ await kitchen(a,'sync',{code,rev:0});assert.equal(writes(),1);
+ const op={code,nonce:'cup-1',cmd:{type:'create',kind:'cup',size:475,style:0,color:1}};
+ api.fail=(path,method)=>path.startsWith('/kitchens/')&&method==='PATCH'?503:0;
+ assert.equal((await kitchen(a,'sync',op)).status,503);
+ assert.equal((await kitchen(a,'sync',{code})).state.items.length,0);
+ api.fail=null;
+ const done=await kitchen(a,'sync',op);
+ assert.equal(done.state.items[0].by,0);
+ const n=writes();await kitchen(a,'sync',op);assert.equal(writes(),n);
+ const b=instance(api);await b.storage.restore();
+ const joined=await kitchen(b,'join',{code});
+ assert.equal(joined.status,200);assert.equal(joined.rev,done.rev);
+ assert.equal(joined.players.length,1);assert.equal(joined.state.items.length,1);
+ assert.equal(joined.state.items[0].by,null);assert.equal(joined.state.items[0].size,475);
+ assert.deepEqual(joined.state.layout,done.state.layout)
+});

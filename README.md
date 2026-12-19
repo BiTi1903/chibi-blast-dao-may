@@ -23,9 +23,19 @@ Dùng hai tài khoản khác nhau để thử chơi chung. Cơ sở dữ liệu 
 
 ## Link miễn phí trên GitHub Pages
 
-Thư mục gốc của nhánh `gh-pages` chứa đầu ra của `npm run build:github`. Script chỉnh lại đường dẫn cho trang dự án. Người chơi mở liên kết GitHub để chơi và mời bạn. Các chức năng trực tuyến dùng [máy chủ Anh 3 3D](https://anh3-dao-may-3d.thi-n-l-1697.chatgpt.site/). Bản chơi trên máy cũng mở được bằng [liên kết chơi cục bộ](https://biti1903.github.io/chibi-blast-dao-may/?may=1).
+Thư mục gốc của nhánh `gh-pages` chứa đầu ra của `npm run build:github`. Script chỉnh lại đường dẫn cho trang dự án. Người chơi mở liên kết GitHub để chơi và mời bạn. Các chức năng trực tuyến dùng [máy chủ Anh 3 3D](https://game-3anhem-646790841215.asia-south1.run.app/). Bản chơi trên máy cũng mở được bằng [liên kết chơi cục bộ](https://biti1903.github.io/chibi-blast-dao-may/?may=1).
 
 Để cập nhật trang web sau khi sửa mã, kiểm tra bản dựng rồi xuất bản đúng nội dung của `dist/github/` lên nhánh `gh-pages`. Nếu đổi máy chủ, cập nhật biến `api` trong `scripts/build-github.mjs`. Máy chủ phải cho phép yêu cầu từ `https://biti1903.github.io`.
+
+## Đồ họa và chuyển động
+
+Trong Cài đặt, chọn **Tự động**, **Mượt** hoặc **Nét** trước khi vào cảnh 3D. Các mức dùng ngân sách điểm ảnh khác nhau và tự giảm độ phân giải khi máy quá tải. Chân, gối, thân và hướng ngắm của nhân vật có thể chuyển động độc lập. Vật dụng ở xa dùng hình học đơn giản hơn. Trong Caro, rê tay để chọn ô rồi nhả để đặt quân.
+
+## Cập nhật máy chủ GitHub Pages trên Cloud Run
+
+Dùng một bản checkout sạch của `main` trong Cloud Shell có quyền triển khai dịch vụ `game-3anhem`, dự án `crested-ability-k3x0l`, vùng `asia-south1`. Chạy `bash scripts/deploy-cloud-run.sh`. Script dựng phiên bản thử chưa nhận lưu lượng, kiểm tra `/healthz` và các tính năng API rồi mới chuyển lưu lượng. Giữ thông tin phiên bản trước để quay lại khi cần. Bản WebView hiện có vẫn nạp web từ GitHub Pages.
+
+**Dữ liệu quán cũ** có thể chỉ tồn tại trong SQLite tạm của máy chủ cũ. Kiểm tra và sao lưu nếu có quyền truy xuất trước khi thay phiên bản. Máy chủ mới lưu quán trong Firestore khi tạo quán, vào lại hoặc thay đổi món. Món đang cầm sẽ nằm tại vị trí người chơi sau khi khởi động lại. Chỗ ngồi, trận đang chạy và tin nhắn tạm thời vẫn phụ thuộc vào phiên máy chủ. Giữ cấu hình một phiên bản phục vụ phòng trực tiếp để người chơi cùng phòng gặp nhau.
 
 ## Cloudflare Workers
 

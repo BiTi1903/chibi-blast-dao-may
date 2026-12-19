@@ -19,7 +19,7 @@ export function stage(canvas,thumb=false,tile=false){
  const lobby=canvas.parentElement?.id==='hero';
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const idle=lobby&&!reduced&&!renderer.cpu;
- const interval=renderer.cpu?90:lobby?65:32;
+ const interval=renderer.cpu?90:lobby?48:32;
  function render(){
   if(!model)return;
   const w=tile?100:canvas.clientWidth||350,h=tile?100:canvas.clientHeight||360;
@@ -39,6 +39,13 @@ export function stage(canvas,thumb=false,tile=false){
   if(lastSize!==w+','+h){
    lastSize=w+','+h;
    renderer.setPixelRatio(Math.min(renderer.cpu||lobby?1.5:2,window.devicePixelRatio||1));renderer.setSize(w,h,false)
+  }
+  if(idle&&model.top){
+   // Soft idle pose, independent of accessory animations or manual rotation.
+   const breath=Math.sin(stamp*.00245);
+   model.top.position.y=1.306+.008*breath;
+   model.top.rotation.y=.065*Math.sin(stamp*.00121);
+   model.a.position.y=.005*(1+breath)
   }
   renderer.render(scene,cam)
  }

@@ -67,3 +67,26 @@ test('Remote movement takes the short turn across pi and converges at the same r
  assert.ok(Math.abs(a.position.x-b.position.x)<1e-8);
  assert.ok(Math.abs(a.rotation.y-b.rotation.y)<1e-8)
 });
+
+test('A modest isolated spike does not trap the renderer at minimum quality',()=>{
+ const q=resolutionScale();
+ for(let i=0;i<24;i++)q(.04);
+ assert.equal(q(0),.55);
+ for(let i=1;i<=600;i++)q(i%60?.0167:.022);
+ assert.ok(q(0)>.7)
+});
+
+test('Gait is driven by travelled distance, not refresh rate, and excludes teleports',async()=>{
+ const {gait}=await import('../public/locomotion.js');
+ function walk(rate){
+  const sample=gait();
+  for(let i=0;i<rate;i++)sample(0,2*i/rate,0,1/rate,1,false);
+  return sample(0,2,0,1/rate,1,false)
+ }
+ assert.ok(Math.abs(walk(30).swing-walk(120).swing)<.001);
+ const sample=gait();sample(0,0,0,.016,1,false);
+ const dash=sample(.1,0,0,.033,1,false);
+ assert.ok(dash.strafe>0);assert.equal(dash.swing,0);
+ const spawn=sample(22,21,0,.016,1,false);
+ assert.equal(spawn.rise,0)
+});

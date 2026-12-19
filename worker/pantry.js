@@ -4,7 +4,26 @@ import {sessionId} from './access.js';
 import {lookFor} from '../public/closet.js';
 
 // A kitchen is persistent, even with no active seats. Never expose account IDs.
+// Serialize changes for a single kitchen while its durable write is in flight.
+// Do not block other kitchens or serialize D1 requests across isolates.
+const pending=new Map();
 export async function kitchenRoom(req,db,d){
+ if(!db.storage?.saveKitchen||d.action==='create')return updateKitchen(req,db,d);
+ const key=String(d.code||'').toUpperCase();
+ const previous=pending.get(key);
+ const task=(previous?previous.catch(()=>{}):Promise.resolve()).then(()=>updateKitchen(req,db,d));
+ pending.set(key,task);
+ try{return await task}finally{if(pending.get(key)===task)pending.delete(key)}
+}
+function snapshot(state,seats){
+ const saved=structuredClone(state);
+ for(const [i,q] of seats.entries()){
+  const obj=carried(saved,i);
+  if(q&&obj)Object.assign(obj,{by:null,x:q.x,z:q.z})
+ }
+ return JSON.stringify(saved)
+}
+async function updateKitchen(req,db,d){
  const answer=(data,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store'}});
  const fail=(error,status=400)=>answer({error},status);
  const uid=await sessionId(req,db);
@@ -27,10 +46,18 @@ export async function kitchenRoom(req,db,d){
   const state=startRoom(d.mode,now);
   for(let n=0;n<6;n++){
    const key='B'+Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%32]).join('');
+   if(db.storage?.saveKitchen){
+    if(await sql('SELECT code FROM rooms WHERE code=?',key))continue;
+    if(!await db.storage.saveKitchen(key,{host:uid,round:0,frame:JSON.stringify(state)},null))continue
+   }
    const row=await sql("INSERT INTO rooms(code,phase,touched,host,arena,p0,frame) VALUES(?,'kitchen',?,?,0,?,?) ON CONFLICT(code) DO NOTHING RETURNING code",key,now,uid,JSON.stringify(seat),JSON.stringify(state));
    if(row)return packed(key,0,state,[seat],0)
   }
   return fail('Không tạo được phòng, hãy thử lại.',503)
+ }
+ if(join&&db.storage?.readKitchen&&!await sql('SELECT code FROM rooms WHERE code=?',code)){
+  const saved=await db.storage.readKitchen(code);
+  if(saved)await sql("INSERT INTO rooms(code,phase,touched,host,arena,round,p0,frame) VALUES(?,'kitchen',?,?,0,?,'null',?) ON CONFLICT(code) DO NOTHING RETURNING code",code,now,saved.host,saved.round,saved.frame)
  }
  for(let attempt=0;attempt<6;attempt++){
   const row=await sql("SELECT * FROM rooms WHERE code=? AND phase='kitchen'",code);
@@ -62,6 +89,11 @@ export async function kitchenRoom(req,db,d){
     }
    }
    seats[me]=seat
+  }
+  // A lost Firestore response can be retried with the same command nonce.
+  if(db.storage?.saveKitchen&&(rev!==row.round||join)){
+   const saved={host:row.host,round:rev,frame:snapshot(state,seats)};
+   if(!await db.storage.saveKitchen(code,saved,row.round))return fail('Quán đã thay đổi. Vui lòng mở lại bếp.',409)
   }
   // Include the heartbeat sequence in the compare-and-swap. Two simultaneous
   // interactions cannot take the same cup or collect the same payment.

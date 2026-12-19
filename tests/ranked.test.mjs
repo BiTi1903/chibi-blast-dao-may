@@ -198,6 +198,17 @@ test('Input-only battle sync preserves the seat and returns full players again o
  assert.ok(compact.inputsOnly);
  assert.deepEqual(compact.players[1],{id:1,ctrl});
  assert.ok(JSON.stringify(compact.players).length<JSON.stringify(start.players).length);
+ assert.ok(start.frameDelta);
+ const frame={time:83,compact:true,p:[{id:0,x:1},{id:1,x:2}]};
+ await api(0,'sync',{...host,inputsOnly:true,frame});
+ const received=await api(1,'sync',{...guest,inputsOnly:true,ctrl});
+ assert.equal(received.frame.p[1].name,'Mai');
+ assert.equal(received.frame.p[1].x,2);
+ assert.deepEqual(received.frame.p[1].look,start.players[1].look);
+ assert.equal(received.frame.p[1].uid,undefined);
+ db.prepare("UPDATE rooms SET p1=json_set(p1,'$.t',?) WHERE code=?").run(Date.now()-1000,code);
+ const stalled=await api(0,'sync',{...host,inputsOnly:true});
+ assert.deepEqual(stalled.players[1].ctrl,[0,0,0,0,0,0]);
  await api(0,'reset',host);
  const full=await api(1,'sync',{...guest,inputsOnly:true});
  assert.ok(!full.inputsOnly);

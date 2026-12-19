@@ -2,7 +2,7 @@ import {handCatalog,wornHands,handIndices} from './hand-fashion.js';
 import * as T from './three.module.min.js';
 import {studio,group} from './models.js';
 import {gameSurface,followPose} from './render.js';
-import {hand,animateHand,food,height,radius,liquid,tint,utensil,displayRack,worktop,spoutOf} from './pantry-art.js';
+import {hand,animateHand,food,height,radius,liquid,tint,utensil,displayRack,rackSilhouette,worktop,spoutOf} from './pantry-art.js';
 import {pitch,center,surface,cell,carried,rackKeys,rackStock,ingredient,counters,furniture,specials} from './pantry.js';
 import {initialLook} from './player.js';
 
@@ -52,8 +52,8 @@ function roomArt(scene,S){
  label(shop,0,2.825,-4.59,2.86,.5,'BẾP 3 ANH EM','#fff9db');
  batch(shop);batch(shop,true)
 }
-function buildFurniture(layout,parent,S,orders,racks){
- racks.length=0;
+function buildFurniture(layout,parent,S,orders,racks,shelves){
+ shelves.length=racks.length=0;
  const {box,cyl,ball,label,batch,plant,shade}=S;
  layout.forEach((k,i)=>{
   if(k==='.')return;
@@ -112,7 +112,12 @@ function buildFurniture(layout,parent,S,orders,racks){
    for(const side of [-1,1])cyl(g,.413*side,1.604,.355,.037,.044,gold).rotation.x=Math.PI/2;
    return
   }
-  displayRack(g,k,rackStock(rackKeys.indexOf(k),orders),ingredient,hit)
+  const keys=rackStock(rackKeys.indexOf(k),orders);
+  const near=group(g),far=group(g);
+  displayRack(near,k,keys,ingredient,hit);
+  rackSilhouette(far,k,keys);
+  near.visible=false;
+  shelves.push({near,far,x,z})
  });
  batch(parent);batch(parent,true)
 }
@@ -122,7 +127,7 @@ export function restaurant({root,user,read,aim,tap,head}){
  const sun=new T.DirectionalLight(0xffefd6,1.92);sun.position.set(-5,9,4);
  scene.add(sun,new T.HemisphereLight(0xfff9f0,0xf7dfd2,2.04));
  roomArt(scene,S);
- const racks=[],fixed=group(scene),models=new Map(),patrons=new Map(),actors=new Map(),arms=[];
+ const racks=[],shelves=[],fixed=group(scene),models=new Map(),patrons=new Map(),actors=new Map(),arms=[];
  let worn='';
  const gesture=group(cam),tool={knife:utensil('knife'),spoon:utensil('spoon')};
  gesture.add(...Object.values(tool));
@@ -136,7 +141,7 @@ export function restaurant({root,user,read,aim,tap,head}){
  function refresh(state){
   const orderKey=user.stockOrder?Object.values(user.stockOrder).map(a=>a.join(',')).join('|'):'';
   const layoutKey=state.layout.join()+'|'+orderKey;
-  if(layoutKey!==prev){prev=layoutKey;S.clear(fixed);buildFurniture(state.layout,fixed,S,user.stockOrder,racks)}
+  if(layoutKey!==prev){prev=layoutKey;S.clear(fixed);buildFurniture(state.layout,fixed,S,user.stockOrder,racks,shelves)}
   const ids=new Set();
   function add(o,key,pos,host){
    ids.add(key);let m=models.get(key);
@@ -315,17 +320,16 @@ export function restaurant({root,user,read,aim,tap,head}){
    if(!a||a.name!==p.name||a.outfit!==outfit){
     if(a)drop(a.model.a);
     const palette=indices.map((n,i)=>handCatalog(p.hero)[i][n].color);
-    const model=S.chef(scene,p.hero,p.look,p.id===own?'':p.name,true,false,{indices,palette});
+    const model=S.chef(scene,p.hero,p.look,p.id===own?'':p.name,true,false,{indices,palette},'kitchen');
     model.a.position.set(p.x,0,p.z);model.a.rotation.y=p.yaw+Math.PI;
     model.a.scale.multiplyScalar(.81);a={name:p.name,model,outfit};actors.set(p.id,a)
    }
    const body=a.model.a,local=p.id===own,q=local?at:p;
    body.visible=!local||third&&dist>.7;
    if(!body.visible)continue;
-   const moving=Math.hypot(q.x-body.position.x,q.z-body.position.z)>.065;
    if(local){body.position.set(q.x,0,q.z);body.rotation.y=q.yaw+Math.PI}
    else followPose(body,q.x,q.z,q.yaw+Math.PI,dt);
-   a.model.move(local?sway*.35:moving?Math.sin(ts*.012)*.38:0,!!carried(state,p.id),ts/1000)
+   a.model.ride(body.position.x,body.position.z,body.rotation.y,dt,body.position.distanceTo(cam.position),!!carried(state,p.id))
   }
   for(const [id,a] of actors)if(!players.some(q=>q.id===id)){drop(a.model.a);actors.delete(id)}
   const held=carried(state,own);
@@ -366,6 +370,12 @@ export function restaurant({root,user,read,aim,tap,head}){
    const a=m.localToWorld(spoutOf(held.parts[0].id)),b=vec(o.x,o.y,o.z);
    pour.position.lerpVectors(a,b,.5);pour.scale.y=a.distanceTo(b);pour.quaternion.setFromUnitVectors(vec(0,1,0),b.sub(a).normalize());
    pour.material=S.mat(tint(held.parts[0].id))
+  }
+  const range=renderer.cpu||user.graphics==='speed'?1.9:user.graphics==='detail'?3.9:2.55;
+  for(const rack of shelves){
+   const cutoff=range+(rack.near.visible?.32:0);
+   rack.near.visible=(rack.x-cam.position.x)**2+(rack.z-cam.position.z)**2<cutoff**2;
+   rack.far.visible=!rack.near.visible
   }
   renderer.render(scene,cam)
  }

@@ -12,11 +12,13 @@ import {tour} from './tour.js';
 import {resume,offline,firstVisit,playerCloud,roomHeaders} from './profile.js';
 import {bootKitchen,kitchenButton} from './kitchen.js';
 import {matchReward} from './recipes.js';
-import {registerPortrait,names,defaults,colors,ic,item,face,artLoaded,drawFaces,drawHero} from './art.js';
+import {registerPortrait,names,defaults,colors,ic,item,face,loadArt,drawFaces,drawHero} from './art.js';
 import {startGame,localInput,receiveFrame,gameFrame,stopGame,pauseGame,reload,boost,gunStats,arenaNames,miniMap} from './play.js';
 const $=s=>document.querySelector(s),modal=$('#modal');
 const today=()=>new Date().toLocaleDateString('sv');
 const user=await resume();
+const artLoaded=loadArt();
+document.body.dataset.graphics=user.graphics||'auto';
 user.largeTouch??=true;document.body.classList.toggle('largeTouch',user.largeTouch);
 user.gunMods??={scope:true,muzzle:true,laser:true,charm:true};
 document.body.dataset.theme=user.hero===1?'ocean':'peach';
@@ -186,14 +188,15 @@ function guns(){
  panel('Kho súng 3 Anh Em','<div class="money">'+ic('coin')+fmt(user.coins)+'</div><div class="gunhead"><span>'+item(2)+'</span><div><h3>'+gunNames[h]+'</h3><p>'+esc(names[h])+' · Cấp '+(1+u.reduce((a,b)=>a+b,0))+'</p></div></div><p class="note">Mỗi viên trúng đích gây 2 HP sát thương.</p>'+act('toggleGun',user.armed===false?'Cầm súng ở sảnh':'Cất súng ở sảnh','blue primary')+'<div class="gunMods">'+gunModNames.map(([k,label],idx)=>act('gunMod',label+(mods[k]?' ✓':''),mods[k]?'yellow':'light',idx)).join('')+'</div><div class="stack">'+['Thời gian nạp','Tốc độ bắn','Băng đạn'].map((s,i)=>'<div class="row"><div><b>'+s+' · '+values[i]+'</b><progress max="5" value="'+(1+u[i])+'"></progress></div>'+act('upgrade',u[i]===4?'Tối đa':ic('coin')+(u[i]+1)*300+' '+ic('plus'),'yellow',i,u[i]===4)+'</div>').join('')+'</div><p class="note">Nâng súng và gắn phụ kiện 3D đẹp mắt cho nhân vật của bạn.</p>','guns')
 }
 function quests(){
- resetMissions();panel('Nhiệm vụ hôm nay',progress(user)+(user.lastRewards?.length?act('lastPrizes',ic('star')+' Xem quà vừa mở','blue primary'):'')+'<div class="stack">'+missions.map(([k,title,count,coins,gems],i)=>'<div class="row"><div>'+title+'<small>'+ic('coin')+coins+' '+ic('gem')+gems+'</small></div>'+act('reward',user.daily.claimed.includes(k)?'Đã nhận':user.daily[k]>=count?'Nhận':user.daily[k]+'/'+count,'yellow',i,user.daily.claimed.includes(k)||user.daily[k]<count)+'</div>').join('')+'</div><p class="note">Nhiệm vụ làm mới mỗi ngày. Đổi kim cương lấy vàng trong ví.</p>','quests')
+ resetMissions();panel('Nhiệm vụ hôm nay',progress(user)+(user.lastRewards?.length?act('lastPrizes',ic('star')+' Xem quà vừa mở','blue primary'):'')+'<div class="stack">'+missions.map(([k,title,count,coins,gems],i)=>'<div class="row"><div>'+(k==='upgrade'&&user.daily.master?'Đấu với súng tối đa':title)+'<small>'+ic('coin')+coins+' '+ic('gem')+gems+'</small></div>'+act('reward',user.daily.claimed.includes(k)?'Đã nhận':user.daily[k]>=count?'Nhận':user.daily[k]+'/'+count,'yellow',i,user.daily.claimed.includes(k)||user.daily[k]<count)+'</div>').join('')+'</div><p class="note">Nhiệm vụ làm mới mỗi ngày. Đổi kim cương lấy vàng trong ví.</p>','quests')
 }
 function wallet(){panel('Tạp hóa 3 Anh Em','<div class="balance">'+ic('coin')+fmt(user.coins)+ic('gem')+fmt(user.gems)+'</div><p>Nhận vàng sau mỗi trận và kiếm thêm kim cương từ nhiệm vụ hằng ngày.</p>'+act('store',ic('bag')+' Cửa hàng trang phục','yellow primary')+act('exchange',ic('gem')+'10 đổi lấy 300 vàng','yellow primary','',user.gems<10)+act('quests','Xem nhiệm vụ','blue primary'),'wallet')}
 function profile(){
  panel('Hồ sơ xạ thủ','<div class="identity">'+face(user.hero)+'<div><h3>'+esc(names[user.hero])+'</h3>Cấp '+level()+' · '+(user.xp%100)+'/100 XP</div></div><label>Tên hiển thị<input id="nickname" value="'+esc(playerName())+'" maxlength="14" autocomplete="off"></label><div class="summary"><span>Trận đấu<b>'+user.rounds+'</b></span><span>Hạ gục<b>'+user.kills+'</b></span><span>Thắng<b>'+user.wins+'</b></span></div>'+act('rename','Lưu tên','yellow primary'),'profile')
 }
 function settings(){
- panel('Cài đặt','<div class="stack">'+[['sound','Âm thanh'],['assist','Ngắm tự động'],['largeTouch','Nút lớn']].map(([k,s])=>'<div class="row">'+s+act(k,user[k]?'Bật':'Tắt',user[k]?'blue':'flat')+'</div>').join('')+
+ const quality=['auto','speed','detail'].map((v,i)=>'<button data-act="graphics" data-id="'+i+'" aria-pressed="'+((user.graphics||'auto')===v)+'" class="'+((user.graphics||'auto')===v?'blue':'light')+'">'+['Tự động','Mượt','Nét'][i]+'</button>').join('');
+ panel('Cài đặt','<div class="stack"><div class="quality"><b>Đồ họa 3D</b><div>'+quality+'</div></div>'+[['sound','Âm thanh'],['assist','Ngắm tự động'],['largeTouch','Nút lớn']].map(([k,s])=>'<div class="row">'+s+act(k,user[k]?'Bật':'Tắt',user[k]?'blue':'flat')+'</div>').join('')+
  [['fxVolume','Hiệu ứng',85],['musicVolume','Nhạc nền',70]].map(([k,t,v])=>'<label class="row">'+t+'<input type="range" min="0" max="100" data-volume="'+k+'" value="'+(user[k]??v)+'"></label>').join('')+'</div>'+act('help','Cách chơi','light primary'),'settings');
  modal.querySelectorAll('[data-volume]').forEach(el=>{
   el.oninput=()=>{user[el.dataset.volume]=Number(el.value);if(audio)mixer(audio,user)};
@@ -237,20 +240,27 @@ async function call(op,extra={}){
   if(photo&&cafe)cafe.dish='';
   payload={...info(),op,cafe,photo,maze:maze?.send(),...seat,...extra}
  }
- const body=JSON.stringify(payload);
+ const body=payload.frame?.compact?JSON.stringify(payload,(k,v)=>typeof v==='number'?Math.round(v*1000)/1000:v):JSON.stringify(payload);
  const res=await fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json',...roomHeaders(op)},body,signal:AbortSignal.timeout(8500),keepalive:op==='leave'});
  const data=await res.json();if(!res.ok){const err=new Error(data.error);err.status=res.status;throw err}
  return data
 }
+function prepareRoomGame(){
+ diffGame.stop();
+ if(!$('#duels').hidden)duels.leave();
+ booth?.dispose();booth=null;
+ kitchen.hide();close()
+}
 function setRoom(r){
  // Creation and joining issue the seat credential once. Sync sends only the public state.
  if(r.code!==connection?.code)queueMicrotask(()=>plaza.refresh());
+ r.receivedAt=performance.now();
  if(r.inputsOnly)r.players=r.players.map(p=>({...connection.players.find(q=>q.id===p.id),...p}));
  connection={...r,token:r.token??connection?.token};
  if(r.race){
   if(inMaze()&&maze&&!maze.racing)closeMaze();
   r.race.received=performance.now();
-  if(!inMaze()&&!running){close();kitchen.hide();openMaze(r.race.map)}
+  if(!inMaze()&&!running){prepareRoomGame();openMaze(r.race.map)}
  }if(!owner())map=r.arena;if(!running&&!kitchen.active()&&!inMaze())party();
  if(!owner()&&r.phase==='playing'&&lastRound!==r.round){
   lastRound=r.round;launch(r.players);
@@ -264,7 +274,7 @@ function schedule(delay=0){clearTimeout(pollTimer);if(connection)pollTimer=setTi
 async function sync(){
  if(busy||!connection)return;
  const id=serial,playing=running&&connection.phase==='playing',finish=owner()&&completed;
- const payload=playing?(owner()?{frame:gameFrame()}:{ctrl:localInput()}):{};
+ const payload=playing?(owner()?{frame:gameFrame(connection.frameDelta===true)}:{ctrl:localInput()}):{};
  if(finish)payload.frame=stats;
  const stamp=performance.now();
  try{
@@ -337,8 +347,8 @@ function leave(){
  if(connection)panel('Rời phòng?',(owner()?'Phòng sẽ đóng với tất cả người chơi.':'Bạn có thể vào lại khi phòng đang chờ.')+act('confirmLeave','Rời phòng','yellow primary')+act('close','Ở lại','light primary'),'leave')
 }
 function launch(members){
- closeMaze();kitchen.hide();running=true;completed=false;close();$('#lobby').hidden=true;$('#battle').hidden=false;stats=null;
- startGame({audio:()=>audio,members,arena:map,me:me(),owner:owner(),getPlayers:people,user,tone,end:results})
+ closeMaze();prepareRoomGame();running=true;completed=false;$('#lobby').hidden=true;$('#battle').hidden=false;stats=null;
+ startGame({audio:()=>audio,members,arena:map,me:me(),owner:owner(),getPlayers:people,lastSync:()=>connection?.receivedAt,user,tone,end:results})
 }
 function results(frame){
  if(stats||!running)return;stats=frame;completed=owner()&&!!connection;running=false;resetMissions();
@@ -384,6 +394,7 @@ const handlers={...cloud.actions,
  reward(i){const [k,,n,c,g]=missions[i];if(user.daily[k]<n||user.daily.claimed.includes(k))return;user.coins+=c;user.gems+=g;user.daily.claimed.push(k);refresh();quests();chime()},
  rename(){let s=$('#nickname').value.trim().replace(/[<>]/g,'');if(!s){toast('Nhập tên xạ thủ của bạn.');return}user.name=s;user.followName=false;names[user.hero]=s;close();refresh()},
  sound(){user.sound=!user.sound;if(audio)mixer(audio,user);if(user.sound)tone();drawHeader();save();if(mode==='settings')settings();if(mode==='pause')pause()},
+ graphics(i){user.graphics=['auto','speed','detail'][i]||'auto';document.body.dataset.graphics=user.graphics;save();settings()},
  largeTouch(){user.largeTouch=user.largeTouch===false;document.body.classList.toggle('largeTouch',user.largeTouch);save();settings()},
  assist(){user.assist=!user.assist;save();settings()},
  arena(i){if(!owner())return;map=i;close();party();if(connection&&!inflight)schedule()},

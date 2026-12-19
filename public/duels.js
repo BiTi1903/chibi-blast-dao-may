@@ -79,12 +79,13 @@ export function bootDuels({user,save,panel,close,tone,toast,esc,inviteOnline,bus
   }
  }
  function hide(){
-  portraits.clear();
+  resetDrag();portraits.clear();
   clearTimeout(timer);round=null;previous='';pending=null;joined=false;
   clearTimeout(countdown);close();stage.hidden=true;lobby.hidden=false;stage.replaceChildren()
  }
  const ask=()=>{if(!round)return;if(round.winner!==null||!round.start)leave();else panel('Rời trận?',button('exit','Rời trận','yellow primary')+button('stay','Chơi tiếp','light primary'),'leaveDuel')};
  function leave(){
+  if(!round)return;
   if(!round.local)request({op:'leave',code:round.code,mid:round.mid}).catch(()=>{});
   hide()
  }
@@ -190,9 +191,40 @@ export function bootDuels({user,save,panel,close,tone,toast,esc,inviteOnline,bus
    }
   }
  }
+ // Capture just the active turn. Drag to correct the cell before release.
+ let press=null,preview=null;
+ function previewAt(e){
+  preview?.classList.remove('preview');
+  const cell=document.elementFromPoint(e.clientX,e.clientY)?.closest('#caroBoard.turn .v0');
+  preview=cell||null;
+  if(preview){
+   preview.dataset.mark=round.turn?'○':'✕';
+   preview.classList.add('preview')
+  }
+ }
+ function resetDrag(){
+  preview?.classList.remove('preview');preview=null;press=null
+ }
+ stage.addEventListener('pointerdown',e=>{
+  if(press||e.button!==0||!e.target.closest('#caroBoard.turn button'))return;
+  const board=stage.lastElementChild;
+  press={id:e.pointerId,round,seq:round.seq};board.setPointerCapture(e.pointerId);previewAt(e)
+ });
+ stage.addEventListener('pointermove',e=>{if(press?.id===e.pointerId)previewAt(e)});
+ stage.addEventListener('pointerup',e=>{
+  if(press?.id!==e.pointerId)return;
+  const valid=press.round===round&&round.seq===press.seq;
+  if(valid)previewAt(e);
+  const cell=preview;resetDrag();
+  if(valid&&cell){tone();play(+cell.dataset.val)}
+ });
+ for(const name of ['pointercancel','lostpointercapture'])stage.addEventListener(name,e=>{
+  if(e.pointerId===press?.id)resetDrag()
+ });
  document.addEventListener('click',e=>{
   const b=e.target.closest('[data-pvp]');if(!b)return;
   const op=b.dataset.pvp,v=b.dataset.val;
+  if(op==='move'&&e.detail)return;
   tone();
   if(op==='local'||(op==='again'&&round.local))return local();
   if(op==='move')return play(+v);

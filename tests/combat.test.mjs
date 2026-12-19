@@ -78,3 +78,21 @@ test('Vertical aim affects shots, cover, ground impacts and hits on other player
  assert.ok(gameFrame().p[0].health<10);
  stopGame()
 });
+
+test('Host releases remote fire after an interruption and sends compact motion only on request',()=>{
+ for(const p of people)p.ctrl=[0,0,0,0,0,0];
+ let last=now;
+ startGame({...options,arena:0,members:people,lastSync:()=>last,end(){}});
+ advance(3100);last=now;
+ people[1].ctrl=[0,0,1,0,1,0,0,.28];
+ advance(500);
+ const fired=gameFrame().p[1].ammo;
+ assert.ok(fired<16&&fired>0);
+ advance(5000);assert.equal(gameFrame().p[1].ammo,fired);
+ const compact=gameFrame(true);
+ assert.ok(compact.compact);assert.equal(compact.p[1].look,undefined);
+ assert.equal(compact.p[1].pitch,.28);
+ assert.deepEqual(gameFrame().p[1].look,people[1].look);
+ last=now;advance(260);assert.ok(gameFrame().p[1].ammo<fired);
+ stopGame()
+});

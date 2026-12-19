@@ -62,3 +62,14 @@ test('Two authenticated players exchange game phrases, reactions and a targeted 
  assert.equal(chat.length,24);
  db.close()
 });
+
+test('Drafts survive channel switches but never enter another room',async()=>{
+ const {switchDraft}=await import('../public/game-chat.js');
+ const field={dataset:{},value:''},drafts=new Map();
+ const pick=(key,room='arena:ABCDEF')=>switchDraft(field,drafts,{key,hint:'',room});
+ pick('lobby');field.value='chung';pick('arena:ABCDEF');
+ assert.equal(field.value,'');field.value='riêng';pick('lobby');assert.equal(field.value,'chung');
+ pick('arena:ABCDEF');assert.equal(field.value,'riêng');
+ pick('arena:ABCDAA','arena:ABCDAA');assert.equal(field.value,'');
+ assert.ok(!drafts.has('arena:ABCDEF'))
+});

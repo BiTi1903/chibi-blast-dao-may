@@ -48,6 +48,22 @@ const player=(data,t,token)=>JSON.stringify({
  ctrl:controls(data)
 });
 const expired='Phòng đã đóng hoặc mã không đúng.';
+// The guest still receives a full snapshot, including on a mixed-version
+// connection. Only opt-in hosts omit static seat data on the upload.
+function expandFrame(row){
+ const frame=JSON.parse(row.frame);
+ if(frame?.compact&&Array.isArray(frame.p)){
+  for(const p of frame.p){
+   if(!p||p.bot||!slots.includes(p.id))continue;
+   const seat=JSON.parse(row['p'+p.id]||'null');
+   if(!seat)continue;
+   const {hero,name,look,gun}=seat;
+   Object.assign(p,{hero,name,look,gun})
+  }
+  delete frame.compact
+ }
+ return frame
+}
 function packet(row,me,token,inputsOnly=false){
  const inputSync=row.phase==='playing';
  const players=[],track=row.phase==='lobby'&&row.frame?JSON.parse(row.frame):null;
@@ -58,10 +74,11 @@ function packet(row,me,token,inputsOnly=false){
   else if(info.maze&&(!self?.maze||i===me))info.maze={active:true,level:info.maze.level};
   if(row.phase!=='lobby'||track?.duel||Date.now()-t>18000)delete info.photo;
   else if(info.photo&&!self?.photo)info.photo={active:true};
+  if(inputSync&&Date.now()-t>400)info.ctrl=[0,0,0,0,0,0];
   players.push(inputsOnly&&inputSync?{id:i,ctrl:info.ctrl}:{id:i,...info})}});
  const shot=track?.photo&&self?.photo&&self.photo.seen!==track.id&&Date.now()<track.at+60000&&
   track.group.some(a=>a.id===me&&a.stamp===self.photo.stamp)?{...track,now:Date.now()}:undefined;
- return answer({code:row.code,me,token,shot,...(inputSync?{inputSync,inputsOnly}:{}),arena:row.arena,round:row.round,phase:row.phase,players,race:track?.duel?{seats:track.seats||2,map:track.map,start:track.start,winner:track.winner,ms:track.ms,now:Date.now()}:null,frame:!track&&me&&row.frame?JSON.parse(row.frame):null});
+ return answer({code:row.code,me,token,shot,frameDelta:true,roomChat:true,...(inputSync?{inputSync,inputsOnly}:{}),arena:row.arena,round:row.round,phase:row.phase,players,race:track?.duel?{seats:track.seats||2,map:track.map,start:track.start,winner:track.winner,ms:track.ms,now:Date.now()}:null,frame:!track&&me&&row.frame?expandFrame(row):null});
 }
 const publicIds=new Map();
 async function publicId(id){
@@ -189,6 +206,7 @@ export async function room(req,db){
  if(req.method!=='POST'||!req.headers.get('content-type')?.includes('application/json'))return error('Yêu cầu không hợp lệ.',405);
  let d;try{const body=await req.text();if(body.length>40000)return error('Dữ liệu quá lớn.');d=JSON.parse(body)}catch{return error('Dữ liệu không hợp lệ.')}
  if(!d||typeof d!=='object')return error('Lỗi dữ liệu.');
+ if(d.op==='capabilities')return answer({protocol:2,roomChat:true,aimPitch:true,frameDelta:true,kitchenSync:!!db.storage?.saveKitchen});
  if(d.op==='pantry')return kitchenRoom(req,db,d);
  if(d.op==='roomChat')return roomChat(req,db,d);
  if(d.op==='plaza')return plazaRoom(req,db,d);
