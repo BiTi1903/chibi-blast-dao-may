@@ -54,16 +54,9 @@ jobs:
         run: |
           test "$GITHUB_SHA" = "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
           mkdir -p .wrangler
-          gh api "repos/$GITHUB_REPOSITORY/git/trees/gh-pages" > .wrangler/tree.json
-          if jq -e '.tree[] | select(.path == "chibi-storage.json")' .wrangler/tree.json >/dev/null; then
-            gh api "repos/$GITHUB_REPOSITORY/contents/chibi-storage.json?ref=gh-pages" --jq .content | base64 -d > .wrangler/previous.json
-            test -s .wrangler/previous.json
-          else
-            # Only the pre-migration site is allowed to create the first empty DB.
-            gh api "repos/$GITHUB_REPOSITORY/contents/main.js?ref=gh-pages" --jq .content | base64 -d > .wrangler/old.js
-            grep -Fq 'game-3anhem-646790841215.asia-south1.run.app/api/room' .wrangler/old.js
-          fi
-      - name: Provision D1 once, apply migrations, deploy and check Worker
+          gh api "repos/$GITHUB_REPOSITORY/contents/chibi-storage.json?ref=gh-pages" --jq .content | base64 -d > .wrangler/previous.json
+          jq -e '.fingerprint and .database and .api' .wrangler/previous.json >/dev/null
+      - name: Check D1, apply migrations, deploy and check Worker
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -102,7 +95,12 @@ jobs:
           cp "$RUNNER_TEMP/storage/next.json" "$site/chibi-storage.json"
           grep -Fq "$(jq -r .api "$site/chibi-storage.json")/api/room" "$site/main.js"
           grep -Fq "main.js?v=${GITHUB_SHA:0:12}" "$site/index.html"
-          for apk in anh-3.apk anh-3-3d.apk; do cmp "$apk" "$site/$apk"; done
+          cmp anh-3.apk "$site/anh-3.apk"
+          cmp "$site/3 Anh Em.apk" "$site/anh-3-3d.apk"
+          # Pin the Android 3.2 binary verified with apksigner and zipalign.
+          (cd "$site" && echo '73b388af28d32efea2f9de75d9e814d73b003f7dcb504e5a522581b4a842adb0  3 Anh Em.apk' | sha256sum -c -)
+          grep -Fq "https://biti1903.github.io/game-3-anh-em/art/3-anh-em.jpg" "$site/index.html"
+          test -s "$site/art/3-anh-em.jpg"
           rsync -rc --exclude='/.git*' --exclude='/CNAME' "$site/" ./
           touch .nojekyll
           git add --all

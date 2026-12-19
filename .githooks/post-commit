@@ -2,7 +2,7 @@
 set -eu
 [ "$(git symbolic-ref --quiet --short HEAD || true)" = main ] || exit 0
 case "$(git remote get-url --push origin)" in
-  https://github.com/BiTi1903/chibi-blast-dao-may|https://github.com/BiTi1903/chibi-blast-dao-may.git|git@github.com:BiTi1903/chibi-blast-dao-may.git) ;;
+  https://github.com/BiTi1903/game-3-anh-em|https://github.com/BiTi1903/game-3-anh-em.git|git@github.com:BiTi1903/game-3-anh-em.git) ;;
   *) echo "Kho đích đã thay đổi. Dừng tự đẩy." >&2; exit 1 ;;
 esac
 git diff --quiet HEAD -- || { echo 'Có thay đổi chưa commit. Dừng tự đẩy.' >&2; exit 1; }

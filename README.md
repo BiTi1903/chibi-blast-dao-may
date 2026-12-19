@@ -1,24 +1,24 @@
-# Anh 3 · Đảo 3anhem
+# 3 Anh Em
 
-[Chơi trên GitHub Pages](https://biti1903.github.io/chibi-blast-dao-may/) · [Tải APK Anh 3 3D](https://github.com/BiTi1903/chibi-blast-dao-may/raw/refs/heads/main/public/anh-3-3d.apk) · [Bản Pixel cũ ngoại tuyến](https://github.com/BiTi1903/chibi-blast-dao-may/raw/refs/heads/main/public/anh-3.apk)
+[Chơi 3 Anh Em](https://biti1903.github.io/game-3-anh-em/) · [Tải 3 Anh Em.apk](https://biti1903.github.io/game-3-anh-em/3%20Anh%20Em.apk) · [Xem ảnh chia sẻ](https://biti1903.github.io/game-3-anh-em/art/3-anh-em.jpg) · [Pixel ngoại tuyến](https://biti1903.github.io/game-3-anh-em/anh-3.apk)
 
-Bản Android 3.0 dùng Internet và Android System WebView từ Android 8. Cài song song với Anh 3 Pixel 2.0. Dữ liệu chơi trên máy của hai ứng dụng tách riêng. Bản 3D dùng khóa ký riêng, cần giữ đúng khóa để cập nhật ứng dụng.
+Bản Android 3.2 yêu cầu Android 8 trở lên, Internet và Android System WebView. Bản này dùng mã gói `vn.game3anhem.game`, có thể cài song song với 3.1. Người dùng 3.1 cần cài ứng dụng mới vì bản cũ mở địa chỉ GitHub Pages đã ngừng hoạt động. Trên iOS, mở link game mới bằng Safari rồi chọn Chia sẻ → Thêm vào màn hình chính.
 
 ## Kết nối Cloudflare với GitHub một lần
 
-Trang chính và APK 3D dùng GitHub Pages. Ba API đăng nhập, phòng và đấu trực tuyến dùng Cloudflare Workers. D1 lưu tài khoản, tiến độ, quán, phòng chơi và điểm. Đợt chuyển đầu tiên bắt đầu trống. Các lần đẩy mã sau vẫn dùng đúng D1 đó.
+Trang chính và ứng dụng Android dùng GitHub Pages. Ba API đăng nhập, phòng và đấu trực tuyến dùng Cloudflare Workers. D1 lưu tài khoản, tiến độ, quán, phòng chơi và điểm. Đợt chuyển đầu tiên bắt đầu trống. Các lần đẩy mã sau vẫn dùng đúng D1 đó.
 
-1. Mở [Workers & Pages](https://dash.cloudflare.com/) bằng tài khoản sở hữu tên miền workers.dev ghi trong [production.json](production.json). Giữ gói Free. Sao chép **Account ID** bên phải. GitHub sẽ tự tạo Worker và D1.
+1. Mở [Workers & Pages](https://dash.cloudflare.com/) bằng tài khoản sở hữu tên miền workers.dev ghi trong [production.json](production.json). Giữ gói Free. Sao chép **Account ID** bên phải. Giữ nguyên Worker và D1 hiện tại khi đổi tài khoản AI.
 2. Mở [API Tokens](https://dash.cloudflare.com/profile/api-tokens) → **Create Token**. Đặt tên `Chibi GitHub`. Chọn **Start from scratch → Start with an Account policy**. Tại **Include** chỉ chọn **Default account** của game. Bỏ dòng Exclude trống. Tìm và chọn hai quyền ghi **Workers Scripts** và **D1** (Edit hoặc Write). IP của GitHub Actions thay đổi. Tránh giới hạn token theo IP máy cá nhân. Xem lại rồi tạo token.
-3. Mở [GitHub → Settings → Secrets and variables → Actions](https://github.com/BiTi1903/chibi-blast-dao-may/settings/secrets/actions) → **New repository secret** hai lần. Đặt `CLOUDFLARE_ACCOUNT_ID` bằng Account ID và `CLOUDFLARE_API_TOKEN` bằng token vừa tạo. Giữ token ngoài mã nguồn, ảnh chụp và chat. Khi token bị thu hồi hoặc hết hạn, cập nhật secret tương ứng.
-4. Vào [Chibi release](https://github.com/BiTi1903/chibi-blast-dao-may/actions/workflows/release.yml) → **Run workflow → main → Run workflow** nếu đã thêm secrets sau lần push đầu. Đợi cả **check**, **backend**, **pages** xanh. [Settings → Pages](https://github.com/BiTi1903/chibi-blast-dao-may/settings/pages) vẫn dùng **Deploy from a branch → gh-pages → / (root)**.
+3. Mở [GitHub → Settings → Secrets and variables → Actions](https://github.com/BiTi1903/game-3-anh-em/settings/secrets/actions) → **New repository secret** hai lần. Đặt `CLOUDFLARE_ACCOUNT_ID` bằng Account ID và `CLOUDFLARE_API_TOKEN` bằng token vừa tạo. Giữ token ngoài mã nguồn, ảnh chụp và chat. Khi token bị thu hồi hoặc hết hạn, cập nhật secret tương ứng.
+4. Vào [Chibi release](https://github.com/BiTi1903/game-3-anh-em/actions/workflows/release.yml) → **Run workflow → main → Run workflow** nếu đã thêm secrets sau lần push đầu. Đợi cả **check**, **backend**, **pages** xanh. [Settings → Pages](https://github.com/BiTi1903/game-3-anh-em/settings/pages) vẫn dùng **Deploy from a branch → gh-pages → / (root)**.
 5. Mở game từ link ở đầu trang, tạo tài khoản mới, tạo phòng bếp, thoát rồi đăng nhập lại. Kiểm tra mã phòng và thử mở lại bếp. Người chơi cập nhật APK trực tuyến bằng cách đóng và mở lại ứng dụng.
 
 ### Đổi công cụ AI
 
 Cấp quyền GitHub cho đúng kho và bắt đầu từ `main` mới nhất. Dùng Node.js 24, chạy `npm ci --ignore-scripts`, `npm run dev` rồi `npm run verify`. Máy thử dùng SQLite riêng trong `chibi-dev-d1.sqlite`. Chỉ cần push lên `main` hoặc hợp nhất pull request vào `main`. GitHub giữ quyền triển khai. Không cần đăng nhập Cloudflare trong từng AI.
 
-Chỉ cho người tin cậy sửa workflow và ghi vào `main`. Có thể [yêu cầu duyệt pull request](https://github.com/BiTi1903/chibi-blast-dao-may/settings/rules) trước khi gộp. Người thay đổi được quy trình phát hành có thể sử dụng các quyền của token.
+Chỉ cho người tin cậy sửa workflow và ghi vào `main`. Có thể [yêu cầu duyệt pull request](https://github.com/BiTi1903/game-3-anh-em/settings/rules) trước khi gộp. Người thay đổi được quy trình phát hành có thể sử dụng các quyền của token.
 
 ## Chơi
 
@@ -42,9 +42,9 @@ Dùng hai tài khoản khác nhau để thử chơi chung. Cơ sở dữ liệu 
 [Workers Free](https://developers.cloudflare.com/workers/platform/pricing/) giới hạn 100.000 yêu cầu mỗi ngày. [D1 Free](https://developers.cloudflare.com/d1/platform/pricing/) có hạn mức 5 triệu dòng đọc và 100.000 dòng ghi mỗi ngày. Giao dịch, chỉ mục và đồng bộ nhiều người đều tiêu tốn hạn mức. Khi đạt giới hạn, chơi online có thể tạm ngừng. Theo dõi Usage trong Cloudflare, đặc biệt khi chơi đấu súng liên tục.
 
 - `npm run verify` chạy kiểm thử, dựng web và đóng gói thử Worker. Thử D1 trên máy bằng `npx wrangler dev --local`. Không có bước tự nâng cấp trả phí.
-- `wrangler.json` và `production.json` phải khớp. Lần đầu workflow kiểm tra đúng tên miền và chỉ tiếp nhận D1 trống. Những lần sau kiểm tra dấu nhận diện D1 ở `gh-pages/chibi-storage.json` và chạy các migration chưa áp dụng trong `drizzle/`. Không sửa migration đã chạy.
+- `wrangler.json` và `production.json` phải khớp. Workflow kiểm tra dấu nhận diện D1 ở `gh-pages/chibi-storage.json` và chạy các migration chưa áp dụng trong `drizzle/`. Không sửa migration đã chạy.
 - Thiếu secret, sai D1, không truy cập được Worker hoặc sai phiên bản API sẽ chặn phát hành web. Sửa nguyên nhân rồi chạy lại workflow. Không tự tạo kho khác.
-- Kết nối Cloudflare không có quyền xóa dữ liệu Google. Chỉ dọn dữ liệu cũ sau khi kiểm tra web và API mới. Xem [hướng dẫn dọn dữ liệu cũ](CLEANUP.md).
+- Bản đang chạy chỉ dùng Cloudflare cho dữ liệu trực tuyến. Tên Worker và D1 vẫn giữ nguyên khi đổi địa chỉ GitHub Pages. Quy trình phát hành dừng nếu mất tệp nhận diện D1.
 
 ## Android
 
@@ -54,7 +54,13 @@ Dùng JDK 17 trở lên, Android SDK Platform 35, Build Tools 35.0.0. Đặt `AN
 ANH3_HOST=appassets.androidplatform.net APK_OUT="$PWD/android/build/local.apk" bash android/build.sh
 ```
 
-Để tạo bản kết nối máy chủ, đặt `ANH3_HOST` thành tên miền HTTPS của bản web đã triển khai, không kèm giao thức hoặc đường dẫn. Chạy lại `bash android/build.sh`. Bản online có tên gói khác và cần dùng khóa phát hành tương ứng. Đầu ra mặc định là `public/anh-3-3d.apk`. Có thể đặt `APK_OUT` thành đường dẫn tuyệt đối để lưu bản build riêng.
+Để tạo bản kết nối máy chủ, dùng đúng khóa ký của 3.2. Giữ khóa ở nơi riêng tư. Chỉ thay APK sau khi kiểm tra chứng thư ký, tên gói, tên hiển thị và đường dẫn trang chủ. Cập nhật mã SHA-256 của tệp trong workflow phát hành khi thay APK đã ký.
+
+```sh
+ANH3_HOST=biti1903.github.io ANH3_PATH=/game-3-anh-em/ bash android/build.sh
+```
+
+Tệp đầu ra là `public/3 Anh Em.apk`. Bản GitHub Pages còn tạo bản sao `anh-3-3d.apk` để hỗ trợ các liên kết tương đối cũ. Thay đổi game trên web không yêu cầu ký lại APK.
 
 ## GitHub
 

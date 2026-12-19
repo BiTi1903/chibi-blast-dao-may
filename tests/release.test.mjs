@@ -101,3 +101,13 @@ test('No prior card or legacy-login import can reach another service on D1',asyn
  assert.doesNotMatch(readFileSync('worker/index.js','utf8'),/chatgpt\.site|readOriginal/);
  assert.doesNotMatch(readFileSync('public/profile.js','utf8'),/Chuyển thẻ cũ|Dùng mã cũ|chatgpt\.site/)
 })
+
+test('The live release uses only the locked Cloudflare store, with no old service or repeat reset',()=>{
+ const deploy=readFileSync('scripts/deploy-cloudflare.mjs','utf8');
+ assert.match(release,/contents\/chibi-storage\.json\?ref=gh-pages/);
+ assert.match(deploy,/if\(!previous\?\.fingerprint\)throw/);
+ assert.doesNotMatch(deploy,/DELETE FROM|DROP TABLE|once\.sql|Owner reset/i);
+ for(const source of [release,deploy,...['worker/cloudflare.js','worker/index.js','public/main.js','public/profile.js','public/duels.js','public/mobile.js'].map(p=>readFileSync(p,'utf8'))]){
+  assert.doesNotMatch(source,/\.run\.app|firestore\.googleapis|google\.internal|firebaseio\.com|\.chatgpt\.site/)
+ }
+})

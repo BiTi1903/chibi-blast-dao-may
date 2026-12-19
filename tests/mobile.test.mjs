@@ -44,3 +44,29 @@ test('Offline fallback handles redirects and leaves account and room requests al
  assert.equal(offline.redirected,false);
  assert.match(await offline.text(),/Thử lại/)
 });
+
+test('3 Anh Em exposes an absolute JPG for social previews and a matching app download',()=>{
+ const page=asset('/index.html').toString();
+ const home='https://biti1903.github.io/game-3-anh-em/';
+ const tags=Object.fromEntries([...page.matchAll(/<meta (?:name|property)="([^"]+)" content="([^"]+)"/g)].map(([,key,value])=>[key,value]));
+ assert.equal(tags['og:url'],home);
+ assert.equal(tags['og:title'],'3 Anh Em');
+ assert.equal(tags['og:image'],home+'art/3-anh-em.jpg');
+ assert.equal(tags['og:image:type'],'image/jpeg');
+ assert.equal(tags['twitter:card'],'summary_large_image');
+ assert.equal(tags['twitter:image'],tags['og:image']);
+ const jpg=asset('/art/3-anh-em.jpg');
+ assert.equal(jpg.readUInt16BE(0),0xffd8);
+ const frame=jpg.indexOf(Buffer.from([0xff,0xc0]));
+ assert.ok(frame>0);
+ assert.equal(jpg.readUInt16BE(frame+5),+tags['og:image:height']);
+ assert.equal(jpg.readUInt16BE(frame+7),+tags['og:image:width']);
+ const apk=asset('/3%20Anh%20Em.apk');
+ assert.ok(apk.includes('APK Sig Block 42'));
+ const android=readFileSync('android/AndroidManifest.xml','utf8');
+ assert.match(android,/android:label="3 Anh Em"/);
+ assert.match(android,/package="vn.game3anhem.game"/);
+ const install=asset('/mobile.js').toString();
+ assert.ok(install.includes('href="./3%20Anh%20Em.apk" download="3 Anh Em.apk"'));
+ assert.equal(JSON.parse(asset('/manifest.webmanifest')).name,'3 Anh Em')
+})

@@ -10,7 +10,7 @@ if [[ ! "$ANH3_HOST" =~ ^[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?$ || "$ANH3_HOST
 fi
 : "${ANH3_KEYSTORE:?Use the same private PKCS12 keystore for updates}"
 : "${ANH3_STORE_PASS:?Set the keystore password in the environment}"
-output=${APK_OUT:-"$PWD/../public/anh-3-3d.apk"}
+output=${APK_OUT:-"$PWD/../public/3 Anh Em.apk"}
 mkdir -p build
 b=$(mktemp -d "$PWD/build/anh3.XXXXXX")
 mkdir "$b/classes" "$b/dex"
@@ -21,11 +21,14 @@ if [[ "$ANH3_HOST" = appassets.androidplatform.net ]]; then
   mkdir "$b/www"
   cp -R ../public/vision ../public/art ../public/app ../public/*.js ../public/*.css ../public/*.html ../public/*.webmanifest ../public/*.txt "$b/www/"
   rm -f "$b/www/check-local.html"
-  sed -e 's/package="vn.game3anhem.anh3"/package="vn.game3anhem.anh3.local"/' -e 's/android:label="3 Anh Em 3D"/android:label="3 Anh Em Pixel"/' -e '/android.permission.INTERNET/d' AndroidManifest.xml > "$b/AndroidManifest.xml"
+  sed -e 's/package="vn.game3anhem.game"/package="vn.game3anhem.anh3.local"/' -e 's/android:label="3 Anh Em"/android:label="3 Anh Em Pixel"/' -e '/android.permission.INTERNET/d' AndroidManifest.xml > "$b/AndroidManifest.xml"
   manifest="$b/AndroidManifest.xml"
   assets=(-A "$b/www")
 fi
 anh3_path=${ANH3_PATH:-/}
+if [[ "$ANH3_HOST" = biti1903.github.io && "$anh3_path" != /game-3-anh-em/ ]]; then
+  echo "Expected ANH3_PATH=/game-3-anh-em/ for this host." >&2; exit 1
+fi
 if [[ ! "$anh3_path" =~ ^/([A-Za-z0-9._-]+/)*$ ]]; then
   echo "Invalid ANH3_PATH" >&2; exit 1
 fi

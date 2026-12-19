@@ -13,14 +13,14 @@ function player(doc){
  return row
 }
 
-export function firestore(sqlite,{project,database,fetcher=fetch,wait=delay}){
+export function firestore(sqlite,{project,database,fetcher,wait=delay}){
  const resource='projects/'+project+'/databases/'+database+'/documents';
- const base='https://firestore.googleapis.com/v1/'+resource;
+ const base='https://documents.invalid/v1/'+resource;
  let token='',expires=0,refresh;
  async function access(){
   if(token&&Date.now()<expires)return token;
   if(!refresh)refresh=(async()=>{
-   const r=await fetcher('http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token',{
+   const r=await fetcher('http://metadata.invalid/computeMetadata/v1/instance/service-accounts/default/token',{
     headers:{'Metadata-Flavor':'Google'},signal:AbortSignal.timeout(2500)
    });
    if(!r.ok)throw Error('Metadata unavailable');

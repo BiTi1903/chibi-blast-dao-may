@@ -1,6 +1,6 @@
 // The game needs an internet connection for all player and room state.
 // Only reusable public images and fonts are cached. Code always comes from the server.
-const prefix='anh3-art-', cacheName=prefix+'3';
+const prefix='anh3-art-', cacheName=prefix+'4';
 const offline='/app/offline.html';
 const warm=[offline,'/app/anh3-180.png','/app/anh3-192.png','/art/coast.webp','/art/bold.ttf','/art/nunito.ttf','/art/titan.ttf'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(warm)).then(()=>self.skipWaiting())));

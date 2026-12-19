@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
-import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {pathToFileURL} from 'node:url';
 import production from '../production.json' with {type:'json'};
@@ -77,37 +77,14 @@ async function deploy(){
  if(GITHUB_REPOSITORY_ID!=='1501626287'||GITHUB_REF!=='refs/heads/main'||!/^[a-f0-9]{40}$/.test(sha))throw Error('Chỉ triển khai từ GitHub Actions của main.');
  const request=cloudApi(CLOUDFLARE_ACCOUNT_ID,CLOUDFLARE_API_TOKEN);
  const lockFile='.wrangler/previous.json';
- const previous=existsSync(lockFile)?JSON.parse(readFileSync(lockFile,'utf8')):null;
+ const previous=JSON.parse(readFileSync(lockFile,'utf8'));
+ if(!previous?.fingerprint)throw Error('Thiếu dấu nhận diện D1. Dừng phát hành.');
  const {id,lock}=await provision(request,previous);
  mkdirSync('.wrangler',{recursive:true});
  const file='.wrangler/release.json';
  writeFileSync(file,JSON.stringify(settings(id,sha)),{mode:0o600});
  const run=(...args)=>execFileSync('node_modules/.bin/wrangler',[...args,'--config',file],{stdio:'inherit'});
  run('d1','migrations','apply','DB','--remote');
- // Owner-requested reset for this push only. Neither a retry nor a later push can repeat it.
- const {GITHUB_EVENT_NAME,GITHUB_EVENT_PATH,GITHUB_RUN_ATTEMPT}=process.env;
- if(GITHUB_EVENT_NAME==='push'&&GITHUB_RUN_ATTEMPT==='1'){
-  const event=JSON.parse(readFileSync(GITHUB_EVENT_PATH,'utf8'));
-  if(event.before==='2993cae1d52170132a7a42b0a495762f780efbe4'&&event.after===sha){
-   if(previous?.fingerprint!=='fdff48c56a852fb4a3353cfe0be7d9c9f99b54aeae319710d1f58a0e2d97cfc1'||lock.fingerprint!==previous.fingerprint)throw Error('Unexpected database.');
-   const tables=['player_saves','match_points','duels','rooms','game_attempts','game_settings'];
-   const check=async sql=>{
-    const [result]=await request('/d1/database/'+id+'/query',{sql});
-    if(!result.success)throw Error('D1 verification failed');
-    return result.results
-   };
-   const marker='chibi_origin_1501626287_v1';
-   if((await check('SELECT id FROM '+marker+' WHERE id=2993')).length)throw Error('Already applied');
-   if((await check("SELECT key_name FROM game_settings WHERE key_name<>'pin-v1' LIMIT 1")).length)throw Error('Unknown settings');
-   // D1 rolls back file imports atomically on error, including duplicate marker inserts.
-   const sql=['INSERT INTO '+marker+' (id) VALUES (2993);',...tables.map(t=>'DELETE FROM '+t+';')].join('\n');
-   writeFileSync('.wrangler/once.sql',sql);
-   run('d1','execute','DB','--remote','--file=.wrangler/once.sql','--yes');
-   const [row]=await check('SELECT '+tables.map(t=>'(SELECT count(*) FROM '+t+') AS '+t).join(',')+' FROM '+marker+' WHERE id=2993');
-   if(!row||tables.some(t=>row[t]!==0))throw Error('Cannot confirm empty state. Do not repeat.');
-   console.log('Owner reset verified',JSON.stringify(row));
-  }
- }
  run('deploy');
  for(let n=0;n<20;n++){
   if(await verifyWorker(sha).catch(()=>false)){

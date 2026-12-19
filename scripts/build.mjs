@@ -3,7 +3,7 @@ await mkdir('dist/server',{recursive:true});await mkdir('dist/.openai',{recursiv
 try{await cp('.openai/hosting.json','dist/.openai/hosting.json')}
 catch(e){if(e.code!=='ENOENT')throw e;await writeFile('dist/.openai/hosting.json',JSON.stringify({d1:'DB'}))}
 await cp('drizzle','dist/drizzle',{recursive:true});
-const types={json:'application/json',bin:'application/octet-stream',webmanifest:'application/manifest+json',apk:'application/vnd.android.package-archive',png:'image/png',html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',webp:'image/webp',ttf:'font/ttf',txt:'text/plain; charset=utf-8'};
+const types={json:'application/json',bin:'application/octet-stream',webmanifest:'application/manifest+json',apk:'application/vnd.android.package-archive',jpg:'image/jpeg',png:'image/png',html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',webp:'image/webp',ttf:'font/ttf',txt:'text/plain; charset=utf-8'};
 const files={};
 for(const path of await readdir('public',{recursive:true})){
  if(path==='check-local.html'||path==='anh-3.apk')continue;
@@ -33,7 +33,7 @@ await bundle(new URL('../worker/index.js',import.meta.url),true);
 const code=parts.join('\n');
 await writeFile('dist/server/index.js',code+'\nconst files='+JSON.stringify(files)+`;
 function asset(path){
- const file=files[path==='/'?'/index.html':path];
+ const file=files[path==='/'?'/index.html':path.replaceAll('%20',' ')];
  if(!file)return new Response('Không tìm thấy',{status:404});
  return new Response(Uint8Array.from(atob(file[1]),c=>c.charCodeAt(0)),{headers:{'content-type':file[0],'cache-control':path.startsWith('/art/')?'public,max-age=86400':'no-cache','x-content-type-options':'nosniff'}})
 }

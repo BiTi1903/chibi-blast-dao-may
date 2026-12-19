@@ -27,7 +27,8 @@ for(const [file,path] of [['profile.js','api/profile'],['main.js','/api/room'],[
 }
 await edit('index.html',s=>s.replaceAll('href="/','href="./').replace('src="main.js"','src="main.js?v='+revision+'"'));
 await edit('manifest.webmanifest',s=>s.replaceAll('"/','"./'));
-await edit('mobile.js',s=>s.replaceAll('/anh-3-3d.apk','./anh-3-3d.apk').replace("register('/sw.js'","register('./sw.js'"));
+await cp(out+'3 Anh Em.apk',out+'anh-3-3d.apk');
+await edit('mobile.js',s=>s.replace("register('/sw.js'","register('./sw.js'"));
 await edit('app/offline.html',s=>s.replace('src="/app/','src="./app/'));
 await edit('sw.js',s=>"const base=new URL(self.registration.scope).pathname;\n"+s
  .replace("prefix='anh3-art-'","prefix='anh3-art-'+base+'-'")

@@ -11,7 +11,7 @@
     "autopush": "git config --local core.hooksPath .githooks",
     "build:github": "node scripts/build-github.mjs",
     "verify": "npm test && npm run build && npm run build:github && npm run worker:check",
-    "deploy": "gh workflow run release.yml --repo BiTi1903/chibi-blast-dao-may --ref main",
+    "deploy": "gh workflow run release.yml --repo BiTi1903/game-3-anh-em --ref main",
     "deploy:cloudflare": "node scripts/deploy-cloudflare.mjs",
     "worker:check": "wrangler deploy --dry-run --outdir .wrangler/check"
   },

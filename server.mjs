@@ -45,7 +45,7 @@ const types={
  bin:'application/octet-stream',
  webmanifest:'application/manifest+json',
  apk:'application/vnd.android.package-archive',
- png:'image/png',
+ jpg:'image/jpeg',png:'image/png',
  html:'text/html; charset=utf-8',
  css:'text/css; charset=utf-8',
  js:'text/javascript; charset=utf-8',
@@ -86,7 +86,7 @@ http.createServer(async(req,res)=>{
    return
   }
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return}
-  const file=path.resolve(pubDir,'.'+(url.pathname==='/'?'/index.html':url.pathname));
+  const file=path.resolve(pubDir,'.'+(url.pathname==='/'?'/index.html':url.pathname.replaceAll('%20',' ')));
   if(!file.startsWith(pubDir+'/')||!statSync(file,{throwIfNoEntry:false})?.isFile()){
    res.writeHead(404);res.end('Not Found');return
   }
