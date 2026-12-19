@@ -1,0 +1,75 @@
+name: Chibi release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: chibi-production
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.repository_id == '1501626287' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm test
+      - run: npm run build
+      - run: npm run build:github
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist/github
+
+  backend:
+    needs: check
+    if: vars.CHIBI_CLOUD_RUN == 'true'
+    environment: chibi-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build server before authentication
+        run: bash scripts/build-cloud-image.sh
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          project_id: crested-ability-k3x0l
+          workload_identity_provider: projects/646790841215/locations/global/workloadIdentityPools/chibi-github/providers/main
+          service_account: chibi-release@crested-ability-k3x0l.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Test and promote the candidate revision
+        run: bash scripts/deploy-cloud-run.sh --image
+
+  pages:
+    needs: [check, backend]
+    if: >-
+      !cancelled() && needs.check.result == 'success' &&
+      (needs.backend.result == 'success' ||
+       (vars.CHIBI_CLOUD_RUN != 'true' && needs.backend.result == 'skipped'))
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Require the current main commit
+        run: test "$GITHUB_SHA" = "$(git ls-remote https://github.com/BiTi1903/chibi-blast-dao-may.git refs/heads/main | cut -f1)"
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

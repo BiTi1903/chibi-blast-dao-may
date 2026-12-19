@@ -15,3 +15,5 @@ public/check-local.html
 public/anh-3.apk
 public/anh-3-3d.apk
 node_modules/.cache/
+
+gha-creds-*.json

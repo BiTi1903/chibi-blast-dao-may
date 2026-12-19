@@ -1,0 +1,61 @@
+import {test} from 'node:test';
+import {strict as assert} from 'node:assert';
+import {spawnSync} from 'node:child_process';
+import {mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+
+// The real shell scripts run against a closed set of stand-ins, never cloud APIs.
+function run(script,scenario='ok'){
+ const dir=mkdtempSync(join(tmpdir(),'chibi-ci-'));
+ const sha='a'.repeat(40),logs=join(dir,'calls');
+ try{
+  writeFileSync(logs,'');
+  const fake=(name,body)=>writeFileSync(join(dir,name),'#!/bin/bash\necho "'+name+' $*" >> "$LOG"\n'+body,{mode:0o700});
+  fake('git',`
+    case $1 in
+      diff) exit 0 ;;
+      rev-parse) echo "$GITHUB_SHA" ;;
+      ls-remote) if [[ $CASE == stale ]] && grep -q '^curl ' "$LOG"; then echo new; else echo "$GITHUB_SHA"; fi ;;
+      *) exit 1 ;;
+    esac`);
+  fake('docker',`
+    if [[ $1 == image ]]; then
+      echo asia-south1-docker.pkg.dev/crested-ability-k3x0l/chibi-releases/game-3anhem@sha256:${'b'.repeat(64)}
+    fi`);
+  fake('gcloud',`
+    case "$*" in
+      'projects describe '*) echo 646790841215 ;;
+      'run services describe '*'serviceAccountName)'*) echo runtime@example.invalid ;;
+      'run services describe '*) echo '{"status":{"latestReadyRevisionName":"new","traffic":[{"percent":100,"revisionName":"old"},{"tag":"check-aaaaaaaaaa","revisionName":"new","url":"https://test.invalid"}]}}' ;;
+      'iam workload-identity-pools providers list '*) if [[ $CASE == foreign ]]; then echo foreign; fi ;;
+    esac`);
+  fake('curl',`
+    if [[ $CASE == invalid ]]; then echo '{"protocol":1}'; else
+     echo '{"protocol":2,"roomChat":true,"aimPitch":true,"frameDelta":true,"kitchenSync":true}'; fi`);
+  const args=script==='connect-github'?[]:['--image'];
+  const r=spawnSync('bash',['scripts/'+script+'.sh',...args],{input:'game-3anhem\n',encoding:'utf8',
+    env:{PATH:dir+':'+process.env.PATH,LOG:logs,CASE:scenario,GITHUB_SHA:sha,GITHUB_ACTIONS:'true',GITHUB_REF:'refs/heads/main'}});
+  return {ok:r.status===0,log:readFileSync(logs,'utf8'),error:r.stderr};
+ }finally{rmSync(dir,{recursive:true,force:true})}
+}
+test('Only a working candidate from current main receives traffic',()=>{
+ for(const mode of ['stale','invalid','ok']){
+  const r=run('deploy-cloud-run',mode);
+  assert.match(r.log,/deploy game-3anhem .*--image=.*@sha256:[b]{64} --no-traffic/);
+  assert.match(r.log,/test\.invalid\/api\/room/);
+  assert.equal(r.ok,mode==='ok',r.error);
+  assert.equal(r.log.includes('update-traffic'),r.ok);
+  if(r.ok)assert.match(r.log,/--to-revisions=new=100[\s\S]*asia-south1\.run\.app\/api\/room/);
+ }
+});
+test('The setup binds only the release identity and refuses a shared pool',()=>{
+ const r=run('connect-github');
+ assert.ok(r.ok,r.error);
+ assert.match(r.log,/repository_id == '1501626287'.*refs\/heads\/main.*release.yml@refs\/heads\/main.*chibi-production/);
+ assert.doesNotMatch(r.log,/projects add-iam-policy-binding|keys create/);
+ assert.match(r.log,/--role=roles\/iam.workloadIdentityUser/);
+ const bad=run('connect-github','foreign');
+ assert.equal(bad.ok,false);
+ assert.doesNotMatch(bad.log,/add-iam-policy-binding/);
+});

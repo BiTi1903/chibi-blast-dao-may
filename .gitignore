@@ -15,3 +15,5 @@ android/build/
 public/check-local.html
 android/legacy/
 *.pass
+
+gha-creds-*.json

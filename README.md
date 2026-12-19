@@ -21,11 +21,24 @@ Dùng Node.js 24 và chạy `npm run dev`. Mở http://localhost:3000 để tạ
 
 Dùng hai tài khoản khác nhau để thử chơi chung. Cơ sở dữ liệu SQLite của máy thử nằm ngoài Git. Điểm PvP từ đấu súng, đua mê cung và Caro tính 3 điểm khi thắng, 1 điểm hòa. Tài khoản, vàng và XP dùng cho nhóm bạn. Số dư và kết quả một số trò vẫn phụ thuộc dữ liệu từ thiết bị.
 
+## Phát hành khi nhiều người cùng làm
+
+Sau khi cấu hình một lần, bất kỳ thành viên nào có quyền đưa thay đổi vào `main` cũng có thể phát hành. [Chibi release](https://github.com/BiTi1903/chibi-blast-dao-may/actions/workflows/release.yml) kiểm thử và dựng web. Khi bật backend, quy trình đẩy ảnh máy chủ vào Artifact Registry, kiểm tra phiên bản Cloud Run chưa nhận lưu lượng rồi mới chuyển người chơi và cập nhật GitHub Pages. GitHub cấp danh tính ngắn hạn cho từng lần chạy. Không lưu khóa JSON, mật khẩu, mã đăng nhập hay dữ liệu người chơi trong Git.
+
+**Quản trị viên thiết lập một lần**
+
+1. Trong [Settings → Pages](https://github.com/BiTi1903/chibi-blast-dao-may/settings/pages), chọn **Source → GitHub Actions**. Khi chưa bật máy chủ, quy trình chỉ phát hành web và giữ nguyên địa chỉ API. Có thể chạy lại từ **Actions → Chibi release → Run workflow → main**.
+2. Giới hạn người được ghi `main` và yêu cầu duyệt thay đổi nhạy cảm trong [Rulesets](https://github.com/BiTi1903/chibi-blast-dao-may/settings/rules). Người sửa được mã trên nhánh này có thể chạy mã với quyền của dịch vụ. Kiểm tra tài khoản chạy Cloud Run chỉ có quyền cần thiết cho game. Kiểm tra và sao lưu quán cũ có thể còn trong bộ nhớ tạm trước khi chuyển bản lần đầu.
+3. Mở [Google Cloud Shell với repo](https://console.cloud.google.com/cloudshell/open?project=crested-ability-k3x0l&cloudshell_git_repo=https%3A%2F%2Fgithub.com%2FBiTi1903%2Fchibi-blast-dao-may.git&cloudshell_git_branch=main) bằng tài khoản quản trị của dự án. Xem [script kết nối](scripts/connect-github.sh), chạy `bash scripts/connect-github.sh` tại thư mục repo và kiểm tra thông tin trước khi nhập `game-3anhem`. Script bật các API cần thiết, tạo kho ảnh, danh tính phát hành và cấu hình Workload Identity Federation cho đúng repo, workflow, nhánh và môi trường. Chỉ cấp quyền trên kho ảnh, dịch vụ và các tài khoản dịch vụ liên quan. Google có thể tính phí lưu ảnh và vận hành.
+4. Khi quyền có hiệu lực, tạo [biến GitHub Actions của repo](https://github.com/BiTi1903/chibi-blast-dao-may/settings/variables/actions/new) tên `CHIBI_CLOUD_RUN`, giá trị `true`. Chạy **Chibi release** lần đầu trên `main`. Kiểm tra cả ba bước `check`, `backend` và `pages`. Các push tiếp theo tự chạy.
+
+Các nhánh khác, bản fork và pull request chưa gộp không phát hành. Quy trình từ chối chuyển lưu lượng cho commit đã cũ hoặc API chưa sẵn sàng. Nếu lỗi sau khi chuyển, chọn bản trước trong Cloud Run → Manage traffic rồi sửa mã trên `main`. Để dừng phát hành tự động, tắt workflow trong Actions. Bỏ biến chỉ tắt bước backend, không thu hồi quyền IAM. Phiên trực tuyến có thể gián đoạn khi đổi phiên bản. Firestore vẫn là nơi lưu dữ liệu lâu dài.
+
 ## Link miễn phí trên GitHub Pages
 
-Thư mục gốc của nhánh `gh-pages` chứa đầu ra của `npm run build:github`. Script chỉnh lại đường dẫn cho trang dự án. Người chơi mở liên kết GitHub để chơi và mời bạn. Các chức năng trực tuyến dùng [máy chủ Anh 3 3D](https://game-3anhem-646790841215.asia-south1.run.app/). Bản chơi trên máy cũng mở được bằng [liên kết chơi cục bộ](https://biti1903.github.io/chibi-blast-dao-may/?may=1).
+GitHub Actions phát hành đầu ra của `npm run build:github` khi Pages dùng nguồn GitHub Actions. Script chỉnh lại đường dẫn cho trang dự án. Người chơi mở liên kết GitHub để chơi và mời bạn. Các chức năng trực tuyến dùng [máy chủ Anh 3 3D](https://game-3anhem-646790841215.asia-south1.run.app/). Bản chơi trên máy cũng mở được bằng [liên kết chơi cục bộ](https://biti1903.github.io/chibi-blast-dao-may/?may=1).
 
-Để cập nhật trang web sau khi sửa mã, kiểm tra bản dựng rồi xuất bản đúng nội dung của `dist/github/` lên nhánh `gh-pages`. Nếu đổi máy chủ, cập nhật biến `api` trong `scripts/build-github.mjs`. Máy chủ phải cho phép yêu cầu từ `https://biti1903.github.io`.
+Nếu vẫn dùng nguồn nhánh cũ, xuất bản nội dung `dist/github/` lên nhánh `gh-pages` thủ công. Nếu đổi máy chủ, cập nhật biến `api` trong `scripts/build-github.mjs`. Máy chủ phải cho phép yêu cầu từ `https://biti1903.github.io`.
 
 ## Đồ họa và chuyển động
 
