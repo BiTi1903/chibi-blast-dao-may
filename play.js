@@ -1,8 +1,9 @@
-import {arenaNames,gunStats} from './arena-config.js?v=3f74c932025c';
+import {arenaNames,gunStats,unit,shotY,coverHeight} from './arena-config.js?v=97f96977b541';
 export {arenaNames,gunStats};
-import {createArena3D,unit,shotY,coverHeight} from './arena3d.js?v=3f74c932025c';
-import {nightScore} from './score.js?v=3f74c932025c';
-import {colors,defaults as names} from './art.js?v=3f74c932025c';
+import {arcadeMode,createArcade} from './arcade.js?v=97f96977b541';
+export {arcadeMode};
+import {nightScore} from './score.js?v=97f96977b541';
+import {colors,defaults as names} from './art.js?v=97f96977b541';
 const palettes=[
  ['#f1d59d','#65ceef','#ff9862','#24bdde'],['#bed6e3','#60bcf1','#e8ae47','#2796be'],
  ['#8bd39c','#70cdab','#ff9572','#5abfa3'],['#ffd3dc','#e681ad','#9a85d9','#f28aa2'],
@@ -27,31 +28,43 @@ const maps=[
 ];
 const spawns=[[98,114],[1222,646],[1222,114],[98,646]];
 let opts,game,blocks,corners,anim,paused,prev,elapsed,fx=[],pressed={},mouse={},ctrl=[],local,latest,timer,lastPaint,report=[],sounds={},keyFire=false,tap=false,aimTap=false;
-let beat,arena3d,angle=0,pitch=0,frameGap=85;
-function mount3D(cpu=false){
- if(!canvas.isConnected)return;
- const screen=document.createElement('canvas');
- screen.id='arena3d';screen.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
- screen.setAttribute('aria-hidden','true');
- canvas.before(screen);canvas.style.position='relative';
- try{
-  const renderer=createArena3D(screen,{arena:opts.arena,W,H,blocks,local,mods:opts.user.gunMods,cpu});
-  arena3d={...renderer,screen};
-  screen.addEventListener('webglcontextlost',()=>{if(arena3d?.screen===screen)fallback()},{once:true})
- }catch(e){
-  screen.remove();
-  if(cpu)throw e;
-  fallback(e)
- }
+let beat,renderer,angle=0,pitch=0,frameGap=85;
+let viewId=0;
+function unmount(){
+ viewId++;
+ const old=renderer;renderer=null;
+ if(old){old.screen?.remove();old.dispose()}
+ if(canvas.isConnected){canvas.style.position='';delete canvas.dataset.view}
 }
-function unmount3D(){
- const old=arena3d;arena3d=null;
- if(old){old.screen.remove();old.dispose()}
- if(canvas.isConnected)canvas.style.position=''
+function sceneOptions(){
+ return {arena:opts.arena,W,H,blocks,local,mods:opts.user.gunMods,visible:clear}
+}
+function mountArcade(){
+ unmount();
+ renderer=createArcade(ctx,sceneOptions());
+ canvas.dataset.view='arcade'
 }
 function fallback(error){
- if(error)console.warn('Không thể dựng đấu trường bằng WebGL',error);
- unmount3D();resetInput();mount3D(true)
+ if(error)console.warn('Chuyển sang đấu trường nhẹ',error);
+ mountArcade();opts.onFallback?.()
+}
+export function switchView(){
+ if(!game||!canvas.isConnected)return;
+ if(arcadeMode(opts.user)){mountArcade();return}
+ // Keep playing while the optional WebGL module downloads. Ignore stale
+ // imports from a previous match or a superseded view change.
+ if(!renderer)mountArcade();
+ const id=++viewId;
+ import('./arena3d.js?v=97f96977b541').then(({createArena3D})=>{
+  if(id!==viewId||!game)return;
+  const screen=document.createElement('canvas');
+  screen.id='arena3d';screen.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+  screen.setAttribute('aria-hidden','true');
+  const view=createArena3D(screen,{...sceneOptions(),requireGpu:true});
+  unmount();renderer={...view,screen};
+  canvas.before(screen);canvas.style.position='relative';canvas.dataset.view='3d';
+  screen.addEventListener('webglcontextlost',()=>{if(renderer?.screen===screen)fallback()},{once:true})
+ }).catch(e=>{if(id===viewId)fallback(e)})
 }
 let boostId=0;
 export function boost(){
@@ -288,17 +301,27 @@ function label(s,x,y,size,c='#fff',outline='#0a2043'){
 function hud(selector,value){
  const el=$(selector);if(el.textContent!==value)el.textContent=value
 }
-function overlay3D({w,h,dt,now,dpr}){
- const hit=arena3d.sync({w,h,dt,now,game,local,angle,pitch,fx});
- ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+function drawBattle({w,h,dt,now,dpr}){
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ if(renderer.screen)ctx.clearRect(0,0,w,h);
+ const hit=renderer.sync({w,h,dt,now,game,local,angle,pitch,fx});
  let aimed=false;
+ const labels=[];
  for(const p of game.p){
   if(p===local||p.dead)continue;
-  const mark=arena3d.marker(p);
+  const mark=renderer.marker(p);
   if(!mark||!clear(local,p))continue;
-  const {x,y}=mark;
+  const {x}=mark;
+  let y=mark.y;
   const d=distance(local,p),size=clamp(140-d*.18,43,95);
   if(Math.abs((p.x-local.x)*Math.sin(angle)-(p.y-local.y)*Math.cos(angle))<R+7&&inHeight(aimedHeight(d)))aimed=true;
+  if(!renderer.screen){
+   // Keep nameplates and health bars above the reticle at long range.
+   y-=12;
+   for(const other of labels)if(Math.abs(other.x-x)<100&&Math.abs(other.y-y)<34)y=other.y-34;
+   if(y<18||y>h+24)continue;
+   labels.push({x,y})
+  }
   label(p.name,x,y-11,clamp(size*.19,12,17));
   box(x-size*.5,y,size,7,4,'#19274d','#19274d',3);
   box(x-size*.5,y,size*clamp(p.health/maxHealth,0,1),7,4,p.inv?'#63faff':p.hurt?'#ffd334':'#ff5075')
@@ -322,11 +345,11 @@ function overlay3D({w,h,dt,now,dpr}){
 function paint(dt,now){
  hud('#health','♥  '+local.health+' / '+maxHealth);
  const w=innerWidth,h=innerHeight,mode=document.body.dataset.graphics;
- const [limit,budget]=mode==='detail'?[2,2100000]:mode==='speed'?[1,550000]:[1.35,950000];
+ const [limit,budget]=!renderer?.screen?(mode==='speed'?[1,335000]:[1.25,490000]):mode==='detail'?[2,2100000]:mode==='speed'?[1,550000]:[1.35,950000];
  const dpr=Math.min(limit,window.devicePixelRatio||1,Math.sqrt(budget/(w*h)));
  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
- if(arena3d){
-  try{overlay3D({w,h,dt,now,dpr})}catch(e){fallback(e)}
+ if(renderer){
+  try{drawBattle({w,h,dt,now,dpr})}catch(e){if(!renderer.screen)throw e;fallback(e)}
  }
  const secs=Math.min(90,Math.ceil(game.time));
  beat?.pulse(!paused&&opts.user.sound&&game.time>0,2,Math.min(local.health,secs/3));
@@ -361,7 +384,7 @@ function loop(now){
  lastPaint=now
 }
 function resetInput(){aimTap=tap=false;pressed={};mouse={};keyFire=false;Object.values(sticks).forEach(s=>s.release())}
-export function stopGame(){beat?.stop();beat=null;clearInterval(timer);cancelAnimationFrame(anim);game=null;unmount3D();resetInput()}
+export function stopGame(){beat?.stop();beat=null;clearInterval(timer);cancelAnimationFrame(anim);game=null;unmount();resetInput()}
 export function pauseGame(value){paused=value;if(value)beat?.hush();prev=performance.now();resetInput()}
 export function startGame(config){
  stopGame();boostId=0;opts=config;if(opts.audio)beat=nightScore(opts.audio,true);const list=[...config.members];
@@ -370,7 +393,7 @@ export function startGame(config){
  corners=blocks.flatMap(([l,t,w,h])=>[{x:l-34,y:t-34},{x:l+w+34,y:t-34},{x:l-34,y:t+h+34},{x:l+w+34,y:t+h+34}]);
  game={p:list.map(createPlayer),time:93,b:[],med:[{x:287,y:345,cd:0},{x:1033,y:415,cd:0}]};
  local=game.p.find(q=>q.id===opts.me);angle=local.dir>0?0:Math.PI;pitch=0;
- mount3D();
+ switchView();
  elapsed=0;frameGap=85;lastPaint=prev=latest=performance.now();timer=setInterval(tick,16);fx=[];report=[];paused=false;anim=requestAnimationFrame(loop)
 }
 const sticks={};
@@ -406,7 +429,7 @@ for(let id of ['move','aim']){
  el.onlostpointercapture=el.onpointercancel=el.onpointerup=e=>{if(e.pointerId===s.id)s.release()}
 }
 canvas.onpointermove=e=>{
- if(arena3d){
+ if(renderer){
   if(mouse.id!==e.pointerId||paused)return;
   swipe(e.clientX-mouse.last,e.clientY-mouse.lastY);
   mouse.last=e.clientX;mouse.lastY=e.clientY;mouse.drag=true
@@ -418,7 +441,7 @@ canvas.onpointerdown=e=>{
   sticks.move.el.onpointerdown(e);return
  }
  if(mouse.id!=null)return;
- if(arena3d){
+ if(renderer){
   mouse={id:e.pointerId,last:e.clientX,lastY:e.clientY,down:e.pointerType==='mouse'&&e.button===0};
   if(mouse.down)tap=true
  }

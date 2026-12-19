@@ -3,7 +3,7 @@ const sliders={
  fxVolume:['Hiệu ứng',85],musicVolume:['Nhạc nền',70],
  sensitivity:['Độ nhạy ngắm',50],controlSize:['Cỡ nút bắn',50],mazeLight:['Độ sáng',45]
 };
-export const deviceFields=[...Object.keys(switches),...Object.keys(sliders),'graphics','thirdKitchen','mazeMusic'];
+export const deviceFields=[...Object.keys(switches),...Object.keys(sliders),'graphics','thirdKitchen','mazeMusic','gunView'];
 export function controlsLayout(user){
  document.body.classList.toggle('leftHand',!!user.leftHand);
  document.body.style.setProperty('--aim-scale',String(.70+(user.controlSize??50)*.006))
