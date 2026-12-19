@@ -1,11 +1,11 @@
-import {nightScore} from './score.js?v=island3d9';
-import {gameSurface,followPose} from './render.js?v=island3d9';
-import * as T from './three.module.min.js?v=island3d9';
-import {garden,timeCode,vanishMs,variant} from './garden.js?v=island3d9';
-import {mazeActions} from './maze-actions.js?v=island3d9';
-import {studio,group,pi,ivory,wood,brass} from './models.js?v=island3d9';
-import {hands} from './hands.js?v=island3d9';
-import {ic} from './art.js?v=island3d9';
+import {nightScore} from './score.js?v=island3d10';
+import {gameSurface,followPose} from './render.js?v=island3d10';
+import * as T from './three.module.min.js?v=island3d10';
+import {garden,timeCode,vanishMs,variant} from './garden.js?v=island3d10';
+import {mazeActions} from './maze-actions.js?v=island3d10';
+import {studio,group,pi,ivory,wood,brass} from './models.js?v=island3d10';
+import {hands} from './hands.js?v=island3d10';
+import {ic} from './art.js?v=island3d10';
 const unit=2.43,lemon=0xffdc49;
 export const gardens=[
  ['Rừng đom đóm',0x19485b,0x47b6a1,0x385484],
@@ -93,6 +93,7 @@ function exitGate(scene,S,world,leaf,crown){
  S.batch(wall);
  return (distance,t)=>{
   gate.visible=distance<10;
+  if(!gate.visible)return;
   const open=clamp((3.1-distance)/1.75,0,1);
   doors[0].rotation.y=open*pi*.486;doors[1].rotation.y=-doors[0].rotation.y;
   for(const [i,star] of lights.children.entries()){
@@ -119,15 +120,21 @@ function gardenScene(scene,S,world,level,players,race){
  const center=(n-1)*unit/2;
  box(land,center,-.142,center,n*unit,.23,n*unit,0x1f2e50);
  const moon=group(scene);
+ // These dots are only a few pixels across. Keep their 3D parallax while
+ // reducing each star to eight triangles inside the shared sky batch.
+ const spark=new T.OctahedronGeometry(1);spark.shared=true;
+ function star(parent,x,y,z,s,color){
+  S.mesh(parent,spark,glow(color),x,y,z).scale.setScalar(s)
+ }
  moon.rotation.y=world.free(2,1)?pi/2:0;
  ball(moon,.4,5.45,12,.84,.84,.84,glow(0xffeba8),18);
  for(let j=0;j<28;j++){
   const s=rand()*.046+.022;
-  ball(moon,rand()*9-4.5,3.1+rand()*4,11,s,s,s,glow(0xfff2bf),6)
+  star(moon,rand()*9-4.5,3.1+rand()*4,11,s,0xfff2bf)
  }
  for(let i=0;i<104;i++){
   const t=rand()*pi*2,r=10+rand()*4,s=.021+rand()*.052;
-  ball(moon,r*Math.cos(t),5+rand()*11,r*Math.sin(t),s,s,s,glow(i%2?0xffffcb:0xc7e7ff),5)
+  star(moon,r*Math.cos(t),5+rand()*11,r*Math.sin(t),s,i%2?0xffffcb:0xc7e7ff)
  }
  S.batch(moon,true);
  // Only keep detailed geometry for recent sight lines. A stable tile seed
@@ -196,14 +203,14 @@ function gardenScene(scene,S,world,level,players,race){
  S.batch(land);
  // Sample sight lines only when moving. Include the adjacent tiles so foliage
  // at the edges of an opening doesn't pop in when turning a corner.
+ const rays=Array.from({length:72},(_,i)=>[Math.sin(i*pi/36)*.125,Math.cos(i*pi/36)*.125]);
  let lastX=-1,lastZ=-1;
  function visibility(x,z){
   if(Math.hypot(x-lastX,z-lastZ)<.11)return;
   lastX=x;lastZ=z;
   const visible=new Set();
   for(const tile of cache.values())tile.visible=false;
-  for(let i=0;i<72;i++){
-   const dx=Math.sin(i*pi/36)*.125,dz=Math.cos(i*pi/36)*.125;
+  for(const [dx,dz] of rays){
    let px=-1,pz=-1;
    for(let d=0;d<80;d++){
     const u=Math.round(x+dx*d),v=Math.round(z+dz*d);
@@ -227,9 +234,9 @@ function gardenScene(scene,S,world,level,players,race){
  const fireflies=group(scene);
  for(let i=0;i<world.cells.length;i++){
   const cell=world.cells[i];if(i%2===0)continue;
-  ball(fireflies,cell.x*unit+rand()-.5,rand()*1.8+.25,cell.z*unit+rand()-.5,.028,.03,.028,glow([0xffea80,0xffb2ef,0x86ffe7][palette]),6)
+  star(fireflies,cell.x*unit+rand()-.5,rand()*1.8+.25,cell.z*unit+rand()-.5,.033,[0xffea80,0xffb2ef,0x86ffe7][palette])
  }
- S.batch(fireflies,true);
+ S.batch(fireflies,true);spark.dispose();
  const animateGate=exitGate(scene,S,world,leaf,crown);
  return {animateGate,moon,fireflies,visibility}
 }
@@ -260,7 +267,7 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
  }
  function begin(){
   S.clear(scene);friends.clear();camera.clear();
-  world=garden(room||'CHIBI',level,race);art=gardenScene(scene,S,world,theme(),people().map(p=>p.name),race);
+  world=garden(race?room:'CHIBI',level,race);art=gardenScene(scene,S,world,theme(),people().map(p=>p.name),race);
   scene.add(camera);arms=hands(S,camera,user);
   if(race)actions=mazeActions({world,scene,unit,root,actor:()=>p,submit,tone,toast});
   spawn();stamp=-500;bob=0;
@@ -284,7 +291,7 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
   for(const q of peers){
    const c=q.maze;
    if(!friends.has(q.id)){
-    const model=S.chef(scene,q.hero,q.look,'',true);
+    const model=S.chef(scene,q.hero,q.look,'',true,false,null,'maze');
     S.label(model.a,0,2.159,0,1.36,.28,q.name,'#fff','#196464');
     model.a.position.set(c.x*unit/100,0,c.z*unit/100);
     model.a.rotation.y=c.yaw*pi/180+pi;
@@ -380,10 +387,9 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
   art.animateGate(Math.hypot(p.x-world.gate.x,p.z-world.gate.z),t);
   for(const f of friends.values()){
    const a=f.model.a,g=f.goal;
-   const d=Math.hypot(a.position.x-g.x*unit,a.position.z-g.z*unit);
    followPose(a,g.x*unit,g.z*unit,f.yaw,dt);
    a.visible=!(f.vanish&&now<f.vanish+vanishMs)&&Math.hypot(a.position.x-camera.position.x,a.position.z-camera.position.z)>1.18;
-   f.model.move(d>.15?Math.sin(t*.013)*.51:null);
+   f.model.ride(a.position.x,a.position.z,a.rotation.y,dt,a.position.distanceTo(camera.position));
    const punch=actions?.swing(f.jab);
    if(punch)f.model.limbs[1].rotation.set(-punch*1.55,0,0)
   }

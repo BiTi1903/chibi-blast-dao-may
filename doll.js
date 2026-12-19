@@ -1,12 +1,12 @@
-import {remix,recover} from './collection.js?v=island3d9';
-import * as T from './three.module.min.js?v=island3d9';
-import {petAction} from './pets.js?v=island3d9';
-import {studio} from './models.js?v=island3d9';
-import {rendererFor,software} from './render.js?v=island3d9';
-import {options,fits,radiant,lookFor,outfitOrder,priceOf} from './closet.js?v=island3d9';
-import {symbol} from './symbols.js?v=island3d9';
-import {items,selected,choose,access} from './wardrobe.js?v=island3d9';
-import {ic,names} from './art.js?v=island3d9';
+import {remix,recover} from './collection.js?v=island3d10';
+import * as T from './three.module.min.js?v=island3d10';
+import {petAction} from './pets.js?v=island3d10';
+import {studio} from './models.js?v=island3d10';
+import {rendererFor,software} from './render.js?v=island3d10';
+import {options,fits,radiant,lookFor,outfitOrder,priceOf} from './closet.js?v=island3d10';
+import {symbol} from './symbols.js?v=island3d10';
+import {items,selected,choose,access} from './wardrobe.js?v=island3d10';
+import {ic,names} from './art.js?v=island3d10';
 
 export function stage(canvas,thumb=false,tile=false){
  const scene=new T.Scene(),S=studio(),cam=new T.OrthographicCamera(-1,1,1,-1,.02,20);
@@ -19,7 +19,7 @@ export function stage(canvas,thumb=false,tile=false){
  const lobby=canvas.parentElement?.id==='hero';
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const idle=lobby&&!reduced&&!renderer.cpu;
- const interval=renderer.cpu?90:lobby?65:32;
+ const interval=renderer.cpu?90:lobby?48:32;
  function render(){
   if(!model)return;
   const w=tile?100:canvas.clientWidth||350,h=tile?100:canvas.clientHeight||360;
@@ -39,6 +39,13 @@ export function stage(canvas,thumb=false,tile=false){
   if(lastSize!==w+','+h){
    lastSize=w+','+h;
    renderer.setPixelRatio(Math.min(renderer.cpu||lobby?1.5:2,window.devicePixelRatio||1));renderer.setSize(w,h,false)
+  }
+  if(idle&&model.top){
+   // Soft idle pose, independent of accessory animations or manual rotation.
+   const breath=Math.sin(stamp*.00245);
+   model.top.position.y=1.306+.008*breath;
+   model.top.rotation.y=.065*Math.sin(stamp*.00121);
+   model.a.position.y=.005*(1+breath)
   }
   renderer.render(scene,cam)
  }
@@ -74,7 +81,7 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
  if(ward||store){
   $('.exit').insertAdjacentHTML('beforebegin','<button class="chooseHands">Tay bếp</button>');
   $('.chooseHands').onclick=async()=>{
-   const {handRoom}=await import('./hand-room.js?v=island3d9');
+   const {handRoom}=await import('./hand-room.js?v=island3d10');
    if(!modal.open||!canvas.isConnected)return;
    dispose();
    handRoom({user,panel,close,save:refresh,toast,tone,store,back:()=>dressing({section,user,refresh,panel,close,toast,tone})})
@@ -188,7 +195,7 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
   if(k==='mix'){swap(remix(user,saved));return}
   if(k==='photo'){
    if(sample!==saved){toast('Mở khóa món đang thử để chụp ảnh nhé!');return}
-   import('./photo.js?v=island3d9').then(m=>{if(!disposed&&modal.open)m.photo({panel,user,hero,look:sample})}).catch(()=>{});return
+   import('./photo.js?v=island3d10').then(m=>{if(!disposed&&modal.open)m.photo({panel,user,hero,look:sample})}).catch(()=>{});return
   }
   if(k==='zoom'){focus=!focus;update();return}
   if(k==='category'||k==='slot'){

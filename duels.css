@@ -43,3 +43,15 @@
  .duelAvatar{width:clamp(36px,12dvh,48px)}
  .duelSide button{padding:4px 8px}
 }
+
+/* A drag is a preview. Only pointer-up commits the move. */
+#caroBoard.turn button{touch-action:none}
+#caroBoard.turn .v0.preview{position:relative;background:#ffdb6d;box-shadow:inset 0 0 0 2px #de8e25;z-index:1}
+#caroBoard .preview:after{position:absolute;left:50%;bottom:calc(100% + 15px);transform:translateX(-50%);pointer-events:none;content:attr(data-mark);font:900 24px/38px Nunito;width:38px;color:#173e6c;background:#fffbea;border:2px solid #183664;border-radius:13px;box-shadow:0 3px 0 #17335366}
+#caroBoard .preview:before{content:'';position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);border:7px solid transparent;border-bottom:0;border-top-color:#183664}
+#caroBoard button:focus-visible{outline:3px solid #1267ad;z-index:1}
+#caroBoard .latest{box-shadow:inset 0 0 0 2px #ff9827}
+@media(orientation:landscape){
+ #caroBoard button:nth-child(-n+22).preview:after{top:calc(100% + 14px);bottom:auto}
+ #caroBoard button:nth-child(-n+22).preview:before{display:none}
+}

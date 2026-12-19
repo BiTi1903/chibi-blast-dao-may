@@ -135,16 +135,6 @@ body:has(dialog[open]) #roomNotice,body:has(#gameChat:not([hidden])) #roomNotice
  }
  #gameChat[data-game=duels] .gcPhrases button{font-size:12px}
 }
-@media(max-width:470px){
- #kitchen .panTop .panInvite+.code3{display:none}
- #kitchen .panTop button{padding-inline:5px}
- #kitchen .panTop{justify-content:space-between;gap:3px}
- #kitchen #gameChatToggle{margin:0;flex-basis:39px}
-}
-@media(max-width:359px){
- #kitchen .panTop button{font-size:12px;padding-inline:3px}
-}
-
 /* The canvas accepts movement touches across the entire left third. */
 #battle #touchMove{pointer-events:none}
 #battle #count,#battle #ammo,#battle #feed{pointer-events:none}
@@ -154,4 +144,43 @@ body:has(dialog[open]) #roomNotice,body:has(#gameChat:not([hidden])) #roomNotice
 }
 #gameChat .gcHead [data-channel][aria-pressed=true],#plazaChat .plazaPanelHead [data-channel][aria-pressed=true]{
  background:#99fff3;color:#10294c
+}
+
+/* Let both local and connected players reach every kitchen action. */
+#kitchen .panTop .panInvite{margin-right:4px}
+#kitchen .panTop button{touch-action:manipulation}
+@media(max-width:530px){
+ #kitchen .panTop .panInvite+.code3{display:none}
+ #kitchen .panTop .panInvite{display:inline;margin:0}
+ #kitchen .panTop{gap:3px;justify-content:space-between}
+ #kitchen .panTop button{min-height:37px;min-width:32px;padding-inline:5px}
+ #kitchen #gameChatToggle{margin:0;flex-basis:37px}
+}
+@media(max-width:359px){
+ #kitchen .panTop button{font-size:12px;padding-inline:3px}
+}
+@media(orientation:portrait){
+ #diffGame .diffBoard figure:first-child{align-self:end}
+ #diffGame .diffBoard figure:last-child{align-self:start}
+ #diffGame .diffBoard{gap:clamp(8px,1.7dvh,16px)}
+}
+#modal .quality{display:grid;gap:8px}
+#modal .quality div{display:flex;gap:6px}
+#modal .quality button{flex:1;min-height:42px;font-size:14px;border-radius:13px;padding:4px}
+#modal .quality button[aria-pressed=true]{box-shadow:0 3px 0 #06367a,inset 0 0 0 2px #82edff}
+#lobby #tools button.currency,#lobby #cardLink,#lobby #heroName,#lobby #shopGold,#lobby [data-act=ranks]{min-height:36px}
+#lobby #tools button.currency{background:linear-gradient(#143d79,#09224e);border:1px solid #c1edff99;box-shadow:0 2px 0 #041e4ca8}
+#lobby #heroName{font-weight:900;letter-spacing:.1px}
+#lobby #menu button[data-act]{border-color:#18396c;box-shadow:inset 0 2px 0 #fff9,inset 0 -4px 0 #4365a721,0 3px 0 #123962,0 6px 10px #03386d30}
+#lobby #play:not(:disabled){background:linear-gradient(#fff576,#ffbc29 73%,#ffa410);box-shadow:inset 0 2px 0 #fffbc5,0 4px 0 #9b470c,0 6px 12px #38230842}
+#lobby #menu button[data-act]:active,#lobby #play:not(:disabled):active{transform:translateY(2px);box-shadow:inset 0 -3px 0 #11346733}
+#modal .drawers #categories10 button{min-height:43px}
+#modal .drawers #types10 button{min-height:32px}
+@media(min-height:720px) and (orientation:portrait){
+ #modal .drawers #categories10{gap:4px}
+ #modal .drawers #types10 button{min-height:36px}
+ #lobby #shopGold,#lobby #tools button.currency{min-height:39px}
+}
+@media(max-height:640px) and (orientation:portrait),(max-height:390px) and (orientation:landscape){
+ #lobby #cardLink,#lobby #heroName,#lobby #shopGold,#lobby [data-act=ranks]{min-height:31px}
 }

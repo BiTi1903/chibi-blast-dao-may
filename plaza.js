@@ -1,6 +1,6 @@
-import {roomInvites,visibleChat,inviteKind} from './room-invites.js?v=island3d9';
-import {bootGameChat,chatCursor} from './game-chat.js?v=island3d9';
-import {chatLimit,chatText,EMOTES,reactions} from './chat.js?v=island3d9';
+import {roomInvites,visibleChat,inviteKind} from './room-invites.js?v=island3d10';
+import {bootGameChat,chatCursor,switchDraft} from './game-chat.js?v=island3d10';
+import {chatLimit,chatText,EMOTES,reactions} from './chat.js?v=island3d10';
 
 export function bootPlaza({offline,call,info,roomCode,currentRoom,joinRoom,inviteRoom,copy,toast,tone,chime,esc}){
  const onlineBar=document.querySelector('#onlineBar');
@@ -8,6 +8,7 @@ export function bootPlaza({offline,call,info,roomCode,currentRoom,joinRoom,invit
  const heroStage=document.querySelector('#stage');
  if(!onlineBar||!chatBox)return {refresh(){},stop(){},trigger(){}};
 
+ const drafts=new Map();
  const accept=chatCursor();
  let meId=offline?'local':'',users=[],chat=[],request=0,chatOpen=false,listOpen=false,selected=null,timer=0,stopped=false,inflight=0,gameChat;
 
@@ -38,8 +39,9 @@ export function bootPlaza({offline,call,info,roomCode,currentRoom,joinRoom,invit
  function tabs(){
   const input=chatBox.querySelector('input');
   const key=scope==='room'?channel.key:'lobby';
-  const hint=offline?'Chỉ hiện trên máy này…':scope==='room'?'Nhắn trong phòng '+channel.code+'…':'Nhắn ở sảnh chung…';
-  if(input.dataset.channel!==key){input.dataset.channel=key;input.value='';input.placeholder=hint}
+  const hint=scope==='room'&&channel.unsupported?'Chat phòng tạm ngưng':offline?'Chỉ hiện trên máy này…':scope==='room'?'Nhắn trong phòng '+channel.code+'…':'Nhắn ở sảnh chung…';
+  const address={key,hint,room:channel?.key};
+  switchDraft(input,drafts,address);
   const headers=[chatBox.querySelector('.plazaPanelHead b'),document.querySelector('#gameChatTitle')];
   const label=channel?['room','lobby'].map(k=>{
     const count=k==='room'?roomUnread.size:unreadIds.size;
@@ -54,25 +56,35 @@ export function bootPlaza({offline,call,info,roomCode,currentRoom,joinRoom,invit
     scope=next;selectedUnread().clear();renderChat()
    }
   }
-  return {key,hint}
+  return address
  }
  async function sendRoom(payload={}){
   const target=channel,id=++request;
   const posting=!!(payload.text||payload.emote);
   if(!target||roomBusy&&!posting)return false;
+  if(target.unsupported&&Date.now()<target.retry){
+   if(posting)toast('Chat phòng đang chờ cập nhật. Bản nháp vẫn ở đây.');
+   return false
+  }
   roomBusy++;
   try{
    const last=roomMessages.at(-1)?.id;
    const data=await call('roomChat',{kind:target.kind,code:target.code,last,count:roomMessages.length,...payload});
    if(target!==channel)return false;
+   if(target.unsupported){target.unsupported=false;renderChat()}
    if(data.unchanged)return true;
    const fresh=roomAccept(data.chat,id);
    if(!fresh)return true;
    meId=data.me;roomMessages=data.chat;
    updateUnread('room',roomMessages,fresh);
    renderChat(fresh,'room');return true
-  }catch{
-   if(posting)toast('Chưa gửi được tin trong phòng.');
+  }catch(e){
+   if(target!==channel)return false;
+   if(e.status===403||e.status===400){
+    target.unsupported=true;target.retry=Date.now()+30000;
+    renderChat()
+   }
+   if(posting)toast(target.unsupported?'Kênh phòng chưa sẵn sàng. Đã giữ bản nháp.':'Chưa gửi được tin trong phòng.');
    return false
   }finally{roomBusy--}
  }

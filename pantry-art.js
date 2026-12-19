@@ -1,7 +1,7 @@
-import {handIndices,handCatalog} from './hand-fashion.js?v=island3d9';
-import * as T from './three.module.min.js?v=island3d9';
-import {RoundedBoxGeometry} from './rounded.js?v=island3d9';
-import {skinOf,fabrics} from './closet.js?v=island3d9';
+import {handIndices,handCatalog} from './hand-fashion.js?v=island3d10';
+import * as T from './three.module.min.js?v=island3d10';
+import {RoundedBoxGeometry} from './rounded.js?v=island3d10';
+import {skinOf,fabrics} from './closet.js?v=island3d10';
 
 // The counters, the grip and the raycast all use these same world units.
 // Food is rooted at the centre of its footprint, with the counter at y = 0.
@@ -304,6 +304,33 @@ function bottle(b,g,id,amount,pump=false){
 }
 
 // Back row first. Labels, collision bounds and ingredients are laid out together.
+// Distant shelves use the same row spacing and palette, without individual
+// toppings, glass, text textures or rounded microgeometry.
+export function rackSilhouette(parent,kind,ids){
+ const b=new Batch(),unit=cached('rackBox',()=>new T.BoxGeometry());
+ const box=(c,x,y,z,w,h,d)=>b.shape(unit,c,x,y,z,w,h,d);
+ for(let row=0;row<3;row++){
+  const keys=ids.slice(Math.ceil(row*ids.length/3),Math.ceil((row+1)*ids.length/3));
+  if(!keys.length)continue;
+  const gap=1.16/keys.length,z=-.355+row*.356,y=1.095+(2-row)*.247;
+  const accent=({tea:0x148e88,sweet:0xd66183,cold:0x4185ad,cake:0xd07390,dairy:0xe98f45,savory:0x70a24c})[kind]||0x329990;
+  box(accent,0,(y+1)*.5,z,1.19,y-1,.355);
+  box(0xfff4d3,0,y,z,1.20,.025,.357);
+  keys.forEach((id,i)=>{
+   const x=(i-(keys.length-1)/2)*gap;
+   if(liquid(id)||kind==='tea'&&row===0){
+    const h=row===0?.31:.22;
+    box(tint(id),x,y+h*.5,z,gap*.68,h,.15);
+    box(0xfff4ed,x,y+h,z,gap*.5,.043,.11)
+   }else{
+    box(0xfffbec,x,y+.053,z,gap-.018,.088,.271);
+    box(tint(id),x,y+.129,z,gap-.035,.085,.228);
+    box(accent,x,y+.055,z+.139,gap*.49,.038,.009)
+   }
+  })
+ }
+ b.finish(parent)
+}
 export function displayRack(parent,kind,ids,names,hit){
  const b=new Batch(),glass=new Batch(),rows=3;
  const theme={tea:0x19767a,sweet:0xcd5a6a,cold:0x4185ad,cake:0xc14f72,dairy:0xd36630,savory:0x5c8239}[kind];

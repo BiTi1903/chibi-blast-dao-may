@@ -38,7 +38,8 @@ function buildLevel(level){
   if(props.some(p=>Math.hypot(p.x-x,p.y-y)<(level>=5?46:58)))continue;
   const baseScale=(level>=6?.76:level>=3?.88:1)*(0.85+rng()*0.32);
   const color=PALETTE[Math.floor(rng()*PALETTE.length)];
-  const altColor=PALETTE[(PALETTE.indexOf(color)+2+Math.floor(rng()*4))%PALETTE.length];
+  const options=PALETTE.filter(c=>[1,3,5].some(i=>Math.abs(parseInt(c.slice(i,i+2),16)-parseInt(color.slice(i,i+2),16))>=95));
+  const altColor=options[Math.floor(rng()*options.length)]||'#21375a';
   props.push({id:props.length,kind,x,y,scale:baseScale,color,altColor,flip:rng()>.5?1:-1,rot:(rng()-.5)*.28,extra:rng()>.5})
  }
  // Pick distinct indices for differences with varied mutation types.
@@ -48,8 +49,12 @@ function buildLevel(level){
   const idx=pool.splice(Math.floor(rng()*pool.length),1)[0];
   const p=props[idx];
   const modes=level>=4?['hide','color','scale','flip','extra']:['hide','color','extra'];
-  const mode=modes[chosen.length%modes.length];
-  chosen.push({propIndex:idx,mode,x:p.x,y:p.y,r:Math.max(24,34*p.scale),found:false})
+  const r=Math.max(24,34*p.scale);
+  if(chosen.some(d=>Math.hypot(d.x-p.x,d.y-p.y)<r+d.r+20))continue;
+  let mode=modes[chosen.length%modes.length];
+  if(mode==='flip'&&!['boat','house','balloon'].includes(p.kind))mode='scale';
+  if(mode==='flip'&&!p.extra)mode='extra';
+  chosen.push({propIndex:idx,mode,x:p.x,y:p.y,r,found:false})
  }
  const timeLimit=Math.max(42,80-Math.min(35,(level-1)*4));
  const hints=level>=5?2:3;
@@ -103,7 +108,7 @@ function drawProp(ctx,p,mut){
    ctx.fillStyle='#ffe047';ctx.beginPath();ctx.arc(0,0,6.5,0,Math.PI*2);ctx.fill();ctx.stroke();
    break;
   case 'cloud':
-   ctx.fillStyle=mut==='color'?'#ffe4f0':'#ffffff';ctx.strokeStyle='#7cb7e8';ctx.lineWidth=2.5;
+   ctx.fillStyle=mut==='color'?'#ff93b5':'#ffffff';ctx.strokeStyle='#7cb7e8';ctx.lineWidth=2.5;
    ctx.beginPath();ctx.arc(-14,4,13,0,Math.PI*2);ctx.arc(0,-4,17,0,Math.PI*2);ctx.arc(16,4,12,0,Math.PI*2);ctx.fill();ctx.stroke();
    if(extra){ctx.fillStyle='#ffd43b';ctx.beginPath();ctx.arc(16,-14,7,0,Math.PI*2);ctx.fill()}
    break;
@@ -201,6 +206,18 @@ export function bootDiff({user,save,toast,tone,chime,onBack}){
  const root=document.querySelector('#diffGame');
  let level=1,data=null,timeLeft=60,hintsLeft=3,hintIdx=-1,timer=0,ended=false,active=false;
  let diffStageStart=0,colorMistakes=0,colorRunStart=0,colorCleared=0,colorTotalSec=0;
+ let pausedAt=document.hidden?performance.now():null,pausedMs=0,deadline=0;
+ const clock=()=>(pausedAt??performance.now())-pausedMs;
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)pausedAt??=performance.now();
+  else if(pausedAt!==null){pausedMs+=performance.now()-pausedAt;pausedAt=null}
+ });
+ function updateTime(){
+  timeLeft=Math.max(0,(deadline-clock())/1000);
+  const label='⏱ '+Math.ceil(timeLeft)+'s',el=root.querySelector('.diffTime');
+  if(el&&el.textContent!==label)el.textContent=label;
+  return timeLeft>0
+ }
 
  function stop(){
   active=false;clearInterval(timer);timer=0;
@@ -222,7 +239,7 @@ export function bootDiff({user,save,toast,tone,chime,onBack}){
 
  function win(){
   ended=true;clearInterval(timer);chime();
-  const stageSec=Math.max(0.1,Math.round(((performance.now()-diffStageStart)/1000)*10)/10);
+  const stageSec=Math.max(0.1,Math.round(((clock()-diffStageStart)/1000)*10)/10);
   const coins=80+level*35,xp=20+level*8;
   user.coins=(user.coins||0)+coins;
   user.xp=(user.xp||0)+xp;
@@ -246,15 +263,19 @@ export function bootDiff({user,save,toast,tone,chime,onBack}){
 
  function handleTap(canvas,e){
   if(ended||!data)return;
-  const r=canvas.getBoundingClientRect();
-  const x=(e.clientX-r.left)*(data.W/Math.max(1,r.width));
-  const y=(e.clientY-r.top)*(data.H/Math.max(1,r.height));
-  const hit=data.diffs.find(d=>!d.found&&Math.hypot(d.x-x,d.y-y)<=d.r+10);
+  if(!updateTime())return lose();
+  const r=canvas.getBoundingClientRect(),scale=Math.min(canvas.clientWidth/data.W,canvas.clientHeight/data.H);
+  const x=data.W/2+(e.clientX-r.left-r.width/2)/scale;
+  const y=data.H/2+(e.clientY-r.top-r.height/2)/scale;
+  if(x<0||x>data.W||y<0||y>data.H)return;
+  const hit=data.diffs.filter(d=>Math.hypot(d.x-x,d.y-y)<=d.r+10)
+   .sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
+  if(hit?.found)return;
   if(hit){
    hit.found=true;hintIdx=-1;tone(720,.09,1120);draw();
    if(data.diffs.every(d=>d.found))win()
   }else{
-   timeLeft=Math.max(0,timeLeft-3);tone(220,.09,140,.05,'square');
+   deadline-=3000;updateTime();tone(220,.09,140,.05,'square');
    canvas.classList.remove('missShake');void canvas.offsetWidth;canvas.classList.add('missShake');
    draw();if(timeLeft<=0)lose()
   }
@@ -262,7 +283,7 @@ export function bootDiff({user,save,toast,tone,chime,onBack}){
 
  function start(lv=level){
   level=lv;data=buildLevel(level);timeLeft=data.timeLimit;hintsLeft=data.hints;hintIdx=-1;ended=false;active=true;
-  diffStageStart=performance.now();
+  diffStageStart=clock();deadline=diffStageStart+timeLeft*1000;
   document.querySelector('#lobby').hidden=true;
   root.hidden=false;
   const bestNote=user.diffBest?('Kỷ lục: '+user.diffBest+' ải'+(user.diffBestTime?' · '+fmtSec(user.diffBestTime):'')):'Kỷ lục: 0 ải';
@@ -285,16 +306,14 @@ export function bootDiff({user,save,toast,tone,chime,onBack}){
   clearInterval(timer);
   timer=setInterval(()=>{
    if(!active||ended||document.hidden)return;
-   timeLeft=Math.max(0,timeLeft-.25);
-   draw();
-   if(timeLeft<=0)lose()
+   if(!updateTime())lose()
   },250);
   draw()
  }
 
  function startColor(lv=1){
   level=lv;ended=false;active=true;
-  if(lv===1){colorMistakes=0;colorRunStart=performance.now();colorCleared=0;colorTotalSec=0}
+  if(lv===1){colorMistakes=0;colorRunStart=clock();colorCleared=0;colorTotalSec=0}
   document.querySelector('#lobby').hidden=true;
   root.hidden=false;
   const grid=Math.min(8,level===1?2:level<=3?3:level<=5?4:level<=8?5:level<=12?6:level<=16?7:8);
@@ -307,7 +326,7 @@ export function bootDiff({user,save,toast,tone,chime,onBack}){
   const oddLight=light>54?light-delta:light+delta;
   const oddHue=(hue+(level>=7?Math.round(delta*.4):0))%360;
   const oddCol=`hsl(${oddHue} ${sat}% ${oddLight}%)`;
-  timeLeft=Math.max(8,16-Math.min(7,Math.floor(level/4)));
+  timeLeft=Math.max(8,16-Math.min(7,Math.floor(level/4)));deadline=clock()+timeLeft*1000;
   const livesLabel=()=>'❤️'.repeat(Math.max(0,2-colorMistakes))+'🖤'.repeat(Math.min(2,colorMistakes))+' Sai '+colorMistakes+'/2';
   const bestNote=user.colorBest?('Kỷ lục: '+user.colorBest+' ải'+(user.colorBestTime?' · '+fmtSec(user.colorBestTime):'')):'Kỷ lục: 0 ải';
   root.innerHTML='<header class="diffBar"><button type="button" class="light" data-diff="exit">‹ Sảnh</button><div class="diffTitle"><b>🎨 Tìm Màu · Màn '+level+' ('+grid+'×'+grid+')</b><small>'+bestNote+'</small></div><span class="diffProg">'+livesLabel()+'</span><span class="diffTime">⏱ '+Math.ceil(timeLeft)+'s</span><button type="button" class="light" data-diff="toSpot">🔍 Tìm điểm</button></header>'+
@@ -325,11 +344,12 @@ export function bootDiff({user,save,toast,tone,chime,onBack}){
    }
    const tile=e.target.closest('[data-tile]');
    if(!tile||ended)return;
+   if(!updateTime())return loseColor(odd,'time');
    const idx=+tile.dataset.tile;
    if(idx===odd){
     clearInterval(timer);
     colorCleared=level;
-    colorTotalSec=Math.max(0.1,Math.round(((performance.now()-colorRunStart)/1000)*10)/10);
+    colorTotalSec=Math.max(0.1,Math.round(((clock()-colorRunStart)/1000)*10)/10);
     const coins=15+level*8;
     user.coins=(user.coins||0)+coins;
     user.xp=(user.xp||0)+8;
@@ -353,10 +373,7 @@ export function bootDiff({user,save,toast,tone,chime,onBack}){
   clearInterval(timer);
   timer=setInterval(()=>{
    if(!active||ended||document.hidden)return;
-   timeLeft=Math.max(0,timeLeft-.2);
-   const el=root.querySelector('.diffTime');
-   if(el)el.textContent='⏱ '+Math.max(0,Math.ceil(timeLeft))+'s';
-   if(timeLeft<=0)loseColor(odd,'time')
+   if(!updateTime())loseColor(odd,'time')
   },200)
  }
 

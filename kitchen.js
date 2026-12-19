@@ -1,6 +1,6 @@
-import {ic} from './art.js?v=island3d9';
-import {stock,counters,rackKeys as stockKeys,rackStock,ingredient,vessels,specials,center,defaultLayout,furniture,carried,operate,startRoom,drinks} from './pantry.js?v=island3d9';
-import {fresh} from './recipes.js?v=island3d9';
+import {ic} from './art.js?v=island3d10';
+import {stock,counters,rackKeys as stockKeys,rackStock,ingredient,vessels,specials,center,defaultLayout,furniture,carried,operate,startRoom,drinks} from './pantry.js?v=island3d10';
+import {fresh} from './recipes.js?v=island3d10';
 
 export const kitchenButton='<span class="kBadge"><span class="cookIcon cook0"></span><span class="cookIcon cook1"></span></span><span class="shopName">Bếp</span>';
 const btn=(key,name,v='',active=false)=>'<button type="button" data-pan="'+key+'" data-value="'+v+'" class="'+(active?'on':'')+'">'+name+'</button>';
@@ -49,7 +49,7 @@ export function bootKitchen({earn,offline,copy,inviteOnline,request,user,save,to
   try{
    const [r,lib]=await Promise.all([
     offline?null:reserved||request({action:key?'join':'create',code:key,mode}),
-    import('./restaurant.js?v=island3d9')
+    import('./restaurant.js?v=island3d10')
    ]);
    if(id!==epoch||!m('.pan3')||!modal.open)return;
    if(offline){
@@ -62,9 +62,10 @@ export function bootKitchen({earn,offline,copy,inviteOnline,request,user,save,to
    rackOnly=false;tool='';pin=-1;mode=state.mode;aimTag='';tab=0;kind='cup';size=500;style=0;
    close();visible=true;root.hidden=false;document.querySelector('#lobby').hidden=true;
    root.innerHTML='<canvas class="panorama" aria-label="Bếp 3D"></canvas><div class="people3"></div>'+
-    '<div class="panTop">'+btn('back',ic('door')+'<span>Sảnh</span>')+btn('copy',(offline?'':'<span class="panInvite">Mời</span>')+'<span class="code3">'+esc(code)+' · '+players.length+'/4</span>')+btn('camera',user.thirdKitchen?'Góc 3':'Góc 1')+btn('map','Xếp quán')+btn('book','Sổ món')+btn('help','?')+'</div>'+
+    '<div class="panTop">'+btn('back',ic('door')+'<span>Sảnh</span>')+btn('copy','<span class="panInvite">'+(offline?'Mã':'Mời')+'</span>'+'<span class="code3">'+esc(code)+' · '+players.length+'/4</span>')+btn('camera',user.thirdKitchen?'Góc 3':'Góc 1')+btn('book','Sổ món')+btn('more','Thêm')+'</div>'+
     '<div class="panOrders"></div><div class="panTip" hidden></div><div class="pad3d"><i></i></div><div class="panDot"></div><output class="info3" hidden></output>'+
     '<div class="carry3"></div><div class="panKeys"></div><div class="panBar">'+btn('base','Ly & bánh')+btn('stock','Nguyên liệu')+btn('tools','Dụng cụ')+btn('hands','Tay bếp')+'</div>';
+   $('.panTop [data-pan=back]').setAttribute('aria-label','Về sảnh');
    root.className=mode==='serve'?'serving3':'';
    paint=lib.paintMeal;art=lib;
    view=lib.restaurant({root,user,read,aim,tap,head});
@@ -84,7 +85,11 @@ export function bootKitchen({earn,offline,copy,inviteOnline,request,user,save,to
   epoch++;view?.stop();view=null;root.hidden=true;root.replaceChildren();heldStart=0
  }
  function back(){
-  if(queue.length){msg('Đợi bếp lưu xong nhé…');schedule(0);return}
+  if(queue.length){
+   schedule(0);
+   show('Đang lưu bếp','<p>Còn '+queue.length+' thao tác chưa xác nhận. Nếu rời ngay, một số thay đổi có thể chưa được lưu.</p>'+btn('retrySave','Thử lại','',true)+btn('discard','Rời bếp ngay'));
+   return
+  }
   hide();onBack()
  }
  async function sync(){
@@ -93,7 +98,8 @@ export function bootKitchen({earn,offline,copy,inviteOnline,request,user,save,to
   try{
    const r=await request({action:'sync',code,rev,at:view.at,...entry});
    if(id!==epoch)return;
-   receive(r);if(entry){queue.shift();reward(r.result)}orders()
+   receive(r);if(entry){queue.shift();reward(r.result)}orders();
+   if(!queue.length&&m('[data-pan=discard]')){close();back()}
   }catch(e){
    if(id!==epoch)return;
    if([401,403,404].includes(e.status)){hide();onBack();toast(e.message);return}
@@ -257,7 +263,10 @@ export function bootKitchen({earn,offline,copy,inviteOnline,request,user,save,to
   if(k==='join'){const value=m('#panCode').value.trim().toUpperCase();if(value)enter(value);else toast('Nhập mã phòng bếp.');return}
   if(!visible)return;
   if(k==='back'){back();return}
+  if(k==='retrySave'){close();schedule(0);return}
+  if(k==='discard'){close();queue.length=0;back();return}
   if(k==='ok'){close();return}
+  if(k==='more'){show('Bếp của bạn',btn('map','Xếp quán')+btn('help','Cách chơi')+btn('copyCode','Sao chép mã '+code),false);return}
   if(k==='help'){help();return}
   if(k==='copy'){
    if(!offline)return inviteOnline();
@@ -285,7 +294,7 @@ export function bootKitchen({earn,offline,copy,inviteOnline,request,user,save,to
   if(k==='get'){const amount=+m('#qty3').value;close();send({type:'create',kind:'part',key:v,amount,...view.at});return}
   if(k==='hands'){
    const id=epoch;
-   import('./hand-room.js?v=island3d9').then(({handRoom})=>{
+   import('./hand-room.js?v=island3d10').then(({handRoom})=>{
     if(visible&&epoch===id&&!modal.open)handRoom({user,panel,close,save,toast,tone})
    });return
   }
@@ -323,7 +332,7 @@ export function bootKitchen({earn,offline,copy,inviteOnline,request,user,save,to
  window.addEventListener('pagehide',()=>{if(visible&&!offline)request({action:'leave',code}).catch(()=>{})});
  return {menu,pending:()=>loading||queue.length>0,
   async reserve(key){
-   await import('./restaurant.js?v=island3d9');
+   await import('./restaurant.js?v=island3d10');
    const room=await request({action:'join',code:key,mode});
    return ()=>{menu(key);return enter(key,room)}
   },
