@@ -15,12 +15,33 @@ runtime=$(cloud run services describe "$service" --region="$region" --format='va
 [[ -n $runtime && $runtime != "$account" ]] ||
   { echo 'Kiểm tra tài khoản chạy dịch vụ trước khi cấp quyền.' >&2; exit 1; }
 
+# Enabling even an already active API requires serviceusage.services.enable.
+# Inspect the current project before requesting any changes.
+if ! enabled=$(cloud services list --enabled --format='value(config.name)' --quiet) || [[ -z $enabled ]]; then
+  echo "Không đọc được danh sách API của $project. Nhờ quản trị viên kiểm tra quyền serviceusage.services.list hoặc chạy script này." >&2
+  exit 1
+fi
+missing=()
+for api_name in iam iamcredentials sts artifactregistry run; do
+  if ! grep -Fxq "$api_name.googleapis.com" <<< "$enabled"; then
+    missing+=("$api_name.googleapis.com")
+  fi
+done
+if (( ${#missing[@]} )); then
+  echo "Các API cần bật thêm trên $project gồm ${missing[*]}."
+else
+  echo 'Các API cần thiết đã bật. Bỏ qua bước bật dịch vụ.'
+fi
 echo "GitHub Actions của $repo trên main sẽ được phép triển khai $service tại $project."
 echo "Quy trình có thể chạy mã với quyền của $runtime. Hãy kiểm tra tài khoản này và giới hạn quyền ghi main."
 echo 'Ảnh container được lưu ở Artifact Registry và có thể phát sinh phí.'
 read -r -p "Nhập tên dịch vụ $service để tiếp tục: " answer
 [[ $answer == "$service" ]] || exit 1
-cloud services enable iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com artifactregistry.googleapis.com run.googleapis.com
+if (( ${#missing[@]} )) && ! cloud services enable "${missing[@]}" --quiet; then
+  echo "Không bật được API còn thiếu. Nhờ quản trị viên dự án chạy lệnh sau rồi chạy lại script." >&2
+  echo "gcloud services enable ${missing[*]} --project=$project" >&2
+  exit 1
+fi
 if ! cloud artifacts repositories describe chibi-releases --location="$region" >/dev/null 2>&1; then
   cloud artifacts repositories create chibi-releases --repository-format=docker --location="$region"
 fi

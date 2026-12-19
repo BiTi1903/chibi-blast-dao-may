@@ -26,6 +26,18 @@ function run(script,scenario='ok'){
   fake('gcloud',`
     case "$*" in
       'projects describe '*) echo 646790841215 ;;
+      'services list --enabled '*)
+        if [[ $CASE == noList ]]; then exit 1; fi
+        if [[ $CASE == emptyList ]]; then exit 0; fi
+        echo iam.googleapis.com
+        echo run.googleapis.com
+        echo artifactregistry.googleapis.com
+        if [[ $CASE != missing && $CASE != denied ]]; then
+          echo iamcredentials.googleapis.com
+          echo sts.googleapis.com
+        fi ;;
+      'services enable '*)
+        [[ $CASE == missing ]] || exit 1 ;;
       'run services describe '*'serviceAccountName)'*) echo runtime@example.invalid ;;
       'run services describe '*) echo '{"status":{"latestReadyRevisionName":"new","traffic":[{"percent":100,"revisionName":"old"},{"tag":"check-aaaaaaaaaa","revisionName":"new","url":"https://test.invalid"}]}}' ;;
       'iam workload-identity-pools providers list '*) if [[ $CASE == foreign ]]; then echo foreign; fi ;;
@@ -34,7 +46,7 @@ function run(script,scenario='ok'){
     if [[ $CASE == invalid ]]; then echo '{"protocol":1}'; else
      echo '{"protocol":2,"roomChat":true,"aimPitch":true,"frameDelta":true,"kitchenSync":true}'; fi`);
   const args=script==='connect-github'?[]:['--image'];
-  const r=spawnSync('bash',['scripts/'+script+'.sh',...args],{input:'game-3anhem\n',encoding:'utf8',
+ const r=spawnSync('bash',['scripts/'+script+'.sh',...args],{input:scenario==='cancel'?'stop\n':'game-3anhem\n',encoding:'utf8',
     env:{PATH:dir+':'+process.env.PATH,LOG:logs,CASE:scenario,GITHUB_SHA:sha,GITHUB_ACTIONS:'true',GITHUB_REF:'refs/heads/main'}});
   return {ok:r.status===0,log:readFileSync(logs,'utf8'),error:r.stderr};
  }finally{rmSync(dir,{recursive:true,force:true})}
@@ -52,12 +64,28 @@ test('Only a working candidate from current main receives traffic',()=>{
 test('The setup binds only the release identity and refuses a shared pool',()=>{
  const r=run('connect-github');
  assert.ok(r.ok,r.error);
+ assert.match(r.log,/services list --enabled/);
+ assert.doesNotMatch(r.log,/services enable /);
  assert.match(r.log,/repository_id == '1501626287'.*refs\/heads\/main.*release.yml@refs\/heads\/main.*chibi-production/);
  assert.doesNotMatch(r.log,/projects add-iam-policy-binding|keys create/);
  assert.match(r.log,/--role=roles\/iam.workloadIdentityUser/);
  const bad=run('connect-github','foreign');
  assert.equal(bad.ok,false);
  assert.doesNotMatch(bad.log,/add-iam-policy-binding/);
+});
+test('Setup enables only absent APIs and stops before IAM when access is denied',()=>{
+ const missing=run('connect-github','missing');
+ assert.ok(missing.ok,missing.error);
+ assert.deepEqual(missing.log.match(/^gcloud services enable .*$/gm),[
+  'gcloud services enable iamcredentials.googleapis.com sts.googleapis.com --quiet --project=crested-ability-k3x0l'
+ ]);
+ for(const scenario of ['denied','noList','emptyList','cancel']){
+  const stopped=run('connect-github',scenario);
+  assert.equal(stopped.ok,false);
+  assert.doesNotMatch(stopped.log,/add-iam-policy-binding|repositories create|service-accounts create|pools create/);
+  if(scenario==='denied')assert.match(stopped.error,/gcloud services enable iamcredentials.googleapis.com sts.googleapis.com --project=crested-ability-k3x0l/);
+  else assert.doesNotMatch(stopped.log,/services enable /);
+ }
 });
 test('The shared target remains the existing Chibi service across developer environments',()=>{
  const target=JSON.parse(readFileSync('production.json','utf8'));
