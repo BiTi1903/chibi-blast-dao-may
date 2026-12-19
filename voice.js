@@ -85,7 +85,7 @@ export function voiceChat({currentRoom,session,toast}){
    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});
    if(call!==c||channel()!==key){stream.getTracks().forEach(t=>t.stop());if(call===c)leave();return}
    c.stream=stream;c.track=stream.getAudioTracks()[0];c.track.onended=()=>{if(call===c)leave()};
-   await c.ctx.audioWorklet.addModule(new URL('./voice-processor.js?v=97f96977b541',import.meta.url));
+   await c.ctx.audioWorklet.addModule(new URL('./voice-processor.js?v=f5ec3b22d9bd',import.meta.url));
    if(call!==c)return;
    c.node=new AudioWorkletNode(c.ctx,'room-audio',{channelCount:1,channelCountMode:'explicit'});
    c.ctx.createMediaStreamSource(stream).connect(c.node).connect(c.ctx.destination);

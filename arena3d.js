@@ -1,12 +1,12 @@
 // The camera, chibis, cover and impacts all share play.js's X/Z simulation.
 // Planar coordinates use 28 game units per metre. Heights are in metres.
-import * as T from './three.module.min.js?v=97f96977b541';
-import {studio, group} from './models.js?v=97f96977b541';
-import {gameSurface,lowPower} from './render.js?v=97f96977b541';
-import {initialLook} from './player.js?v=97f96977b541';
-import {lookFor, skinOf} from './closet.js?v=97f96977b541';
+import * as T from './three.module.min.js?v=f5ec3b22d9bd';
+import {studio, group} from './models.js?v=f5ec3b22d9bd';
+import {gameSurface,lowPower} from './render.js?v=f5ec3b22d9bd';
+import {initialLook} from './player.js?v=f5ec3b22d9bd';
+import {lookFor, skinOf} from './closet.js?v=f5ec3b22d9bd';
 
-import {unit,shotY,coverHeight,themes} from './arena-config.js?v=97f96977b541';
+import {unit,shotY,coverHeight,themes} from './arena-config.js?v=f5ec3b22d9bd';
 const pi=Math.PI;
 const cream=0xfff5d8, navy=0x183259, gold=0xffbc30, cyan=0x5bffff;
 // Bake contact shadows into the floor once so phones don't render a second

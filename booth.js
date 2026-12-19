@@ -1,7 +1,8 @@
-import {cleanLook} from './closet.js?v=97f96977b541';
-import {offer,options} from './closet.js?v=97f96977b541';
-import {pack} from './cafe-net.js?v=97f96977b541';
-import {boothArt,freshStyle,stamp,themes,filters,stickerNames} from './booth-art.js?v=97f96977b541';
+import {photoBook} from './dish-reward.js?v=f5ec3b22d9bd';
+import {cleanLook} from './closet.js?v=f5ec3b22d9bd';
+import {offer,options} from './closet.js?v=f5ec3b22d9bd';
+import {pack} from './cafe-net.js?v=f5ec3b22d9bd';
+import {boothArt,freshStyle,stamp,themes,filters,stickerNames} from './booth-art.js?v=f5ec3b22d9bd';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const nonce=()=>crypto.randomUUID().replaceAll('-','').slice(0,16);
 const icons={
@@ -41,7 +42,7 @@ export function enterBooth({user,dish,room,info,people,me,panel,inviteOnline,toa
   entries.push([name,raw]);return entries.length-1
  };
  const recent=addDish('Vừa làm · '+(dish?.kind==='pizza'?'Pizza':'Trà sữa'),dish);
- for(const rec of user.book)addDish(rec.name,rec.d);
+ for(const rec of photoBook(user))addDish(rec.name,rec.d);
  const my={stamp:nonce(),ready:false,face:init.look[37]||0,pose:init.look[38]||0,mouth:true,dish:entries[recent][1]};
  if(previous){
   Object.assign(my,previous.my,{stamp:nonce(),ready:false});

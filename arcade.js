@@ -1,8 +1,8 @@
-import {unit,shotY,coverHeight,themes} from './arena-config.js?v=97f96977b541';
-import {skyline,blasterIcon,fighterIcon,ink,oval} from './arcade-art.js?v=97f96977b541';
+import {unit,shotY,coverHeight,themes} from './arena-config.js?v=f5ec3b22d9bd';
+import {skyline,blasterIcon,fighterIcon,flashSprite,ink,oval} from './arcade-art.js?v=f5ec3b22d9bd';
 
 export function arcadeMode(user){
- return user.gunView?user.gunView==='arcade':user.graphics!=='detail'
+ return user.gunView!=='3d'
 }
 
 // Coordinates in the playfield use 28 units per metre. The camera looks
@@ -32,7 +32,7 @@ export function arcadeCamera(){
  function quad(g,coords,color){
   for(let i=0;i<4;i++)point(coords[3*i],coords[3*i+1],coords[3*i+2],v[i]);
   if(v.every(p=>p.z<1)||v.every(p=>p.x<-x0*p.z)||v.every(p=>p.x>x0*p.z)||
-    v.every(p=>p.y<-y0*p.z)||v.every(p=>p.y>y0*p.z))return;
+    v.every(p=>p.y<-y0*p.z)||v.every(p=>p.y>y0*p.z))return false;
   g.beginPath();
   let a=v[3];
   for(const b of v){
@@ -43,7 +43,7 @@ export function arcadeCamera(){
    if(b.z>=1)g.lineTo(x0+b.x/b.z,y0+b.y/b.z);
    a=b
   }
-  g.closePath();g.fillStyle=color;g.fill()
+  g.closePath();g.fillStyle=color;g.fill();return true
  }
  return {set,project,quad}
 }
@@ -60,6 +60,10 @@ function geometry(W,H,blocks,palette){
   floor(0,side?H-42:38,W,4,'#fff8');
   floor(side?W-42:38,0,4,H,'#fff8');
   for(let j=0;j<12;j++)floor(55+j*110,side?H-58:50,44,8,'#fffc')
+ }
+ // Inlaid lane markers and the runner under each energy wall.
+ for(let y=98;y<H;y+=176)for(let x=44;x<W;x+=176){
+  floor(x,y,11,2,'#fffb');floor(x+4,y-4,2,10,'#fffb')
  }
  function side(x,y,dx,dy,nx,ny,height,color,rail=false){
   const layers=[];
@@ -79,7 +83,20 @@ function geometry(W,H,blocks,palette){
     panel(u+size*.68,.51,size,.13,'#fff4c7',-size*.68)
    }
    for(const u of [.018,.93])panel(u,0,.052,1,'#182b552d');
+   for(const u of [.05,.82]){
+    panel(u,.72,.13,.15,'#203465');
+    for(let i=0;i<3;i++)panel(u+.015+i*.04,.745,.023,.087,'#8dfafa');
+    panel(u,.08,.125,.09,'#20294f');
+    panel(u+.02,.10,.085,.034,'#ffbf42')
+   }
+   for(let i=0;i<4;i++)panel(.305+i*.1,.19,.055,.04,'#21356b66',.01);
    if(dy)panel(0,0,1,1,'#172c5736')
+  }
+  if(rail){
+   panel(.05,.19,.9,.54,'#192a5c42');
+   panel(.04,.7,.92,.07,'#87f7ff');
+   panel(.02,.05,.04,.9,'#12225190');
+   panel(.42,.38,.19,.12,'#fff7ad')
   }
   panel(0,0,1,.08,'#12234b80');
   panel(0,.93,1,.07,rail?'#fff7bf':'#ffffffb5');
@@ -87,7 +104,8 @@ function geometry(W,H,blocks,palette){
  }
  blocks.forEach(([x,y,w,h],i)=>{
   const c=ink(palette[3+i%2]),t=coverHeight(i);
-  floor(x-6,y-4,w+16,h+16,'#45246429');
+  floor(x-6,y-4,w+22,h+22,'#45246429');
+  floor(x-2,y-2,w+10,h+10,'#23194640');
   side(x,y,w,0,0,-1,t,c);side(x,y+h,w,0,0,1,t,c);
   side(x,y,0,h,-1,0,t,c);side(x+w,y,0,h,1,0,t,c)
  });
@@ -99,25 +117,54 @@ function geometry(W,H,blocks,palette){
  return {ground,faces}
 }
 
-export function createArcade(g,{arena,W,H,blocks,local,mods,visible}){
- const camera=arcadeCamera(),theme=themes[arena],sky=skyline(theme,arena===6);
+// Keep only the selected panorama and weapon, including across rematches.
+let kit;
+export function preparePixel(arena,player,mods={}){
+ const key=[arena,player.hero,mods.scope,mods.muzzle,mods.charm,mods.laser].join(':');
+ if(kit?.key!==key){
+  kit={key,sky:skyline(themes[arena],arena),gun:blasterIcon(player,mods),flash:kit?.flash||flashSprite()}
+ }
+ return kit
+}
+export function createArcade(output,{arena,W,H,blocks,local,mods,visible,quality}){
+ const camera=arcadeCamera(),theme=themes[arena];
+ const {sky,gun,flash}=preparePixel(arena,local,mods);
+ const buffer=document.createElement('canvas'),g=buffer.getContext('2d',{alpha:false});
+ const budget=quality==='speed'?96000:quality==='detail'?390000:210000;
+ let gradient,skyHeight;
  const {ground,faces}=geometry(W,H,blocks,theme);
- const gun=blasterIcon(local,mods),icons=[],queue=[];
+ const icons=[],queue=[];
  const reduce=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  let walk=0,lastAmmo=local.ammo,kick=0;
  function sync({w,h,angle,pitch,game,local,dt,fx,now}){
-  const {horizon,f}=camera.set(w,h,local,angle,pitch,local.sprint&&!reduce);
-  const span=Math.max(w,3.4*f),start=horizon-282*span/1440;
-  if(horizon>0){
-   const blue=g.createLinearGradient(0,start,0,horizon);
-   blue.addColorStop(0,theme[0]);blue.addColorStop(1,theme[1]);
-   g.fillStyle=blue;g.fillRect(0,0,w,horizon);
-   const offset=((angle/Math.PI%1)+1)%1*span;
-   g.drawImage(sky,-offset,start,span,span*320/1440);
-   g.drawImage(sky,span-offset,start,span,span*320/1440)
+  const ratio=Math.min(.83,Math.sqrt(budget/(w*h)));
+  const bw=Math.round(w*ratio),bh=Math.round(h*ratio);
+  if(buffer.width!==bw||buffer.height!==bh){
+   buffer.width=bw;buffer.height=bh;g.imageSmoothingEnabled=false;
+   g.setTransform(bw/w,0,0,bh/h,0,0);gradient=null
   }
-  const water=Math.min(h,Math.floor(horizon+span*37/1440));
-  g.fillStyle=arena===6?'#3f478e':'#42cee2';g.fillRect(0,water,w,h-water+1);
+  const {horizon,f}=camera.set(w,h,local,angle,pitch,local.sprint&&!reduce);
+  const span=Math.max(w,3.6*f),tile=span/960,start=horizon-189*tile;
+  if(horizon>0){
+   // Translate the cached sky with pitch. The world buffer never includes HUD text.
+   if(!gradient||skyHeight!==tile){
+    skyHeight=tile;gradient=g.createLinearGradient(0,0,0,189*tile);
+    gradient.addColorStop(0,theme[0]);gradient.addColorStop(1,theme[1])
+   }
+   const offset=((angle/Math.PI%1)+1)%1*span;
+   g.save();g.translate(0,start);g.fillStyle=gradient;g.fillRect(0,-start,w,horizon+1);
+   g.drawImage(sky,-offset,0,span+1,tile*224);
+   g.drawImage(sky,span-offset,0,span+1,tile*224);g.restore()
+  }
+  const water=Math.max(0,Math.min(h,Math.floor(horizon+tile*34)));
+  g.fillStyle=arena===6?'#353684':'#299aba';g.fillRect(0,water,w,h-water+1);
+  if(!reduce&&quality!=='speed'){
+   for(let i=1;i<=16;i++){
+    const x=(w*(i*.397+now*.000014))%w,y=horizon-((i*43+now*.014)%240);
+    g.fillStyle=arena===3?'#ffb1de':'#ffffffba';g.fillRect(x,y,3,3);
+    if(i%4===0)g.fillRect(x-2,y+1,7,1)
+   }
+  }
   for(const [v,c] of ground)camera.quad(g,v,c);
   queue.length=0;
   for(const face of faces){
@@ -138,7 +185,10 @@ export function createArcade(g,{arena,W,H,blocks,local,mods,visible}){
   queue.sort((a,b)=>b.depth-a.depth);
   for(const entry of queue){
    if(entry.layers){
-    for(const [v,c] of entry.layers)camera.quad(g,v,c);
+    // The first quad bounds every inset. Reject the whole wall before drawing its details.
+    const layers=entry.layers;
+    if(!camera.quad(g,layers[0][0],layers[0][1]))continue;
+    for(let i=1;i<layers.length;i++)camera.quad(g,layers[i][0],layers[i][1]);
     continue
    }
    const {item:p,at:{x,y,scale},kind}=entry;
@@ -148,9 +198,10 @@ export function createArcade(g,{arena,W,H,blocks,local,mods,visible}){
     if(base)oval(g,base.x,base.y,.76*meter,.16*meter,'#36194850');
     if(kind==='player'){
      const size=meter*2.65;
-     const sprite=icons[p.hero]??=fighterIcon(p.hero);
+     const sprite=icons[p.id]??=fighterIcon(p);
      const hop=reduce?0:Math.sin(now*.016)*Math.min(.045,Math.hypot(p.vx||0,p.vy||0)/4600)*meter;
      g.save();g.translate(x,y+hop);g.scale(p.dir<0?-1:1,1);
+     if(p.hurt)oval(g,0,0,size*.5,size*.5,'#fff890aa');
      if(p.inv)oval(g,0,0,size*.48,size*.52,'#53faff66');
      g.drawImage(sprite,-size*.5,-size*.5,size,size);g.restore()
     }else{
@@ -161,8 +212,24 @@ export function createArcade(g,{arena,W,H,blocks,local,mods,visible}){
     }
    }else{
     const r=Math.min(32,Math.max(1.8,meter*(kind==='shot'?.14:.065)));
-    oval(g,x,y,r,r,p.color||(p.from===local.id?'#10ddff':'#ff5013'));
-    if(kind==='shot')oval(g,x,y,r*.55,r*.55,'#fffbc9')
+    const color=p.color||(p.from===local.id?'#10ddff':'#ff5013');
+    g.fillStyle=color;
+    if(kind==='shot'){
+     if(!reduce&&quality==='detail'){
+      const tail=camera.project(p.x-p.dx*.055,p.y-p.dy*.055,(p.height??shotY)-(p.rise||0)*.055);
+      if(tail){
+       for(let j=1;j<=6;j++){
+        g.globalAlpha=(7-j)*.09;
+        const side=r*(1.6-j*.16);
+        g.fillRect(x+(tail.x-x)*j/6-side/2,y+(tail.y-y)*j/6-side/2,side,side)
+       }
+      }
+     }
+     g.globalAlpha=.32;g.fillRect(x-2*r,y-2*r,4*r,4*r);g.globalAlpha=1;
+     g.fillRect(x-r*1.6,y-r*.45,r*3.2,r*.9);g.fillRect(x-r*.45,y-r*1.6,r*.9,3.2*r)
+    }
+    g.fillRect(x-r,y-r,r*2,r*2);
+    if(kind==='shot'){g.fillStyle='#fffbc9';g.fillRect(x-r/2,y-r/2,r,r)}
    }
   }
   if(!local.dead){
@@ -170,13 +237,22 @@ export function createArcade(g,{arena,W,H,blocks,local,mods,visible}){
    walk+=dt*speed*10;
    if(local.ammo<lastAmmo)kick=1;
    const reload=local.reload?Math.sin(Math.min(Math.PI,local.reload*2.6)):0;
-   const scale=Math.min(w/510,h/830);
-   g.save();g.translate(w*.5,h*.5);g.scale(scale,scale);
-   g.translate((w<h?-42:36)+Math.sin(walk*.5)*speed*9,h/(2*scale)-320+Math.sin(walk)*speed*6+reload*135);
-   if(kick>.51)oval(g,35,40,54*kick,48*kick,'#ffde59db');
-   g.rotate(reload*.38);g.translate(0,reduce?0:-kick*22);
-   g.drawImage(gun,0,0);g.restore()
+   const scale=Math.min(w/258,h/316);
+   g.save();g.translate(w*.5+(w<h?-58:14)*scale,h-121*scale);
+   g.scale(scale,scale);g.translate(Math.sin(walk*.5)*speed*4,Math.sin(walk)*speed*3+reload*58);
+   if(kick>.24&&!reduce)g.drawImage(flash,10-41*kick,22-41*kick,82*kick,82*kick);
+   g.rotate(reload*.38);g.translate(0,reduce?0:-kick*8);
+   g.drawImage(gun,0,0);
+   if(!reduce&&quality!=='speed'){
+    const pulse=.48+.4*Math.sin(now*.006);
+    g.fillStyle='#ffffff';g.globalAlpha=pulse;
+    g.fillRect(113,83,1,7);g.fillRect(110,86,7,1);
+    if(mods?.scope!==false)g.fillRect(79,39,3,2)
+   }
+   g.restore()
   }
+  output.imageSmoothingEnabled=false;
+  output.drawImage(buffer,0,0,w,h);
   lastAmmo=local.ammo;kick=Math.max(0,kick-8*dt);
   return {x:w/2,y:h/2}
  }

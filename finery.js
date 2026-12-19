@@ -1,6 +1,6 @@
-import {wearingSet} from './outfit-sets.js?v=97f96977b541';
-import {collectionOutfit} from './wedding.js?v=97f96977b541';
-import {priceOf} from './closet.js?v=97f96977b541';
+import {wearingSet} from './outfit-sets.js?v=f5ec3b22d9bd';
+import {collectionOutfit} from './wedding.js?v=f5ec3b22d9bd';
+import {priceOf} from './closet.js?v=f5ec3b22d9bd';
 
 // Extra cuts use the same coordinates, dye channels and material cache as the base
 // doll. Batch moving groups separately so skating, flapping and twinkling survive

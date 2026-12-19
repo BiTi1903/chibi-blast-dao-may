@@ -317,7 +317,7 @@ export function bootDiff({user,save,toast,tone,chime,onBack}){
   document.querySelector('#lobby').hidden=true;
   root.hidden=false;
   const grid=Math.min(8,level===1?2:level<=3?3:level<=5?4:level<=8?5:level<=12?6:level<=16?7:8);
-  const delta=Math.max(2.6,28-level*1.9);
+  const delta=Math.max(user.colorAssist?11:2.6,28-level*1.9);
   const hue=Math.floor(Math.random()*360);
   const sat=58+Math.floor(Math.random()*28);
   const light=42+Math.floor(Math.random()*20);

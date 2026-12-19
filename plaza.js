@@ -1,8 +1,8 @@
-import {sticker,messageLine} from './stickers.js?v=97f96977b541';
-import {voiceChat} from './voice.js?v=97f96977b541';
-import {roomInvites,visibleChat} from './room-invites.js?v=97f96977b541';
-import {bootGameChat,chatCursor,switchDraft} from './game-chat.js?v=97f96977b541';
-import {chatLimit,chatText,EMOTES,reactions} from './chat.js?v=97f96977b541';
+import {sticker,messageLine} from './stickers.js?v=f5ec3b22d9bd';
+import {voiceChat} from './voice.js?v=f5ec3b22d9bd';
+import {roomInvites,visibleChat} from './room-invites.js?v=f5ec3b22d9bd';
+import {bootGameChat,chatCursor,switchDraft} from './game-chat.js?v=f5ec3b22d9bd';
+import {chatLimit,chatText,EMOTES,reactions} from './chat.js?v=f5ec3b22d9bd';
 
 export function bootPlaza({offline,call,info,currentRoom,session,joinRoom,inviteRoom,copy,toast,tone,chime,esc}){
  const onlineBar=document.querySelector('#onlineBar');
@@ -116,7 +116,7 @@ export function bootPlaza({offline,call,info,currentRoom,session,joinRoom,invite
   const onlineCount=users.filter(u=>u.online).length||1;
   const totalCount=Math.max(1,users.length);
   onlineBar.classList.toggle('expanded',listOpen);
-  const bar='<button type="button" class="onlineHead" data-plaza-list aria-expanded="'+listOpen+'"><span class="dot"></span><b>Bạn bè · '+onlineCount+'/'+totalCount+'</b><i>'+(listOpen?'▾':'▸')+'</i></button>'+
+  const bar='<button type="button" class="onlineHead" data-plaza-list aria-expanded="'+listOpen+'"><span class="dot"></span><b>Người chơi · '+onlineCount+'/'+totalCount+'</b><i>'+(listOpen?'▾':'▸')+'</i></button>'+
    (listOpen?renderFriendsDrawer(others):'');
   if(onlineBar.dataset.content!==bar){
    const y=onlineBar.querySelector('.fList')?.scrollTop||0;
@@ -145,7 +145,7 @@ export function bootPlaza({offline,call,info,currentRoom,session,joinRoom,invite
     '<div class="fMeta"><b>'+esc(u.name)+'</b><small>'+status+'</small></div>'+
     action+'</div>'
   }).join(''):'<p class="plazaHint">Chưa có bạn online.</p>';
-  return '<div class="friendsDrawer"><div class="fHead"><strong>Bạn bè</strong><button type="button" data-plaza-list aria-label="Đóng">×</button></div><div class="fList">'+rows+'</div></div>'
+  return '<div class="friendsDrawer"><div class="fHead"><strong>Người chơi</strong><button type="button" data-plaza-list aria-label="Đóng">×</button></div><div class="fList">'+rows+'</div></div>'
  }
 
  function renderActionCard(){
@@ -220,6 +220,14 @@ export function bootPlaza({offline,call,info,currentRoom,session,joinRoom,invite
   }
  }
 
+ const lobby=document.querySelector('#lobby');
+ lobby.addEventListener('pointerdown',e=>{
+  if(chatOpen&&!chatBox.contains(e.target)){chatOpen=false;renderChat()}
+  if(listOpen&&!onlineBar.contains(e.target)){listOpen=false;selected=null;renderOnline()}
+ });
+ chatBox.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){chatOpen=false;renderChat();chatBox.querySelector('.plazaToggle').focus()}
+ });
  onlineBar.onclick=e=>{
   if(e.target.closest('[data-plaza-list]')){listOpen=!listOpen;selected=null;if(listOpen){chatOpen=false;renderChat();send();schedule()}tone();renderOnline();return}
   if(e.target.closest('[data-plaza-close]')){selected=null;renderOnline();return}

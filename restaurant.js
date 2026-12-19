@@ -1,14 +1,14 @@
-import {roomArt,buildFurniture} from './restaurant-furniture.js?v=97f96977b541';
-import {kitchenCamera} from './kitchen-camera.js?v=97f96977b541';
-import {actionDuration,performGesture} from './kitchen-actions.js?v=97f96977b541';
-import {sticker} from './stickers.js?v=97f96977b541';
-import {handCatalog,wornHands,handIndices} from './hand-fashion.js?v=97f96977b541';
-import * as T from './three.module.min.js?v=97f96977b541';
-import {studio,group} from './models.js?v=97f96977b541';
-import {gameSurface,followPose,lowPower} from './render.js?v=97f96977b541';
-import {hand,animateHand,food,height,radius,liquid,tint,utensil,spoutOf} from './pantry-art.js?v=97f96977b541';
-import {center,facing,surface,cell,carried,ingredient,specials} from './pantry.js?v=97f96977b541';
-import {initialLook} from './player.js?v=97f96977b541';
+import {roomArt,buildFurniture} from './restaurant-furniture.js?v=f5ec3b22d9bd';
+import {kitchenCamera} from './kitchen-camera.js?v=f5ec3b22d9bd';
+import {actionDuration,performGesture} from './kitchen-actions.js?v=f5ec3b22d9bd';
+import {sticker} from './stickers.js?v=f5ec3b22d9bd';
+import {handCatalog,wornHands,handIndices} from './hand-fashion.js?v=f5ec3b22d9bd';
+import * as T from './three.module.min.js?v=f5ec3b22d9bd';
+import {studio,group} from './models.js?v=f5ec3b22d9bd';
+import {gameSurface,followPose,lowPower} from './render.js?v=f5ec3b22d9bd';
+import {hand,animateHand,food,height,radius,liquid,tint,utensil,spoutOf} from './pantry-art.js?v=f5ec3b22d9bd';
+import {center,facing,surface,cell,carried,ingredient,specials} from './pantry.js?v=f5ec3b22d9bd';
+import {initialLook} from './player.js?v=f5ec3b22d9bd';
 
 const mint=0x2f998d,gold=0xffbb38;
 const vec=(...a)=>new T.Vector3(...a),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -366,7 +366,7 @@ export function restaurant({root,user,read,aim,tap,head}){
 }
 
 export {tint};
-import {software} from './render.js?v=97f96977b541';
+import {software} from './render.js?v=f5ec3b22d9bd';
 export function preview(canvas,o){
  const r=software(canvas,true,154000),scene=new T.Scene(),S=studio();
  const g=food(o);scene.add(g);g.rotation.y=-.44;

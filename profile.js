@@ -1,8 +1,8 @@
-import {deviceFields} from './preferences.js?v=97f96977b541';
-import {installButton,bindInstall} from './mobile.js?v=97f96977b541';
-import {symbol} from './symbols.js?v=97f96977b541';
-import {player} from './player.js?v=97f96977b541';
-function creator(){return import('./creator.js?v=97f96977b541')}
+import {deviceFields} from './preferences.js?v=f5ec3b22d9bd';
+import {installButton,bindInstall} from './mobile.js?v=f5ec3b22d9bd';
+import {symbol} from './symbols.js?v=f5ec3b22d9bd';
+import {player} from './player.js?v=f5ec3b22d9bd';
+function creator(){return import('./creator.js?v=f5ec3b22d9bd')}
 function welcome(root){
  for(const [n,c] of [...root.children].entries()){
   const image=new Image();
@@ -78,7 +78,7 @@ export function resume(){
   let busy=false;
   function screen(mode='load',draft=null){
    const start=mode==='load';
-   const pin='<label class="pinLabel" for="accountName">Tên tài khoản</label><input id="accountName" autocomplete="username" placeholder="Nhập tên tài khoản" minlength="3" maxlength="24" autocapitalize="off" spellcheck="false">';
+   const pin='<label class="pinLabel" for="accountName">'+(start?'Tên tài khoản':'Tên đăng nhập · Có thể đổi tại đây')+'</label><input id="accountName" autocomplete="username" placeholder="Nhập tên tài khoản" minlength="3" maxlength="24" autocapitalize="off" spellcheck="false">';
    root.className='entering'+(start?'':' shortHero');
    root.innerHTML=`<section class="welcome">
     <div class="intro">
@@ -98,7 +98,7 @@ export function resume(){
       ${start?'<button type="button" id="createGame" class="sea">'+symbol('add')+' Tạo tài khoản</button><div class="gateLinks"><button type="button" id="playLocal">Chơi trên máy</button>'+installButton+'</div>':'<button type="button" id="goBack">'+symbol('prev')+' Quay lại</button>'}
     </form></section>`;
    $('#mark').append(brand);
-   if(start){welcome($('.pair'));bindInstall(root);$('#playLocal').onclick=()=>location.assign(location.pathname+'?may=1')}else import('./doll.js?v=97f96977b541').then(({portrait3d})=>{if($('canvas'))portrait3d($('canvas'),draft?.hero||0,draft?.look||player().look)}).catch(()=>{});
+   if(start){welcome($('.pair'));bindInstall(root);$('#playLocal').onclick=()=>location.assign(location.pathname+'?may=1')}else import('./doll.js?v=f5ec3b22d9bd').then(({portrait3d})=>{if($('canvas'))portrait3d($('canvas'),draft?.hero||0,draft?.look||player().look)}).catch(()=>{});
    async function edit(){
     if(busy)return;
     busy=true;
@@ -234,6 +234,6 @@ export function playerCloud({user,toast,panel,act}){
 }
 
 async function recovery(api,account,backup=false){
- const {openRecovery}=await import('./recovery.js?v=97f96977b541');
+ const {openRecovery}=await import('./recovery.js?v=f5ec3b22d9bd');
  openRecovery(api,account,backup)
 }

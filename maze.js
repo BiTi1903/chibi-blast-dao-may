@@ -1,11 +1,11 @@
-import {nightScore} from './score.js?v=97f96977b541';
-import {gameSurface,followPose} from './render.js?v=97f96977b541';
-import * as T from './three.module.min.js?v=97f96977b541';
-import {garden,timeCode,vanishMs,variant} from './garden.js?v=97f96977b541';
-import {mazeActions} from './maze-actions.js?v=97f96977b541';
-import {studio,group,pi,ivory,wood,brass} from './models.js?v=97f96977b541';
-import {hands} from './hands.js?v=97f96977b541';
-import {ic} from './art.js?v=97f96977b541';
+import {nightScore} from './score.js?v=f5ec3b22d9bd';
+import {gameSurface,followPose} from './render.js?v=f5ec3b22d9bd';
+import * as T from './three.module.min.js?v=f5ec3b22d9bd';
+import {garden,timeCode,vanishMs,variant} from './garden.js?v=f5ec3b22d9bd';
+import {mazeActions} from './maze-actions.js?v=f5ec3b22d9bd';
+import {studio,group,pi,ivory,wood,brass} from './models.js?v=f5ec3b22d9bd';
+import {hands} from './hands.js?v=f5ec3b22d9bd';
+import {ic} from './art.js?v=f5ec3b22d9bd';
 const unit=2.43,lemon=0xffdc49;
 export const gardens=[
  ['Rừng đom đóm',0x19485b,0x47b6a1,0x385484],
@@ -239,6 +239,26 @@ function gardenScene(scene,S,world,level,players,race,light){
  S.batch(fireflies,true);spark.dispose();
  const animateGate=exitGate(scene,S,world,leaf,crown);
  return {animateGate,moon,fireflies,visibility}
+}
+// Draw the actual solo layout in small batches, only while the picker is open.
+const previews=new Map();
+export function previewGardens(modal){
+ const tiles=Array.from(modal.querySelectorAll('.gardenChoice .hedge10'));
+ function draw(index){
+  const tile=tiles[index];
+  if(!tile?.isConnected||!modal.open)return;
+  if(!previews.has(index)){
+   const {grid,n}=garden('CHIBI',index+1);
+   let path='';
+   for(let row=0;row<n;row++)for(let col=0;col<n;col++){
+    if(grid[row][col])path+='M'+col+' '+row+'h1v1h-1Z'
+   }
+   previews.set(index,'<svg aria-hidden="true" viewBox="0 0 '+n+' '+n+'" shape-rendering="crispEdges"><path fill="#fff9d9" d="'+path+'"/></svg>')
+  }
+  tile.querySelector('i').innerHTML=previews.get(index);
+  if(index+1<tiles.length)requestAnimationFrame(()=>draw(index+1))
+ }
+ requestAnimationFrame(()=>draw(0))
 }
 export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone,chime,toast,initial,live,submit}){
  const score=nightScore(audio),race=!!live(),theme=()=>race?variant(code()):level,title=()=>gardens[theme()-1][0];

@@ -1,6 +1,6 @@
-import {portrait3d} from './doll.js?v=97f96977b541';
-import {roomHeaders,offline} from './profile.js?v=97f96977b541';
-import {side,winningLine} from './caro.js?v=97f96977b541';
+import {portrait3d} from './doll.js?v=f5ec3b22d9bd';
+import {roomHeaders,offline} from './profile.js?v=f5ec3b22d9bd';
+import {side,winningLine} from './caro.js?v=f5ec3b22d9bd';
 const title={caro:'Cờ caro',maze:'Đua mê cung',arena:'Đấu súng 3D',bloom:'Bom Hoa',diff:'Khác biệt',color:'Tìm màu',mazeSolo:'Mê cung (Ải)',all:'Tất cả'};
 const $=s=>document.querySelector(s);
 const button=(k,t,cl='light',v='')=>'<button class="'+cl+'" data-pvp="'+k+'" data-val="'+v+'">'+t+'</button>';
@@ -174,7 +174,7 @@ export function bootDuels({user,save,panel,close,tone,toast,esc,inviteOnline,bus
    clearSelection();selected=cell;
    cell.dataset.mark=s.turn?'○':'✕';
    cell.classList.add('chosenCell');cell.setAttribute('aria-pressed','true');
-   $('#caroHint').textContent='Chạm lại để đánh';
+   $('#caroHint').textContent='Ô '+String.fromCharCode(65+i%side)+(Math.floor(i/side)+1)+' · Chạm lại để đánh';
    return
   }
   if(!s.local){

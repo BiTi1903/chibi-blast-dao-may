@@ -1,11 +1,11 @@
-import {symbol} from './symbols.js?v=97f96977b541';
+import {symbol} from './symbols.js?v=f5ec3b22d9bd';
 
 const steps=[
  ['#menu [data-act=dress]','shirt','Tủ đồ','Chọn đồ rồi chạm <b>Mặc ngay</b>.'],
- ['#shopGold','extra','Cửa hàng','Thử đồ trước khi mua bằng vàng.'],
+ ['#shopGold','extra','Cửa hàng','Thử đồ miễn phí. Dùng vàng mua đồ, làm nhiệm vụ để mở khóa Pet và trang phục.'],
  ['#map','users','Chế độ chơi','Chọn trò để chơi ngay. Chạm <b>Tạo phòng</b> để mời bạn.'],
  ['#menu [data-act=quests]','quest','Kiếm vàng','Chơi Bom Hoa, bắn súng hoặc phục vụ khách. Nhận thêm vàng ở <b>Nhiệm vụ</b>.'],
- ['#menu [data-act=kitchen]','cook','Bếp','Thử món hoặc mở quán đón khách.'],
+ ['#menu [data-act=kitchen]','cook','Bếp','Ghim công thức nếu cần. Mở quán, giao món đúng bàn rồi chạm đồng vàng để thu tiền.'],
  ['#menu [data-act=maze]','maze','Mê cung','Tìm cổng xanh trước đối thủ.']
 ];
 export function tour(tone){
