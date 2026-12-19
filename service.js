@@ -1,5 +1,5 @@
-import {fresh,put} from './recipes.js?v=2993cae1d521';
-import {title,leaves} from './shop.js?v=2993cae1d521';
+import {fresh,put} from './recipes.js?v=c1b8dbe4458e';
+import {title,leaves} from './shop.js?v=c1b8dbe4458e';
 // Reference dishes are built separately from the empty work in progress.
 const pizzas=[
  ['Xúc xích mặt trời','tomato','pepperoni'],

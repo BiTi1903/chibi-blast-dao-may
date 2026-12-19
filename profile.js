@@ -1,8 +1,8 @@
-import {installButton,bindInstall} from './mobile.js?v=2993cae1d521';
-import {symbol} from './symbols.js?v=2993cae1d521';
-import {player,genders} from './player.js?v=2993cae1d521';
-import {createPlayer,trio} from './creator.js?v=2993cae1d521';
-import {portrait3d} from './doll.js?v=2993cae1d521';
+import {installButton,bindInstall} from './mobile.js?v=c1b8dbe4458e';
+import {symbol} from './symbols.js?v=c1b8dbe4458e';
+import {player,genders} from './player.js?v=c1b8dbe4458e';
+import {createPlayer,trio} from './creator.js?v=c1b8dbe4458e';
+import {portrait3d} from './doll.js?v=c1b8dbe4458e';
 
 const read=(k,def=null)=>{try{return JSON.parse(localStorage.getItem(k))??def}catch{return def}};
 const remove=k=>{try{localStorage.removeItem(k)}catch{}};

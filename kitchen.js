@@ -1,6 +1,6 @@
-import {ic} from './art.js?v=2993cae1d521';
-import {stock,counters,rackKeys as stockKeys,rackStock,ingredient,vessels,specials,center,defaultLayout,furniture,carried,operate,startRoom,drinks} from './pantry.js?v=2993cae1d521';
-import {fresh} from './recipes.js?v=2993cae1d521';
+import {ic} from './art.js?v=c1b8dbe4458e';
+import {stock,counters,rackKeys as stockKeys,rackStock,ingredient,vessels,specials,center,defaultLayout,furniture,carried,operate,startRoom,drinks} from './pantry.js?v=c1b8dbe4458e';
+import {fresh} from './recipes.js?v=c1b8dbe4458e';
 
 export const kitchenButton='<span class="kBadge"><span class="cookIcon cook0"></span><span class="cookIcon cook1"></span></span><span class="shopName">Bếp</span>';
 const btn=(key,name,v='',active=false)=>'<button type="button" data-pan="'+key+'" data-value="'+v+'" class="'+(active?'on':'')+'">'+name+'</button>';
@@ -49,7 +49,7 @@ export function bootKitchen({earn,offline,copy,inviteOnline,request,user,save,to
   try{
    const [r,lib]=await Promise.all([
     offline?null:reserved||request({action:key?'join':'create',code:key,mode}),
-    import('./restaurant.js?v=2993cae1d521')
+    import('./restaurant.js?v=c1b8dbe4458e')
    ]);
    if(id!==epoch||!m('.pan3')||!modal.open)return;
    if(offline){
@@ -294,7 +294,7 @@ export function bootKitchen({earn,offline,copy,inviteOnline,request,user,save,to
   if(k==='get'){const amount=+m('#qty3').value;close();send({type:'create',kind:'part',key:v,amount,...view.at});return}
   if(k==='hands'){
    const id=epoch;
-   import('./hand-room.js?v=2993cae1d521').then(({handRoom})=>{
+   import('./hand-room.js?v=c1b8dbe4458e').then(({handRoom})=>{
     if(visible&&epoch===id&&!modal.open)handRoom({user,panel,close,save,toast,tone})
    });return
   }
@@ -332,7 +332,7 @@ export function bootKitchen({earn,offline,copy,inviteOnline,request,user,save,to
  window.addEventListener('pagehide',()=>{if(visible&&!offline)request({action:'leave',code}).catch(()=>{})});
  return {menu,pending:()=>loading||queue.length>0,
   async reserve(key){
-   await import('./restaurant.js?v=2993cae1d521');
+   await import('./restaurant.js?v=c1b8dbe4458e');
    const room=await request({action:'join',code:key,mode});
    return ()=>{menu(key);return enter(key,room)}
   },

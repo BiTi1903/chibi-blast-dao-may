@@ -1,9 +1,9 @@
-import {cleanLook} from './closet.js?v=2993cae1d521';
-import * as T from './three.module.min.js?v=2993cae1d521';
-import {group,studio,pi,ivory,brass,peach,green} from './models.js?v=2993cae1d521';
-import {software} from './render.js?v=2993cae1d521';
-import {names} from './art.js?v=2993cae1d521';
-import {options,offer} from './closet.js?v=2993cae1d521';
+import {cleanLook} from './closet.js?v=c1b8dbe4458e';
+import * as T from './three.module.min.js?v=c1b8dbe4458e';
+import {group,studio,pi,ivory,brass,peach,green} from './models.js?v=c1b8dbe4458e';
+import {software} from './render.js?v=c1b8dbe4458e';
+import {names} from './art.js?v=c1b8dbe4458e';
+import {options,offer} from './closet.js?v=c1b8dbe4458e';
 const backgrounds=[
  ['Kẹo bông','#f4abd2','#fff1d6','#a13261'],['Biển xanh','#77d1ff','#c8fff6','#086590'],
  ['Đêm sao','#221458','#925ba6','#442483'],['Bơ sữa','#80d2a1','#f4ffbe','#156049']

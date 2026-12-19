@@ -1,8 +1,8 @@
-import {choose,items} from './wardrobe.js?v=2993cae1d521';
-import {symbol} from './symbols.js?v=2993cae1d521';
-import {genders,choices,initialLook,player} from './player.js?v=2993cae1d521';
-import {options,starterChoices} from './closet.js?v=2993cae1d521';
-import {stage,portrait3d} from './doll.js?v=2993cae1d521';
+import {choose,items} from './wardrobe.js?v=c1b8dbe4458e';
+import {symbol} from './symbols.js?v=c1b8dbe4458e';
+import {genders,choices,initialLook,player} from './player.js?v=c1b8dbe4458e';
+import {options,starterChoices} from './closet.js?v=c1b8dbe4458e';
+import {stage,portrait3d} from './doll.js?v=c1b8dbe4458e';
 
 const tabs=[
  ['Da','skin',15],['Tóc','hair',7,8],['Mặt','face',12,10,11,13,40],
@@ -157,7 +157,7 @@ export function createPlayer(root,draft,back,next){
   file.value='';ai.disabled=true;note.textContent='Đang nhận diện trên máy…';
   const hero=u.hero;
   try{
-   const {suggest}=await import('./portrait-ai.js?v=2993cae1d521'),traits=await suggest(src);
+   const {suggest}=await import('./portrait-ai.js?v=c1b8dbe4458e'),traits=await suggest(src);
    if(stopped||hero!==u.hero)return;
    beforeAI=u.look.slice();Object.assign(u.look,traits);tab=2;zoom=false;point('front');show();
    ai.textContent='Hoàn tác AI';note.textContent='Đã tạo gợi ý. Bạn có thể chỉnh lại.'

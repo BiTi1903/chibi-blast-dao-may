@@ -1,4 +1,4 @@
-import {chatText,EMOTES,reactions} from './chat.js?v=2993cae1d521';
+import {chatText,EMOTES,reactions} from './chat.js?v=c1b8dbe4458e';
 export {EMOTES,reactions};
 export const phrases={
  battle:['Theo mình!','Yểm trợ!','Bắn hay!'],

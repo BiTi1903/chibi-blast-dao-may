@@ -1,5 +1,5 @@
 // Only the chosen palette and shape indices go into a character save.
-import {skinPaint} from './closet.js?v=2993cae1d521';
+import {skinPaint} from './closet.js?v=c1b8dbe4458e';
 let loading;
 function models(){
  return loading??=new Promise((resolve,reject)=>{
