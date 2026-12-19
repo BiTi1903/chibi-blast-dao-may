@@ -85,3 +85,12 @@
  #lobby:has(#party.solo) :is(#hobbies,button#groupCamera){top:60.7%}
  #lobby:has(#party.solo) #heroes{bottom:0}
 }
+
+#modal .gunView{padding:6px 10px;min-height:36px;font:14px Nunito}
+#modal .modal-head .gunView{margin:0 8px 0 auto}
+#modal .body .gunView{width:100%;min-height:44px;margin-top:14px}
+@media(max-width:420px){
+ #modal:has(.arenaGrid) .modal-head{padding:8px}
+ #modal:has(.arenaGrid) h2{font-size:16px}
+ #modal .modal-head .gunView{font-size:12px;padding:4px 6px}
+}

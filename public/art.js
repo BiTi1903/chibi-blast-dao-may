@@ -14,6 +14,12 @@ export function loadArt(){
  sprites.src='art/crew.webp';items.src='art/items.webp';
  return Promise.allSettled([sprites.decode(),items.decode()])
 }
+// The original illustrated characters are already in the lobby atlas.
+export function drawArenaHero(ctx,hero){
+ if(!sprites.naturalWidth)return false;
+ ctx.drawImage(sprites,hero%2*627,hero>1?627:0,627,627,0,0,192,192);
+ return true
+}
 const cache=new Map();
 const maxPortraits=(globalThis.navigator?.deviceMemory||4)<=4?6:12;
 function remember(key,canvas){
