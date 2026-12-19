@@ -1,12 +1,12 @@
-import {counterUI} from './quick-cook.js?v=a6813a694787';
-import * as T from './three.module.min.js?v=a6813a694787';
-import {studio,group,pi,wood,oat,ivory,brass,navy,espresso,honey,green,peach,red,teaColors} from './models.js?v=a6813a694787';
-import {straws,inks} from './food-art.js?v=a6813a694787';
-import {bases,sauces,flavors,earned,rewardFor} from './recipes.js?v=a6813a694787';
-import {defaults as names} from './art.js?v=a6813a694787';
-import {hands} from './hands.js?v=a6813a694787';
-import {route,valid,places,title,leaves} from './shop.js?v=a6813a694787';
-import {controls,tips,bounded,label,over,liquid} from './touch.js?v=a6813a694787';
+import {counterUI} from './quick-cook.js?v=af12944898a4';
+import * as T from './three.module.min.js?v=af12944898a4';
+import {studio,group,pi,wood,oat,ivory,brass,navy,espresso,honey,green,peach,red,teaColors} from './models.js?v=af12944898a4';
+import {straws,inks} from './food-art.js?v=af12944898a4';
+import {bases,sauces,flavors,earned,rewardFor} from './recipes.js?v=af12944898a4';
+import {defaults as names} from './art.js?v=af12944898a4';
+import {hands} from './hands.js?v=af12944898a4';
+import {route,valid,places,title,leaves} from './shop.js?v=af12944898a4';
+import {controls,tips,bounded,label,over,liquid} from './touch.js?v=af12944898a4';
 
 const H=2.55,clay=0xce5835,cream=0xffe3ac,dough=0xffe0a4;
 const color=k=>teaColors[k]||({water:0x60c9fb,kettle:0x64ceff,tea:0xd49556,milk:ivory,sugar:0xedba54,pesto:0x639f34,white:ivory,curry:brass,bbq:0x8d331b,cheese:brass,flour:red,salt:green,yeast:brass,ice:0xc4f4ff,leaf0:0xb74d2e,leaf1:0x6e9a32,leaf2:0xaa6928,leaf3:0x2e9886,green:0x89b632,thin:honey,charcoal:navy,stuffed:brass,rainbow:peach,classic:honey})[k]||

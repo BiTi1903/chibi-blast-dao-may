@@ -1,4 +1,4 @@
-import {hairPaint,fabrics,skinOf} from './closet.js?v=a6813a694787';
+import {hairPaint,fabrics,skinOf} from './closet.js?v=af12944898a4';
 const hex=n=>'#'+n.toString(16).padStart(6,'0');
 const ink='#242143';
 const skin=[

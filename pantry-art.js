@@ -1,7 +1,7 @@
-import {handIndices,handCatalog} from './hand-fashion.js?v=a6813a694787';
-import * as T from './three.module.min.js?v=a6813a694787';
-import {RoundedBoxGeometry} from './rounded.js?v=a6813a694787';
-import {skinOf,fabrics} from './closet.js?v=a6813a694787';
+import {handIndices,handCatalog} from './hand-fashion.js?v=af12944898a4';
+import * as T from './three.module.min.js?v=af12944898a4';
+import {RoundedBoxGeometry} from './rounded.js?v=af12944898a4';
+import {skinOf,fabrics} from './closet.js?v=af12944898a4';
 
 // The counters, the grip and the raycast all use these same world units.
 // Food is rooted at the centre of its footprint, with the counter at y = 0.
