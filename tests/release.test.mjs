@@ -72,11 +72,25 @@ test('Release readiness requires the new SHA, kitchen persistence, room protocol
  const expected={protocol:2,kitchenSync:true,roomChat:true,frameDelta:true,aimPitch:true};
  for(const [changes,h,ok] of [[{},headers,true],[{protocol:1},headers,false],[{kitchenSync:false},headers,false],[{}, {},false],[{},{...headers,'X-Chibi-Release':'old'},false]]){
   const api=async(url,init)=>{
+   if(url!==target.api+'/api/room'){
+    const op=new Map([[target.api+'/api/profile','save'],[target.api+'/api/duel','rank']]).get(url);
+    assert.deepEqual(JSON.parse(init.body),{op});
+    return Response.json({error:'session'},{status:401,headers:h})
+   }
    assert.equal(url,target.api+'/api/room');
    assert.deepEqual(JSON.parse(init.body),{op:'capabilities'});
    return Response.json({...expected,...changes},{headers:h})
   };
   assert.equal(await verifyWorker(sha,api),ok)
+ }
+});
+test('Pages stays blocked if profile storage or ranked sessions are unavailable',async()=>{
+ const headers={'X-Chibi-Release':sha,'Access-Control-Allow-Origin':'https://biti1903.github.io'};
+ for(const broken of ['profile','duel']){
+  const api=async url=>url.endsWith('/room')?
+   Response.json({protocol:2,kitchenSync:true,roomChat:true,frameDelta:true,aimPitch:true},{headers}):
+   Response.json({error:'unavailable'},{status:url.endsWith('/'+broken)?503:401,headers});
+  assert.equal(await verifyWorker(sha,api),false)
  }
 });
 test('No prior card or legacy-login import can reach another service on D1',async()=>{

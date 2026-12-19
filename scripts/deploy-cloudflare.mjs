@@ -59,11 +59,18 @@ export function settings(id,sha){
 }
 export async function verifyWorker(sha,fetcher=fetch){
  const origin='https://biti1903.github.io';
- const res=await fetcher(api+'/api/room',{method:'POST',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000),
-  headers:{'Content-Type':'application/json',Origin:origin},body:JSON.stringify({op:'capabilities'})});
- if(!res.ok||res.headers.get('X-Chibi-Release')!==sha||res.headers.get('Access-Control-Allow-Origin')!==origin)return false;
- const cap=await res.json();
- return cap.protocol===2&&cap.kitchenSync&&cap.roomChat&&cap.aimPitch&&cap.frameDelta
+ const probe=async(route,op)=>fetcher(api+'/api/'+route,{
+  method:'POST',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000),
+  headers:{'Content-Type':'application/json',Origin:origin},body:JSON.stringify({op})
+ });
+ const matches=res=>res.headers.get('X-Chibi-Release')===sha&&res.headers.get('Access-Control-Allow-Origin')===origin;
+ const room=await probe('room','capabilities');
+ if(!room.ok||!matches(room))return false;
+ const cap=await room.json();
+ if(!(cap.protocol===2&&cap.kitchenSync&&cap.roomChat&&cap.aimPitch&&cap.frameDelta))return false;
+ // Exercise D1 settings and the session gates without creating any test players.
+ const gated=await Promise.all([probe('profile','save'),probe('duel','rank')]);
+ return gated.every(res=>matches(res)&&res.status===401)
 }
 async function deploy(){
  const {GITHUB_REPOSITORY_ID,GITHUB_REF,GITHUB_SHA:sha,CLOUDFLARE_ACCOUNT_ID,CLOUDFLARE_API_TOKEN}=process.env;

@@ -7,7 +7,21 @@ Thao tác dành cho chủ dự án có quyền quản trị Google. Chỉ làm m
 1. Kiểm tra [Chibi release](https://github.com/BiTi1903/chibi-blast-dao-may/actions/workflows/release.yml) mới nhất có đủ ba bước xanh. Mở [thông tin kho đang dùng](https://biti1903.github.io/chibi-blast-dao-may/chibi-storage.json). API phải trùng khớp với [production.json](production.json) và kết thúc bằng `.workers.dev`.
 2. Dùng [game chính](https://biti1903.github.io/chibi-blast-dao-may/) để tạo một tài khoản mới và một mã bếp. Thoát, mở lại rồi kiểm tra tiến độ. Dừng nếu web chưa chuyển sang Worker, có lỗi lưu hoặc chưa chắc chắn về dự án đích.
 
-## Xóa bản cũ
+## Dọn một lần bằng Cloud Shell
+
+Mở [Google Cloud Shell kèm mã nguồn](https://console.cloud.google.com/cloudshell/open?project=crested-ability-k3x0l&git_repo=https%3A%2F%2Fgithub.com%2FBiTi1903%2Fchibi-blast-dao-may.git&git_branch=main) bằng tài khoản quản trị Google. Nếu được hỏi, chọn **Confirm** để mở kho GitHub. Trong thư mục dự án, kiểm tra [mã dọn dữ liệu](scripts/retire-google.mjs) rồi chạy
+
+```sh
+node scripts/retire-google.mjs
+```
+
+Khi Google hỏi quyền cho Cloud Shell, chọn **Authorize** trong cửa sổ của Google. Công cụ kiểm tra đường dẫn web, dấu nhận diện D1, Cloud Run và danh sách tài liệu Firestore. Nếu chưa thấy số bản ghi và câu hỏi xác nhận, chưa có thay đổi nào được thực hiện.
+
+- Nhấn Enter để hủy. Chỉ nhập `XOA GOOGLE CU` nếu đúng dự án và bạn đã thử lưu lại trong game mới. Dừng mọi nguồn ghi nội bộ trước khi xác nhận.
+- Sau xác nhận, Cloud Run cũ sẽ chuyển sang Ingress Internal. Công cụ kiểm tra lại phiên bản từng tài liệu, xóa theo lô tối đa 100 bản ghi, xóa khóa `pin-v1` sau cùng và kiểm tra lại kho. Nếu dừng giữa chừng, các lô đã xóa vẫn bị xóa và dịch vụ có thể đã chuyển sang Internal. Xem lại số bản ghi trước khi chạy tiếp.
+- Công cụ không chạy trong GitHub Actions. Không thêm thông tin Google vào GitHub. Các bản sao lưu tuân theo chính sách lưu giữ riêng của Google.
+
+## Cách dọn thủ công nếu không dùng Cloud Shell
 
 Dữ liệu sẽ mất cho mọi người chơi trên hệ thống cũ. Không có bước sao chép sang D1.
 
