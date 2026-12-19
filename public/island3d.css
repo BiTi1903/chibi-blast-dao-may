@@ -2,9 +2,6 @@
 #gate #legacy{color:#174678;font:14px Text;min-height:32px;padding:4px}
 #gate .gateLinks{display:grid;grid-template-columns:1fr 1fr;margin:12px auto 0}
 #gate .gateLinks button{width:100%;min-height:32px!important}
-#gate .faceImport{font:13px Text;display:flex;align-items:center;gap:9px;margin-top:7px;flex:none}
-#gate .faceImport small{font-size:12px;line-height:1.2}
-#gate #faceAI{flex:none;border:1px solid var(--accent);padding:5px 10px;background:white;color:var(--deep);font:14px Nunito;border-radius:12px;min-height:34px}
 #firstFit .fitView canvas{inset:0;max-height:100%;width:100%;height:100%;transform:none}
 #gate #firstFit .firstTabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
 #gate .firstTabs button{flex-direction:row;font:14px Nunito;min-height:34px;gap:3px}
@@ -45,8 +42,6 @@
  #gate #firstFit .sheet{padding:7px 9px 12px}
  #gate #firstFit .firstTabs button{min-height:26px;padding:2px;font-size:12px}
  #gate .firstTabs button svg,#gender svg{display:none}
- #gate .faceImport{margin-top:4px}
- #gate #faceAI{min-height:28px;padding-block:2px}
  #gate #firstFit #choosePin{min-height:36px;padding:4px;font-size:15px;margin-top:5px}
  #lobby #heroes{bottom:3%}
  #lobby #myOutfit{display:none}

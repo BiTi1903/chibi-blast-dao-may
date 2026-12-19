@@ -17,7 +17,7 @@ case "$variant" in
     [[ "$ANH3_HOST" = biti1903.github.io && "${ANH3_PATH:-}" = /game-3-anh-em/ ]] || {
       echo "Mic releases must use the production game URL." >&2; exit 1
     }
-    output=${APK_OUT:-"$PWD/../public/3-anh-em-mic-3.3.apk"} ;;
+    output=${APK_OUT:-"$PWD/../public/3-anh-em-mic-3.3.1.apk"} ;;
   *) echo "Unknown Android variant." >&2; exit 1 ;;
 esac
 mkdir -p build
@@ -33,7 +33,7 @@ if [[ "$variant" = mic ]]; then
       -e 's/android:label="3 Anh Em"/android:label="3 Anh Em Mic"/' AndroidManifest.xml > "$manifest"
 elif [[ "$ANH3_HOST" = appassets.androidplatform.net ]]; then
   mkdir "$b/www"
-  cp -R ../public/vision ../public/art ../public/app ../public/*.js ../public/*.css ../public/*.html ../public/*.webmanifest ../public/*.txt "$b/www/"
+  cp -R ../public/art ../public/app ../public/*.js ../public/*.css ../public/*.html ../public/*.webmanifest ../public/*.txt "$b/www/"
   rm -f "$b/www/check-local.html"
   sed -e 's/package="vn.game3anhem.game"/package="vn.game3anhem.anh3.local"/' -e 's/android:label="3 Anh Em"/android:label="3 Anh Em Pixel"/' -e '/android.permission.INTERNET/d' -e '/android.permission.RECORD_AUDIO/d' -e '/android.permission.MODIFY_AUDIO_SETTINGS/d' -e '/android.hardware.microphone/d' AndroidManifest.xml > "$b/AndroidManifest.xml"
   manifest="$b/AndroidManifest.xml"

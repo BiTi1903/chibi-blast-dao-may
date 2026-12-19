@@ -29,9 +29,9 @@ function showInstall(){
   if(device==='android'){
    // Only offer a native APK that is actually published on this server.
    const target=d.querySelector('#androidApk');
-   fetch('./3-anh-em-mic-3.3.apk',{method:'HEAD',cache:'no-store'}).then(r=>{
+   fetch('./3-anh-em-mic-3.3.1.apk',{method:'HEAD',cache:'no-store'}).then(r=>{
     if(r.ok && /application\/(vnd\.android\.package-archive|octet-stream)/i.test(r.headers.get('content-type')||'') && target.isConnected){
-     target.innerHTML='<a class="apkGet" href="./3-anh-em-mic-3.3.apk" download="3-anh-em-mic-3.3.apk">'+down+' Tải 3 Anh Em Mic · 3.3</a>';
+     target.innerHTML='<a class="apkGet" href="./3-anh-em-mic-3.3.1.apk" download="3-anh-em-mic-3.3.1.apk">'+down+' Tải 3 Anh Em Mic · 3.3.1</a>';
     }
    }).catch(()=>{})
   }
