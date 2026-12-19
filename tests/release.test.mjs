@@ -59,3 +59,12 @@ test('The setup binds only the release identity and refuses a shared pool',()=>{
  assert.equal(bad.ok,false);
  assert.doesNotMatch(bad.log,/add-iam-policy-binding/);
 });
+test('The shared target remains the existing Chibi service across developer environments',()=>{
+ const target=JSON.parse(readFileSync('production.json','utf8'));
+ assert.equal(target.api,'https://game-3anhem-646790841215.asia-south1.run.app');
+ assert.equal(target.database,'game-3anhem-db');
+ assert.equal(target.project,JSON.parse(readFileSync('.firebaserc','utf8')).projects.production);
+ const release=readFileSync('.github/workflows/release.yml','utf8');
+ assert.ok(release.includes('projects/'+target.number+'/locations/global/workloadIdentityPools/'));
+ assert.ok(release.includes('chibi-release@'+target.project+'.iam.gserviceaccount.com'));
+});

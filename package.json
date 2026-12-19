@@ -10,6 +10,8 @@
     "pages:check": "node scripts/check-pages.mjs",
     "autopush": "git config --local core.hooksPath .githooks",
     "build:github": "node scripts/build-github.mjs",
-    "deploy": "npx --yes wrangler@4.176.0 deploy"
+    "verify": "npm test && npm run build && npm run build:github",
+    "deploy": "gh workflow run release.yml --repo BiTi1903/chibi-blast-dao-may --ref main",
+    "deploy:cloudflare": "npx --yes wrangler@4.176.0 deploy"
   }
 }

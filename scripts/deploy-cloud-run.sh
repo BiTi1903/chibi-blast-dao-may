@@ -2,8 +2,8 @@
 # Run in an authenticated Cloud Shell from a clean checkout.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-service=game-3anhem
-target=(--project=crested-ability-k3x0l --region=asia-south1)
+source scripts/cloud-target.sh
+target=(--project="$project" --region="$region")
 command -v gcloud >/dev/null || { echo 'Cần Google Cloud CLI trong môi trường đã được xác thực.' >&2; exit 1; }
 git diff --quiet HEAD -- || { echo 'Hãy dùng bản checkout sạch.' >&2; exit 1; }
 sha=$(git rev-parse HEAD)
@@ -21,8 +21,8 @@ previous=$(describe | node -p 'const {status}=JSON.parse(require("fs").readFileS
 echo "Bản đang chạy $previous. Quán cũ chỉ có trong bộ nhớ tạm của bản trước có thể mất khi chuyển phiên bản."
 case "${1:-}" in
  --image)
-  registry=asia-south1-docker.pkg.dev
-  repository="$registry/crested-ability-k3x0l/chibi-releases/$service"
+  registry="$region-docker.pkg.dev"
+  repository="$registry/$project/chibi-releases/$service"
   gcloud auth configure-docker "$registry" --quiet
   docker tag "chibi:$sha" "$repository:$sha"
   docker push "$repository:$sha"
@@ -33,7 +33,7 @@ case "${1:-}" in
  '')
   # A manual Cloud Shell release does not require a local container engine.
   stage=$(mktemp -d)
-  git archive "$sha" -- .gcloudignore package.json package-lock.json server.mjs firestore.mjs public worker drizzle scripts | tar -x -C "$stage"
+  git archive "$sha" -- .gcloudignore production.json package.json package-lock.json server.mjs firestore.mjs public worker drizzle scripts | tar -x -C "$stage"
   source_flag="--source=$stage" ;;
  *) echo 'Chỉ hỗ trợ --image hoặc chạy không có tham số.' >&2; exit 2 ;;
 esac
@@ -50,5 +50,5 @@ check_api "$url"
 check_main
 describe | node -e 'const s=JSON.parse(require("fs").readFileSync(0)).status; if(!s.traffic.some(t=>t.percent===100&&t.revisionName===process.argv[1])||s.latestReadyRevisionName!==process.argv[2])process.exit(1)' "$previous" "$revision"
 gcloud run services update-traffic "$service" "${target[@]}" --to-revisions="$revision=100" --remove-tags="$tag" --quiet
-check_api https://game-3anhem-646790841215.asia-south1.run.app
+check_api "$api"
 echo "Đã triển khai $sha trên $revision. Phiên bản trước là $previous."

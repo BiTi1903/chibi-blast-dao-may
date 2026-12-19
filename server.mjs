@@ -5,7 +5,9 @@ import {readFileSync,statSync} from 'node:fs';
 import path from 'node:path';
 import game from './worker/index.js';
 
-const dbPath=process.env.DB_PATH||'/tmp/3anhem.sqlite';
+const production=JSON.parse(readFileSync(new URL('./production.json',import.meta.url),'utf8'));
+const local=process.env.CHIBI_LOCAL_DEV==='1';
+const dbPath=local?'chibi-dev.sqlite':(process.env.DB_PATH||'/tmp/3anhem.sqlite');
 const sqlite=new DatabaseSync(dbPath);
 sqlite.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;');
 sqlite.exec(readFileSync('drizzle/0000_rooms.sql','utf8').replace('CREATE TABLE rooms','CREATE TABLE IF NOT EXISTS rooms'));
@@ -17,6 +19,7 @@ sqlite.exec(readFileSync('drizzle/0005_ranked.sql','utf8'));
 
 const statements=new Map();
 const DB={
+ local,
  prepare(q){
   let s=statements.get(q);
   if(!s){
@@ -38,8 +41,8 @@ const DB={
 
 // Local development never needs a cloud identity. On Cloud Run, fail
 // startup on an incomplete restore instead of serving an empty database.
-const storage=(process.env.K_SERVICE||process.env.FIRESTORE_DB||process.env.GCP_PROJECT)
- ?firestore(sqlite,{project:process.env.GCP_PROJECT||'crested-ability-k3x0l',database:process.env.FIRESTORE_DB||'game-3anhem-db'})
+const storage=!local&&(process.env.K_SERVICE||process.env.FIRESTORE_DB||process.env.GCP_PROJECT)
+ ?firestore(sqlite,{project:process.env.GCP_PROJECT||production.project,database:process.env.FIRESTORE_DB||production.database})
  :null;
 if(storage){
  await storage.restore();

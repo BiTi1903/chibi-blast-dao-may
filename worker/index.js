@@ -349,7 +349,7 @@ async function priorSave(db,card,source){
  if(!/^[A-HJ-NP-Z2-9]{24}$/.test(card))return null;
  const old=await db.prepare('SELECT data FROM player_saves WHERE id=?').bind(await hashText(card)).first();
  if(old)return JSON.parse(old.data);
- if(source!=='island')return null;
+ if(db.local||source!=='island')return null;
  const res=await fetch('https://chibi-blast-dao-nang.thi-n-l-1697.chatgpt.site/api/profile',{
   method:'POST',headers:{'content-type':'application/json','X-Player-Key':card},
   body:JSON.stringify({op:'load'}),redirect:'error',signal:AbortSignal.timeout(7000)
@@ -449,7 +449,7 @@ export async function profile(req,db,ip='local',original=null){
 async function serve(request,env){
   const url=new URL(request.url);
   if(url.pathname==='/api/duel'){try{return await duelApi(request,env.DB)}catch{return error('Chưa kết nối được bảng đấu.',503)}}
-  if(url.pathname==='/api/profile'){try{return await profile(request,env.DB,request.headers.get('cf-connecting-ip')||'local',readOriginal)}catch{return error('Chưa kết nối được kho lưu game.',503)}}
+  if(url.pathname==='/api/profile'){try{return await profile(request,env.DB,request.headers.get('cf-connecting-ip')||'local',env.DB?.local?null:readOriginal)}catch{return error('Chưa kết nối được kho lưu game.',503)}}
   if(url.pathname==='/api/room'){
    try{return await room(request,env.DB)}catch{return error('Chưa kết nối được phòng. Vui lòng thử lại.',503)}
   }

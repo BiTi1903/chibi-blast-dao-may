@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
 # One-time operator task in Google Cloud Shell. No local or CI key files.
 set -euo pipefail
-project=crested-ability-k3x0l
-number=646790841215
-region=asia-south1
-service=game-3anhem
+cd "$(dirname "$0")/.."
+source scripts/cloud-target.sh
 pool=chibi-github
 name=chibi-release
 account="$name@$project.iam.gserviceaccount.com"
