@@ -1,4 +1,4 @@
-import {cleanLook,lookFor} from './closet.js?v=af12944898a4';
+import {cleanLook,lookFor} from './closet.js?v=6512f1ce2c77';
 export const genders=['Nữ','Nam'];
 export const choices=[1,0];
 export function initialLook(hero){
