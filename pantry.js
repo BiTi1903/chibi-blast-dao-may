@@ -136,6 +136,17 @@ export function operate(s,seat,c,now){
     if(s.items.some(a=>a.by==null&&a.kind!=='spill'&&Math.hypot(point.x-a.x,point.z-a.z)<dishRadius(held)+dishRadius(a)))return error('Chỗ này đã có món.');
     Object.assign(held,point,{by:null});return {}
    }
+  case 'add':{
+   if(!held||held.id!==id||!Object.hasOwn(vessels,held.kind))return error('Cầm đúng ly hoặc bánh trước.');
+   if(held.lid)return error('Mở nắp ly trước khi thêm nguyên liệu.');
+   if(!Object.hasOwn(ingredient,c.key)||!Number.isInteger(c.amount)||c.amount<1||c.amount>(drinks.includes(c.key)?900:120))return error('Kiểm tra lại nguyên liệu và lượng lấy.');
+   if(held.parts.length>=48)return error('Món đã đầy.');
+   const left=held.size-held.parts.reduce((total,p)=>total+p.amount,0);
+   if(held.kind==='cup'&&c.amount>left)return error('Ly chỉ còn chỗ cho '+Math.max(0,left)+' ml.');
+   const angle=held.parts.length*2.39996,r=held.kind==='cup'?0:dishRadius(held)*.51;
+   held.parts.push({id:c.key,amount:c.amount,x:Math.sin(angle)*r,z:Math.cos(angle)*r});
+   return {note:'Đã thêm '+ingredient[c.key]}
+  }
   case 'apply':{
    if(!held||held.kind!=='part')return error('Hãy cầm một nguyên liệu.');
    const part=held.parts[0],pour=drinks.includes(part.id);
@@ -165,6 +176,9 @@ export function operate(s,seat,c,now){
   case 'mix':case 'lid':case 'cut':case 'bake':{
    const dish=held||o;
    if(!dish||!['pizza','cake','cup'].includes(dish.kind))return error('Nhìn vào món cần chỉnh.');
+   if((c.type==='mix'||c.type==='lid')!==(dish.kind==='cup')||c.type==='bake'&&dish.kind!=='pizza')
+    return error('Dụng cụ không phù hợp với món.');
+   if(c.type==='mix'&&dish.lid)return error('Mở nắp ly trước khi khuấy.');
    if(c.type==='mix')dish.mixed=!dish.mixed;
    if(c.type==='lid')dish.lid=!dish.lid;
    if(c.type==='cut')dish.cut=!dish.cut;

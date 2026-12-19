@@ -1,4 +1,4 @@
-import {symbol} from './symbols.js?v=4a974fb72525';
+import {symbol} from './symbols.js?v=8f17b2a89840';
 export const androidApp=/Anh3Android\//.test(navigator.userAgent);
 const homeScreen=androidApp||navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
 const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -78,7 +78,7 @@ window.anh3Back=()=>{
  return false
 };
 if('serviceWorker' in navigator && window.top===window.self&&!androidApp){
- const register=()=>navigator.serviceWorker.register('./sw.js?v=4a974fb72525',{updateViaCache:'none'}).catch(()=>{});
+ const register=()=>navigator.serviceWorker.register('./sw.js?v=8f17b2a89840',{updateViaCache:'none'}).catch(()=>{});
  if(document.readyState==='complete')register();
  else window.addEventListener('load',register,{once:true})
 }

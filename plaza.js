@@ -1,8 +1,8 @@
-import {sticker,messageLine} from './stickers.js?v=4a974fb72525';
-import {voiceChat} from './voice.js?v=4a974fb72525';
-import {roomInvites,visibleChat} from './room-invites.js?v=4a974fb72525';
-import {bootGameChat,chatCursor,switchDraft} from './game-chat.js?v=4a974fb72525';
-import {chatLimit,chatText,EMOTES,reactions} from './chat.js?v=4a974fb72525';
+import {sticker,messageLine} from './stickers.js?v=8f17b2a89840';
+import {voiceChat} from './voice.js?v=8f17b2a89840';
+import {roomInvites,visibleChat} from './room-invites.js?v=8f17b2a89840';
+import {bootGameChat,chatCursor,switchDraft} from './game-chat.js?v=8f17b2a89840';
+import {chatLimit,chatText,EMOTES,reactions} from './chat.js?v=8f17b2a89840';
 
 export function bootPlaza({offline,call,info,currentRoom,session,joinRoom,inviteRoom,copy,toast,tone,chime,esc}){
  const onlineBar=document.querySelector('#onlineBar');

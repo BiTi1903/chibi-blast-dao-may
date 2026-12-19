@@ -1,10 +1,10 @@
-// The camera, chibis, cover and ricochets all share play.js's X/Z simulation.
+// The camera, chibis, cover and impacts all share play.js's X/Z simulation.
 // Planar coordinates use 28 game units per metre. Heights are in metres.
-import * as T from './three.module.min.js?v=4a974fb72525';
-import {studio, group} from './models.js?v=4a974fb72525';
-import {gameSurface,lowPower} from './render.js?v=4a974fb72525';
-import {initialLook} from './player.js?v=4a974fb72525';
-import {lookFor, skinOf} from './closet.js?v=4a974fb72525';
+import * as T from './three.module.min.js?v=8f17b2a89840';
+import {studio, group} from './models.js?v=8f17b2a89840';
+import {gameSurface,lowPower} from './render.js?v=8f17b2a89840';
+import {initialLook} from './player.js?v=8f17b2a89840';
+import {lookFor, skinOf} from './closet.js?v=8f17b2a89840';
 
 export const unit=1/28,shotY=1.63;
 export const coverHeight=index=>2.28+(index%3)*.21;
@@ -52,7 +52,7 @@ function court(S,scene,palette,W,H,blocks){
 function cover(S,scene,i,blocks,palette,W,H){
  const {box,cyl,batch}=S,solid=group(scene);
  const edge=palette[5],stripe=i===6?cyan:cream;
- // Rails line up with the projectile bounce planes.
+ // Rails line up with the projectile collision planes.
  const fw=(W-36)*unit,fh=(H-46)*unit;
  for(const side of [-1,1]){
   for(const cross of [false,true]){

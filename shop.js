@@ -1,4 +1,4 @@
-import {fresh,foods,bases,sauces,flavors,teaTops,pizzaTops,earned,rewardFor} from './recipes.js?v=4a974fb72525';
+import {fresh,foods,bases,sauces,flavors,teaTops,pizzaTops,earned,rewardFor} from './recipes.js?v=8f17b2a89840';
 export const places={
  flour:['Kệ bột',-1.04,-2.62,0],bench:['Bàn bánh',-2.61,-2.62,0],oven:['Lò nướng',-4.18,-2.62,0],
  cold:['Tủ nhân bánh',-4.92,-.15,Math.PI/2],

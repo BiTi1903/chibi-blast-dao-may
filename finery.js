@@ -1,5 +1,6 @@
-import {collectionOutfit} from './wedding.js?v=4a974fb72525';
-import {priceOf} from './closet.js?v=4a974fb72525';
+import {wearingSet} from './outfit-sets.js?v=8f17b2a89840';
+import {collectionOutfit} from './wedding.js?v=8f17b2a89840';
+import {priceOf} from './closet.js?v=8f17b2a89840';
 
 // Extra cuts use the same coordinates, dye channels and material cache as the base
 // doll. Batch moving groups separately so skating, flapping and twinkling survive
@@ -393,13 +394,21 @@ export function adorn(look,a,top,limbs,kit){
  // A small plume follows the avatar, fading to zero at either end of
  // its path. Never stack effects when multiple premium pieces are worn.
  if([7,21,23,24,28,41,42,43,44].some(slot=>priceOf(slot,look[slot]))){
+  const complete=wearingSet(look);
   const tint=coat===14||coat===16||coat===20||wings===12||wings===14?foam:coat===19||wings===13?0xff9e54:0xffe282;
   for(let i=0;i<8;i++){
    const u=i%2?1:-1;
-   const mote=star(a,0,0,0,.042+.016*(i%3),i%3?tint:milk);
+   const mote=star(a,0,0,0,(complete?.074:.042)+.016*(i%3),complete?[0xffe980,0xffb7dc,0xb9ffff,milk][i%4]:i%3?tint:milk);
    mote.userData.twinkle=false;
    const drift=t=>{
     const phase=(t*.52+.135*i)%1;
+    if(complete){
+     const angle=t*1.25+i*PI/4;
+     mote.position.set(.72*cos(angle),.09+1.9*phase,.54*sin(angle));
+     mote.rotation.z=i+t*.86;
+     mote.scale.setScalar(.01+sin(phase*PI)*(.63+.45*cos(5*t+i)));
+     return
+    }
     mote.position.set(u*(.33+.23*phase+.04*sin(phase*8+i)),.16+.92*phase,.32+.08*cos(phase*5+i));
     mote.rotation.z=t*1.1+i;
     mote.scale.setScalar(.001+sin(phase*PI)**2)

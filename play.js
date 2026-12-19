@@ -1,8 +1,8 @@
-import {arenaNames,gunStats} from './arena-config.js?v=4a974fb72525';
+import {arenaNames,gunStats} from './arena-config.js?v=8f17b2a89840';
 export {arenaNames,gunStats};
-import {createArena3D,unit,shotY,coverHeight} from './arena3d.js?v=4a974fb72525';
-import {nightScore} from './score.js?v=4a974fb72525';
-import {colors,defaults as names} from './art.js?v=4a974fb72525';
+import {createArena3D,unit,shotY,coverHeight} from './arena3d.js?v=8f17b2a89840';
+import {nightScore} from './score.js?v=8f17b2a89840';
+import {colors,defaults as names} from './art.js?v=8f17b2a89840';
 const palettes=[
  ['#f1d59d','#65ceef','#ff9862','#24bdde'],['#bed6e3','#60bcf1','#e8ae47','#2796be'],
  ['#8bd39c','#70cdab','#ff9572','#5abfa3'],['#ffd3dc','#e681ad','#9a85d9','#f28aa2'],
@@ -156,7 +156,7 @@ export function localInput(){const result=controls();tap=aimTap=false;keyFire=fa
 export function reload(){keyFire=true}
 function emit(p,c,num=10){for(let i=0;i<num;i++){const a=Math.random()*6.28,s=40+Math.random()*135;fx.push({x:p.x,y:p.y,height:p.height,dx:s*Math.cos(a),dy:s*Math.sin(a),life:.3+Math.random()*.25,color:c})}}
 function shotSound(){if(performance.now()-(sounds.last||0)>70){opts.tone(340,.088,60,.06,'triangle');sounds.last=performance.now()}}
-// Travel in short steps so wall corners and rebounds work at low frame rates too.
+// Travel in short steps so wall collisions work at low frame rates too.
 export function advanceShot(b,dt,walls){
  const hit=(x,y)=>x<18||x>W-18||y<24||y>H-22||walls.some(([l,t,w,h],i)=>(b.height??shotY)<=coverHeight(i)+.17&&x>l-3&&x<l+w+3&&y>t-3&&y<t+h+3);
  b.life-=dt;
@@ -168,11 +168,7 @@ export function advanceShot(b,dt,walls){
   }
   const nx=b.x+b.dx*dt/steps,ny=b.y+b.dy*dt/steps;
   if(!hit(nx,ny)){b.x=nx;b.y=ny;continue}
-  if(b.bounces){b.life=0;break}
-  const horizontal=hit(nx,b.y),vertical=hit(b.x,ny);
-  if(horizontal||!vertical)b.dx=-b.dx;
-  if(vertical||!horizontal)b.dy=-b.dy;
-  b.bounces=1
+  b.life=0;break
  }
 }
 const released=[0,0,0,0,0,0];
@@ -209,7 +205,7 @@ function step(dt){
    const flat=Math.cos(p.pitch),speed=flat*bulletSpeed,offset=flat*21;
    const rise=Math.sin(p.pitch)*bulletSpeed*unit;
    game.b.push({x:p.x+p.aimX*offset,y:p.y+p.aimY*offset,height:shotY+rise*21/bulletSpeed,
-    dx:p.aimX*speed,dy:p.aimY*speed,rise,from:p.id,life:2.6,bounces:0});
+    dx:p.aimX*speed,dy:p.aimY*speed,rise,from:p.id,life:2.6});
    if(p===local)shotSound()
   }
  }
@@ -220,9 +216,8 @@ function step(dt){
   if(p){p.health=Math.min(maxHealth,p.health+2);m.cd=14;emit(p,'#68ffb1');if(p===local)opts.tone(680,.22,1190)}
  }
  for(const b of game.b){
-  const prior=b.bounces;
   advanceShot(b,dt,blocks);
-  if(b.bounces!==prior||b.life<=0)emit(b,'#ffcf48',5);
+  if(b.life<=0)emit(b,'#ffcf48',5);
   if(b.life<=0||!inHeight(b.height??shotY))continue;
   const from=game.p.find(p=>p.id===b.from);
   const q=game.p.find(p=>p.id!==b.from&&!p.dead&&!p.inv&&distance(p,b)<R+7);

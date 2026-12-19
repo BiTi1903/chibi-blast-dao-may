@@ -1,13 +1,13 @@
 // Keep the sign-in path independent of WebGL, rooms and the game engines.
 try{
- const {resume}=await import('./profile.js?v=4a974fb72525');
+ const {resume}=await import('./profile.js?v=8f17b2a89840');
  const user=await resume();
  const sendRoom=options=>fetch('https://chibi-blast-dao-may.lebaothien19032003.workers.dev/api/room',{credentials:'omit',referrerPolicy:'no-referrer',...options});
  const pending=document.createElement('div');
  pending.className='startLoad';pending.role='status';pending.textContent='Đang vào đảo…';
  document.body.append(pending);
  try{
-  const {enterIsland}=await import('./island.js?v=4a974fb72525');
+  const {enterIsland}=await import('./island.js?v=8f17b2a89840');
   await enterIsland(user,sendRoom)
  }finally{pending.remove()}
 }catch(error){
