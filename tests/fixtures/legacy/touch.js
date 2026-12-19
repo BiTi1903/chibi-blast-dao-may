@@ -1,5 +1,5 @@
-import {title,route,valid,progress,take,pearls,garnishes,syrups} from './shop.js';
-import {earned,rewardFor,put,sauces,flavors,bases} from './recipes.js';
+import {title,route,valid,progress,take,pearls,garnishes,syrups} from '../../../public/shop.js';
+import {earned,rewardFor,put,sauces,flavors,bases} from '../../../public/recipes.js';
 
 export const stickers=['heart','cat','bear','flower','bow','sun','cloud','berrybits','mint'];
 export const liquid=k=>['milk','sugar','kettle','water','tea','shaker'].includes(k)||sauces.includes(k)||flavors.includes(k)||k.startsWith('syrup');
@@ -219,13 +219,18 @@ export function controls({job,station,user,save,notify,sound,update,done,sale}){
    else if(k.startsWith('syrup'))d.syrup=+k.slice(5);
    else if(flavors.includes(k)||pearls.includes(k))take(j,k,user)
   }else if(s==='finish'){
-   if(k.startsWith('straw')){j.style=true;d.strawKind=+k.slice(5)}
-   else if(k.startsWith('tint'))d.straw=+k.slice(4);
-   else if(k.startsWith('print'))d.pattern=+k.slice(5);
-   else if(stickers.includes(k)&&d.stickers.length<40)d.stickers.push({k,x:bounded((p.x-.5)/p.rx*180,-145,145),y:bounded(465+(p.y-.65)/p.ry*160,260,607),size:1.28,a:0})
+   if(!cupStyle(j,d,k)&&stickers.includes(k)&&d.stickers.length<40)d.stickers.push({k,x:bounded((p.x-.5)/p.rx*180,-145,145),y:bounded(465+(p.y-.65)/p.ry*160,260,607),size:1.28,a:0})
   }
   sound(610,.1,850);update()
  }
  return {start,move,end,tick,rows,row,next,complete,get page(){return page},get drag(){return drag},
   cancel(){drag=null},reset(){drag=null;arranging='';page=0}}
+}
+
+export function cupStyle(j,d,k){
+ if(k.startsWith('straw')){j.style=true;d.strawKind=+k.slice(5)}
+ else if(k.startsWith('tint'))d.straw=+k.slice(4);
+ else if(k.startsWith('print'))d.pattern=+k.slice(5);
+ else return false;
+ return true
 }

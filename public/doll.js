@@ -2,12 +2,14 @@ import {remix,recover} from './collection.js';
 import * as T from './three.module.min.js';
 import {petAction} from './pets.js';
 import {studio} from './models.js';
-import {rendererFor,software} from './render.js';
+import {rendererFor,software,lowPower} from './render.js';
 import {options,fits,radiant,lookFor,outfitOrder,priceOf} from './closet.js';
 import {symbol} from './symbols.js';
 import {items,selected,choose,access} from './wardrobe.js';
 import {ic,names} from './art.js';
 
+// Cache only small, final thumbnails. Never keep live WebGL scenes here.
+const swatches=new Map();
 export function stage(canvas,thumb=false,tile=false){
  const scene=new T.Scene(),S=studio(),cam=new T.OrthographicCamera(-1,1,1,-1,.02,20);
  const renderer=thumb?software(canvas,true):rendererFor(canvas,true);
@@ -19,7 +21,7 @@ export function stage(canvas,thumb=false,tile=false){
  const lobby=canvas.parentElement?.id==='hero';
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const idle=lobby&&!reduced&&!renderer.cpu;
- const interval=renderer.cpu?90:lobby?48:32;
+ const interval=renderer.cpu?90:lowPower()?64:lobby?48:32;
  function render(){
   if(!model)return;
   const w=tile?100:canvas.clientWidth||350,h=tile?100:canvas.clientHeight||360;
@@ -38,7 +40,7 @@ export function stage(canvas,thumb=false,tile=false){
   cam.updateProjectionMatrix();model.a.rotation.y=angle+(idle?Math.sin(stamp*.00085)*.14:0);
   if(lastSize!==w+','+h){
    lastSize=w+','+h;
-   renderer.setPixelRatio(Math.min(renderer.cpu||lobby?1.5:2,window.devicePixelRatio||1));renderer.setSize(w,h,false)
+   renderer.setPixelRatio(Math.min(lowPower()?1:renderer.cpu||lobby?1.5:2,window.devicePixelRatio||1));renderer.setSize(w,h,false)
   }
   if(idle&&model.top){
    // Soft idle pose, independent of accessory animations or manual rotation.
@@ -121,9 +123,16 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
     if(slot!==38)l[38]=0;
     if([7,9,10,12,13,16,17].includes(slot))l[1]=l[19]=l[20]=l[18]=l[34]=l[43]=0;
     const frame=catalog?false:pets?[.055,.375]:frames[slot]||false;
+    const key=[hero,pets,slot,frame,l].join('|');
+    const cached=swatches.get(key);
+    if(cached){el.getContext('2d').drawImage(cached,0,0);continue}
     thumb.view(pets?-.15:[27,28].includes(slot)?Math.PI-.12:[25,39,41].includes(slot)?.8:-.12,0,frame);
     thumb.dress(pets?-1:hero,l,frame);
     el.getContext('2d').drawImage(mini,0,0,100,100);
+    const copy=document.createElement('canvas');copy.width=copy.height=100;
+    copy.getContext('2d').drawImage(el,0,0);
+    if(swatches.size>=48)swatches.delete(swatches.keys().next().value);
+    swatches.set(key,copy);
     if(performance.now()>end)break
    }
    if(queue.length)job=requestAnimationFrame(draw)
@@ -158,14 +167,16 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
     const col=entry.color,a=access(user,slot,entry);
     const art=o.colors?'<i style="background:'+(col?'#'+col.toString(16).padStart(6,'0'):'linear-gradient(135deg,#ebf6ff 46%,#cb6071 46% 54%,#fff 54%)')+'"></i>':
      entry.name==='Không'?'<span class="noItem" aria-hidden="true">×</span>':'<canvas width="100" height="100" aria-hidden="true"></canvas>';
-    return btn('test',n,art+'<span>'+entry.name+(store&&!a.owned?' · '+a.price:'')+'</span>'+(a.owned?'':ic('lock')),n===i)
+    const detail=a.owned?(store?'Đã có':''):a.price?a.price+' vàng':a.left+' nhiệm vụ';
+    return btn('test',n,art+'<span>'+entry.name+(detail?'<small>'+detail+'</small>':'')+'</span>'+(a.owned?'':ic('lock')),n===i)
    }).join('');
    $('#swatch10').scrollTop=0;
    tiles(list)
    }
   }
   for(const b of $('#swatch10').querySelectorAll('button[data-opt]')){
-   const n=+b.dataset.opt,on=catalog?(recover(user,sample,favorites[n])).join()===sample.join():n===i;b.classList.toggle('set',on);b.setAttribute('aria-pressed',String(on))
+   const n=+b.dataset.opt,on=catalog?(recover(user,sample,favorites[n])).join()===sample.join():n===i;b.classList.toggle('set',on);b.setAttribute('aria-pressed',String(on));
+   if(!catalog)b.classList.toggle('lockedItem',!access(user,slot,list[n]).owned)
   }
   $('.wardBuy').innerHTML=cost.owned?btn('apply',i,ic('check')+saveLabel):cost.price?btn('buy',i,ic('coin')+' Mua · '+cost.price+' vàng'):'<button type="button" disabled>'+ic('lock')+' Còn '+cost.left+' nhiệm vụ để mở</button>';
   if(ward){

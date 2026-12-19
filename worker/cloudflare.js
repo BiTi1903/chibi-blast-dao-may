@@ -1,3 +1,4 @@
+export {ArenaLive} from './live.js';
 import game from './index.js';
 import {ready} from './bootstrap.js';
 import rooms from '../drizzle/0000_rooms.sql';
@@ -7,15 +8,21 @@ import maze from '../drizzle/0003_maze.sql';
 import password from '../drizzle/0004_password.sql';
 import ranked from '../drizzle/0005_ranked.sql';
 
+import resilience from '../drizzle/0006_resilience.sql';
 const schema = [
   ['0000_rooms.sql', rooms], ['0001_profiles.sql', profiles],
   ['0002_game_codes.sql', codes], ['0003_maze.sql', maze],
-  ['0004_password.sql', password], ['0005_ranked.sql', ranked]
+  ['0004_password.sql', password], ['0005_ranked.sql', ranked], ['0006_resilience.sql', resilience]
 ];
 const routes = new Set(['/api/profile', '/api/duel', '/api/room']);
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
+    if (/^\/api\/live\/[A-Z0-9]{6}$/.test(path)) {
+      if(request.headers.get('Upgrade')?.toLowerCase()!=='websocket'||request.headers.get('Origin')!=='https://biti1903.github.io')
+        return new Response(null,{status:403});
+      return env.ARENAS.getByName(path.slice(-6)).fetch(request)
+    }
     if (!routes.has(path)) {
       return new Response(null, {status:404});
     }

@@ -1,4 +1,5 @@
 // Keep GitHub Pages at the project path. Only game API calls leave this origin.
+import {transform} from 'esbuild';
 import production from '../production.json' with {type:'json'};
 const {api}=production;
 if(!/^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$/.test(api)||!api.startsWith('https://'+production.service+'.'))throw Error('Sai địa chỉ Worker');
@@ -28,6 +29,7 @@ for(const [file,path] of [['profile.js','api/profile'],['main.js','/api/room'],[
 await edit('index.html',s=>s.replaceAll('href="/','href="./').replace('src="main.js"','src="main.js?v='+revision+'"'));
 await edit('manifest.webmanifest',s=>s.replaceAll('"/','"./'));
 await cp(out+'3 Anh Em.apk',out+'anh-3-3d.apk');
+await edit('live.js',s=>s.replace("payload.code,location.href","payload.code,'"+api+"'"));
 await edit('mobile.js',s=>s.replace("register('/sw.js'","register('./sw.js'"));
 await edit('app/offline.html',s=>s.replace('src="/app/','src="./app/'));
 await edit('sw.js',s=>"const base=new URL(self.registration.scope).pathname;\n"+s
@@ -42,6 +44,13 @@ for(const f of await readdir(out)){
  const src=await readFile(out+f,'utf8');
  await writeFile(out+f,src.replace(/(['"])(\.\/[a-z0-9.-]+\.js)\1/g,(_,quote,path)=>quote+path+'?v='+revision+quote))
 }
-await edit('index.html',src=>src.replace(/(href="[^"]+\.css)"/g,'$1?v='+revision+'"'));
+// Preserve the original cascade and relative asset URLs in one blocking request.
+const html=await readFile(out+'index.html','utf8');
+const sheets=[...html.matchAll(/<link rel="stylesheet" href="([a-z0-9.-]+\.css)">/g)];
+const css=await Promise.all(sheets.map(([,file])=>readFile(out+file,'utf8')));
+const packed=await transform(css.join('\n'),{loader:'css',minifyWhitespace:true});
+await writeFile(out+'game.css',packed.code);
+await writeFile(out+'index.html',sheets.reduce((body,[tag],n)=>body.replace(tag,n?'':'<link rel="stylesheet" href="game.css?v='+revision+'">'),html));
+for(const [,file] of sheets)await rm(out+file);
 await writeFile(out+'.nojekyll','');
 console.log('Đã đóng gói bản GitHub Pages, có chơi online và chơi trên máy.');

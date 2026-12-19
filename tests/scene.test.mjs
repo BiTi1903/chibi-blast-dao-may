@@ -9,7 +9,7 @@ const stub=new Proxy({},{get:()=>()=>stub});
 globalThis.Image=class{decode(){}};
 globalThis.Path2D=class{constructor(){return stub}};
 globalThis.document={createElement:()=>({getContext:()=>stub})};
-const {counter}=await import('../public/counter.js');
+const {counter}=await import('./fixtures/legacy/counter.js');
 for(const [w,h] of [[1366,768],[390,850]]){
  test('Drag each item from the 3D shelves through both service counters at '+w+'×'+h,()=>{
   const root={clientWidth:w,clientHeight:h,querySelector:()=>null};

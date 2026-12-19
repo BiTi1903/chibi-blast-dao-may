@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js';
-import {studio,group,pi,ivory} from './models.js';
+import {studio,group,pi} from './models.js';
 import {rendererFor,software} from './render.js';
 import {unpack} from './cafe-net.js';
 import {skinOf} from './closet.js';

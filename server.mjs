@@ -19,6 +19,13 @@ sqlite.exec(readFileSync('drizzle/0005_ranked.sql','utf8'));
 const statements=new Map();
 const DB={
  local,
+ batch(queries){
+  sqlite.exec('BEGIN IMMEDIATE');
+  try{
+   const rows=queries.map(q=>({results:q.all().results}));
+   sqlite.exec('COMMIT');return rows
+  }catch(e){sqlite.exec('ROLLBACK');throw e}
+ },
  prepare(q){
   let s=statements.get(q);
   if(!s){
@@ -38,7 +45,7 @@ const DB={
  }
 };
 
-sqlite.exec('CREATE INDEX IF NOT EXISTS recent_saves ON player_saves(updated DESC)');
+if(!sqlite.prepare("PRAGMA table_info(player_saves)").all().some(c=>c.name==='receipt'))sqlite.exec(readFileSync('drizzle/0006_resilience.sql','utf8'));
 
 const types={
  json:'application/json',
@@ -50,7 +57,7 @@ const types={
  css:'text/css; charset=utf-8',
  js:'text/javascript; charset=utf-8',
  webp:'image/webp',
- ttf:'font/ttf',
+ woff2:'font/woff2',
  svg:'image/svg+xml'
 };
 

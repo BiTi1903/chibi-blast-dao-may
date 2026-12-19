@@ -1,15 +1,15 @@
-import {chatLimit,chatLifetime,chatText,EMOTES,reactions} from '../public/chat.js';
+/* global asset */
+import {roomChat,plazaRoom} from './social.js';
+import {answer,error,limit,slots} from './responses.js';
+import {handleProfile} from './profiles.js';
 import {kitchenRoom} from './pantry.js';
 import {duelApi,recordPoints} from './ranked.js';
 import {lookFor} from '../public/closet.js';
-import {hashText,siteKey,mac,sessionId,issueSession,allowAttempt,passwordDigest,passwordMatches} from './access.js';
+import {hashText,sessionId} from './access.js';
+import {chatLifetime} from '../public/chat.js';
 import {garden,runner} from '../public/garden.js';
-const answer=(body,status=200)=>Response.json(body,{status,headers:{'cache-control':'no-store'}});
-const error=(message,status=400)=>answer({error:message},status);
-const limit=(x,n=3)=>Math.max(0,Math.min(n,Number(x)|0));
 const clamp=x=>Math.min(1,Math.max(-1,Number(x)||0));
 const clean=(a,n,max)=>Array.from({length:n},(_,i)=>limit(a?.[i],max));
-const slots=[0,1,2,3,4];
 function kitchen(c){
  if(!c||typeof c!=='object')return undefined;
  const stage=['edit','cooking','done','served'].includes(c.stage)?c.stage:'walk';
@@ -64,6 +64,16 @@ function expandFrame(row){
  return frame
 }
 function packet(row,me,token,inputsOnly=false){
+ return answer(roomState(row,me,token,inputsOnly))
+}
+export function liveFrame(row,me,data){
+ const seat=JSON.parse(row['p'+me]);
+ seat.t=Date.now();seat.ctrl=controls(data);
+ row['p'+me]=JSON.stringify(seat);
+ if(!me&&data.frame)row.frame=JSON.stringify(data.frame);
+ return roomState(row,me,undefined,true)
+}
+function roomState(row,me,token,inputsOnly){
  const inputSync=row.phase==='playing';
  const players=[],track=row.phase==='lobby'&&row.frame?JSON.parse(row.frame):null;
  const self=row.phase==='lobby'&&JSON.parse(row['p'+me]),inCafe=self?.cafe;
@@ -77,129 +87,7 @@ function packet(row,me,token,inputsOnly=false){
   players.push(inputsOnly&&inputSync?{id:i,ctrl:info.ctrl}:{id:i,...info})}});
  const shot=track?.photo&&self?.photo&&self.photo.seen!==track.id&&Date.now()<track.at+60000&&
   track.group.some(a=>a.id===me&&a.stamp===self.photo.stamp)?{...track,now:Date.now()}:undefined;
- return answer({code:row.code,me,token,shot,frameDelta:true,roomChat:true,...(inputSync?{inputSync,inputsOnly}:{}),arena:row.arena,round:row.round,phase:row.phase,players,race:track?.duel?{seats:track.seats||2,map:track.map,start:track.start,winner:track.winner,ms:track.ms,now:Date.now()}:null,frame:!track&&me&&row.frame?expandFrame(row):null});
-}
-const publicIds=new Map();
-async function publicId(id){
- if(publicIds.has(id))return publicIds.get(id);
- const fid=(await hashText(id)).slice(0,10);
- if(publicIds.size>=256)publicIds.delete(publicIds.keys().next().value);
- publicIds.set(id,fid);
- return fid
-}
-// Membership is checked on every read and write. Internal channel keys are
-// outside the six-character space used by join, sync and public invitations.
-async function roomChat(req,db,d){
- const uid=await sessionId(req,db);
- if(!uid)return error('Đăng nhập để trò chuyện.',401);
- const {code,kind}=d;
- if(typeof code!=='string'||!/^[A-Z0-9]{6}$/.test(code))return error('Mã phòng không hợp lệ.');
- const sql=(query,...args)=>db.prepare(query).bind(...args).first();
- const now=Date.now(),cut=now-chatLifetime;
- let member,key;
- if(kind==='caro'){
-  const row=await sql("SELECT a,state FROM duels WHERE code=? AND (a=? OR b=?)",code,uid,uid);
-  if(row){
-   const s=JSON.parse(row.state);
-   if(!s.left)member=s.players[row.a===uid?0:1];
-   key='chat:'+code+':'+s.mid
-  }
- }else if(kind==='kitchen'||kind==='arena'){
-  const live=now-(kind==='kitchen'?45000:50000);
-  const row=await sql("SELECT host,phase,p0,p1,p2,p3,p4 FROM rooms WHERE code=? AND touched>=?",code,live);
-  if(row&&(kind==='kitchen'?row.phase==='kitchen':['lobby','playing','finished'].includes(row.phase))){
-   member=slots.map(i=>JSON.parse(row['p'+i])).find(p=>p?.uid===uid&&p.t>=live);
-   if(member)key='chat:'+kind+':'+code+':'+await publicId(row.host)
-  }
- }
- if(!member)return error('Bạn đã rời phòng.',403);
- const me=await publicId(uid);
- const text=chatText(d.text);
- const emote=reactions.includes(d.emote)?d.emote:'';
- if(text||emote){
-  await db.prepare("INSERT OR IGNORE INTO rooms(code,phase,touched,host,arena,p0,frame) VALUES(?,'chat',?,'chat',0,'{}','[]')").bind(key,now).run()
- }
- for(let attempt=0;attempt<5;attempt++){
-  const row=await sql("SELECT arena,frame FROM rooms WHERE code=? AND phase='chat'",key);
-  const chat=JSON.parse(row?.frame||'[]').filter(m=>m.at>=cut);
-  if(!text&&!emote){
-   // A matching tail and count also account for ten-minute expiry.
-   if(d.last!==undefined&&d.last===chat.at(-1)?.id&&d.count===chat.length)return answer({me,unchanged:true});
-   return answer({me,chat})
-  }
-  if(!row)break;
-  const id=Math.max(now,row.arena+1);
-  chat.push({id,from:me,name:member.name,hero:member.hero,text,emote,at:now});
-  if(chat.length>chatLimit)chat.shift();
-  const changed=await sql("UPDATE rooms SET frame=?,touched=?,arena=? WHERE code=? AND phase='chat' AND arena=? RETURNING arena",JSON.stringify(chat),now,id,key,row.arena);
-  if(changed)return answer({me,chat})
- }
- return error('Thử gửi lại nhé.',503)
-}
-async function plazaRoom(req,db,d){
- const uid=await sessionId(req,db);
- if(!uid)return error('Đăng nhập để xem bạn bè và trò chuyện ở sảnh.',401);
- const now=Date.now(),cut=now-35000,meId=await publicId(uid);
- const saved=await db.prepare("SELECT json_extract(data,'$.hero') AS hero FROM player_saves WHERE id=?").bind(uid).first();
- const hero=saved&&(saved.hero===0||saved.hero===1)?saved.hero:limit(d.hero,1);
- const name=String(d.name||'Tân binh').replace(/[<>\x00-\x1f]/g,'').trim().slice(0,14)||'Tân binh';
- const roomCode=typeof d.roomCode==='string'&&/^[A-Z0-9]{6}$/.test(d.roomCode.toUpperCase())?d.roomCode.toUpperCase():'';
- const text=chatText(d.text);
- const emote=typeof d.emote==='string'&&Object.hasOwn(EMOTES,d.emote)?d.emote:'';
- const target=typeof d.target==='string'&&/^[0-9a-f]{10}$/.test(d.target)?d.target:'';
- const sql=(query,...args)=>db.prepare(query).bind(...args).first();
- await sql("INSERT INTO rooms(code,phase,touched,host,arena,p0,frame) VALUES('PLAZA0','plaza',?,'plaza',0,'{}','{\"users\":[],\"chat\":[],\"seq\":0}') ON CONFLICT(code) DO NOTHING",now);
- let activeUsers=[],chat=[];
- for(let attempt=0;attempt<5;attempt++){
-  const row=await sql("SELECT arena,frame FROM rooms WHERE code='PLAZA0' AND phase='plaza'");
-  if(!row)return error('Chưa mở được sảnh chung.',503);
-  const state=JSON.parse(row.frame||'{}');
-  const prevUsers=Array.isArray(state.users)?state.users.filter(u=>u&&u.t>=cut):[];
-  chat=Array.isArray(state.chat)?state.chat.filter(m=>m&&m.at>=now-chatLifetime).slice(-chatLimit):[];
-  let seq=Number.isInteger(state.seq)?state.seq:0;
-  const oldSelf=prevUsers.find(u=>u.id===meId);
-  const targetUser=target?prevUsers.find(u=>u.id===target):null;
-  const self={id:meId,name,hero,t:now,roomCode,
-   emote:emote||(oldSelf&&oldSelf.emoteAt>now-9000?oldSelf.emote:''),
-   emoteAt:emote?now:(oldSelf?.emoteAt||0)};
-  activeUsers=[self,...prevUsers.filter(u=>u.id!==meId)].slice(0,24);
-  if(text||emote){
-   seq++;
-   chat.push({id:seq,from:meId,name,hero,text,emote,target:targetUser?.id||target,targetName:targetUser?.name||'',roomCode:emote==='invite'?roomCode:'',at:now});
-   if(chat.length>chatLimit)chat.splice(0,chat.length-chatLimit)
-  }
-  const nextFrame=JSON.stringify({users:activeUsers,chat,seq});
-  const ok=await sql("UPDATE rooms SET touched=?,arena=arena+1,frame=? WHERE code='PLAZA0' AND phase='plaza' AND arena=? RETURNING arena",now,nextFrame,row.arena);
-  if(ok)break;
-  if(attempt===4)return error('Sảnh đang đông, thử lại nhé.',409)
- }
- // Auto-friends: list all registered accounts (up to 32 recent) merged with live online presence.
- const onlineMap=new Map(activeUsers.map(u=>[u.id,u]));
- const friends=[];
- try{
-  const listRow=await sql(`SELECT json_group_array(json_object('id',id,'name',coalesce(json_extract(data,'$.name'),'Tân binh'),'hero',coalesce(json_extract(data,'$.hero'),0),'updated',updated)) AS rows FROM (SELECT id,data,updated FROM player_saves ORDER BY updated DESC LIMIT 32)`);
-  const accounts=JSON.parse(listRow?.rows||'[]');
-  const ids=await Promise.all(accounts.map(acc=>publicId(acc.id)));
-  for(const [i,acc] of accounts.entries()){
-   const fid=ids[i];
-   const live=onlineMap.get(fid);
-   friends.push({
-    id:fid,
-    name:live?.name||String(acc.name||'Tân binh').replace(/[<>\x00-\x1f]/g,'').trim().slice(0,14)||'Tân binh',
-    hero:live?live.hero:(acc.hero===1?1:0),
-    online:!!live,
-    roomCode:live?.roomCode||'',
-    emote:live?.emote||'',
-    emoteAt:live?.emoteAt||0,
-    updated:Number(acc.updated)||0
-   })
-  }
- }catch{}
- for(const u of activeUsers){
-  if(!friends.some(f=>f.id===u.id))friends.push({id:u.id,name:u.name,hero:u.hero,online:true,roomCode:u.roomCode,emote:u.emote,emoteAt:u.emoteAt,updated:now})
- }
- friends.sort((a,b)=>(b.online-a.online)||(b.updated-a.updated));
- return answer({me:meId,now,users:friends,chat})
+ return {code:row.code,me,token,shot,frameDelta:true,roomChat:true,...(inputSync?{inputSync,inputsOnly}:{}),arena:row.arena,round:row.round,phase:row.phase,players,race:track?.duel?{seats:track.seats||2,map:track.map,start:track.start,winner:track.winner,ms:track.ms,now:Date.now()}:null,frame:!track&&me&&row.frame?expandFrame(row):null};
 }
 export async function room(req,db){
  if(req.method!=='POST'||!req.headers.get('content-type')?.includes('application/json'))return error('Yêu cầu không hợp lệ.',405);
@@ -222,7 +110,7 @@ export async function room(req,db){
  const token=d.uid?crypto.randomUUID():null;
  const profile=token?player(d,t,token):null;
  if(d.op==='create'){
-  await db.prepare("DELETE FROM rooms WHERE touched < ? AND phase NOT IN ('kitchen','plaza','chat') OR (phase='chat' AND touched<?)").bind(cut,t-chatLifetime).run();
+  await db.prepare("DELETE FROM rooms WHERE phase NOT IN ('kitchen','plaza') AND touched<? AND (phase!='chat' OR touched<?)").bind(cut,t-chatLifetime).run();
   for(let j=0;j<5;j++){
    const key=Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join('');
    if(/^\d{6}$/.test(key))continue;
@@ -288,10 +176,19 @@ export async function room(req,db){
  // New clients send controls only after a full snapshot of this round.
  // Keep the authenticated profile in its seat, even if the host just reset.
  const inputsOnly=d.op==='sync'&&d.inputsOnly===true;
+ if(d.op==='sync'&&!inputsOnly&&!d.maze&&!d.photo&&!d.cafe&&!d.frame){
+  // Steady lobby: reads do not have to rewrite a seat or all of its peers.
+  const original=await sql("SELECT * FROM rooms"+where,code,cut,key);
+  if(original&&original.phase==='lobby'&&!original.frame&&(me||original.arena===limit(d.arena,7))){
+   const seat=JSON.parse(original['p'+me]);
+   if(t-seat.t<12000&&player({...d,uid:seat.uid,hero:seat.hero},seat.t,key)===original['p'+me])
+    return packet(original,me,key)
+  }
+ }
  const fields=inputsOnly?["p"+me+"=json_set(p"+me+",'$.t',?,'$.ctrl',json(?))"]:
   ["p"+me+"=json_set(?,'$.hero',json_extract(p"+me+",'$.hero'),'$.uid',json_extract(p"+me+",'$.uid'))"];
  const args=inputsOnly?[t,JSON.stringify(controls(d))]:[player(d,t,key)];
- let guard='';
+ let guard='';const guardArgs=[];
  if(!me){
   fields.push('touched=?','arena=?');args.push(t,limit(d.arena,7));
   for(let i=1;i<slots.length;i++){fields.push("p"+i+"=CASE WHEN json_extract(p"+i+",'$.t')<? THEN NULL ELSE p"+i+" END");args.push(cut)}
@@ -299,12 +196,18 @@ export async function room(req,db){
   else if(d.op==='reset'){guard=" AND phase!='lobby'";fields.push("phase='lobby'","frame=NULL")}
   else if(d.frame){guard=" AND phase='playing'";
    fields.push('frame=?');args.push(JSON.stringify(d.frame));
-   if(d.op==='finish')fields.push("phase='finished'");
+   if(d.op==='finish'){
+    fields.push("phase='finished'");
+    if(d.round!=null){guard+=' AND round=?';guardArgs.push(d.round)}
+   }
   }
  }
- let row=await sql('UPDATE rooms SET '+fields.join(',')+where+guard+' RETURNING *',...args,code,cut,key);
+ let row=await sql('UPDATE rooms SET '+fields.join(',')+where+guard+' RETURNING *',...args,code,cut,key,...guardArgs);
+ // A lost response must replay the stored frame, never replace the winner.
+ if(!row&&!me&&d.op==='finish'){
+  row=await sql("SELECT * FROM rooms"+where+" AND phase='finished' AND round=?",code,cut,key,d.round??-1);
+ }
  if(!row)return error(expired,404);
- let justFinished=false;
  if(row.phase==='lobby'&&row.frame&&d.op==='sync'){
   const duel=JSON.parse(row.frame);
   if(duel.duel&&duel.winner===null){
@@ -316,7 +219,9 @@ export async function room(req,db){
    else if(live&&duel.start&&t>=duel.start+700){
     const at=runners[me].maze;
     if(Math.hypot(at.x/100-duel.gate.x,at.z/100-duel.gate.z)<.45){
-     duel.ms=t-duel.start;duel.winner=me;change=true;justFinished=true
+     duel.ms=t-duel.start;duel.winner=me;change=true;
+     // Preserve the finishers until the idempotent score write is acknowledged.
+     duel.pending=runners.map(({uid},id)=>({id,uid}))
     }
    }
    if(change){
@@ -328,8 +233,8 @@ export async function room(req,db){
  }
  const track=row.phase==='lobby'&&row.frame?JSON.parse(row.frame):null;
  const raceDone=track?.duel&&track.winner!==null;
- if(raceDone&&justFinished||row.phase==='finished'&&d.op==='finish'){
-  const members=slots.map(id=>({id,uid:JSON.parse(row['p'+id])?.uid})).filter(q=>q.uid);
+ if(raceDone&&track.pending||row.phase==='finished'&&d.op==='finish'){
+  const members=raceDone?track.pending:slots.map(id=>({id,uid:JSON.parse(row['p'+id])?.uid})).filter(q=>q.uid);
   if(members.length>=2&&new Set(members.map(q=>q.uid)).size===members.length){
    if(raceDone)await recordPoints(db,'maze-'+await hashText(row.host)+'-'+track.start,'maze',members,track.winner);
    else{
@@ -340,100 +245,15 @@ export async function room(req,db){
     }
    }
   }
+  if(raceDone){
+   await db.prepare("UPDATE rooms SET frame=json_remove(frame,'$.pending') WHERE code=? AND phase='lobby' AND frame=?").bind(code,row.frame).run()
+  }
  }
  return packet(row,me,key,inputsOnly)
 }
-// The former 24-character card can only be imported while choosing a new PIN.
-async function priorSave(db,card){
- if(!/^[A-HJ-NP-Z2-9]{24}$/.test(card))return null;
- const old=await db.prepare('SELECT data FROM player_saves WHERE id=?').bind(await hashText(card)).first();
- if(old)return JSON.parse(old.data);
- return null
+export async function profile(req,db,ip,fresh){
+ return handleProfile(req,db,ip,fresh)
 }
-export async function profile(req,db,ip='local',fresh=false){
- if(req.method!=='POST'||!req.headers.get('content-type')?.includes('application/json'))return error('Yêu cầu không hợp lệ.',405);
- const body=await req.text();if(body.length>950000)return error('Sổ món quá lớn. Hãy xóa bớt công thức.',413);
- let p;try{p=JSON.parse(body)}catch{return error('Dữ liệu không hợp lệ.')}
- if(!['new','load','save','secure'].includes(p?.op))return error('Yêu cầu không hợp lệ.');
- if(fresh&&(p.legacy||p.card||p.op==='secure'||(p.op!=='save'&&typeof p.account!=='string')))return error('Máy chủ mới chỉ dùng tên tài khoản và mật khẩu 6 số.');
- const key=await siteKey(db);
- let id;
- if(p.op==='save'){
-  id=await sessionId(req,db);
-  if(!id)return error('Phiên đã hết hạn. Nhập lại mã chơi để lưu tiếp.',401)
- }else{
-  if(!await allowAttempt(db,key,ip))return error('Bạn đã thử nhiều lần. Đợi tối đa 5 phút rồi thử lại nhé.',429);
-  const account=typeof p.account==='string'?p.account.normalize('NFC').trim().toLowerCase():null;
-  const pin=req.headers.get('x-player-key')||'';
-  if(account!==null){
-   if(!/^[\p{L}\d._ -]{3,24}$/u.test(account))return error('Tên tài khoản cần 3–24 ký tự, dùng chữ, số, dấu cách, chấm, gạch ngang hoặc gạch dưới.');
-   if(typeof p.password!=='string'||!/^\d{6}$/.test(p.password))return error('Mật khẩu cần đúng 6 chữ số.');
-   if(p.op==='secure')return error('Tên tài khoản đã được bảo vệ.');
-   id=await mac(key,'account:'+account)
-  }else{
-  if(!/^\d{6}$/.test(pin))return error('Mã chơi phải gồm đúng 6 chữ số.',400);
-  id=await mac(key,'player:'+pin);
-  }
-  const valid=typeof p.password==='string'&&p.password.trim().length>=6&&p.password.length<=96;
-  if(p.op!=='load'&&!valid)return error('Mật khẩu cần từ 6 đến 96 ký tự.');
-  const existing=db.storage?await db.storage.readPlayer(id):await db.prepare('SELECT rev,data,updated,verifier FROM player_saves WHERE id=?').bind(id).first();
-  if(p.op==='load'||p.op==='secure'){
-   let row=existing;
-   if(!row)return error('Tài khoản hoặc mật khẩu chưa đúng.',401);
-   if(p.op==='secure'){
-    if(row.verifier)return error('Mã này đã có mật khẩu. Hãy đăng nhập lại.',409);
-    row=db.storage?await db.storage.writePlayer({...row,verifier:await passwordDigest(p.password)},row)
-     :await db.prepare('UPDATE player_saves SET verifier=? WHERE id=? AND verifier IS NULL RETURNING rev,data,updated').bind(await passwordDigest(p.password),id).first();
-    if(!row)return error('Mã này đã có mật khẩu. Hãy đăng nhập lại.',409)
-   }else{
-    if(!row.verifier)return error('Mã cũ chưa có mật khẩu. Hãy tạo mật khẩu để bảo vệ nhân vật.',428);
-    if(!valid||!await passwordMatches(p.password,row.verifier))return error('Tài khoản hoặc mật khẩu chưa đúng.',401)
-   }
-   return answer({session:await issueSession(key,id),rev:row.rev,data:JSON.parse(row.data),updated:Number(row.updated)})
-  }
- }
- let u=p.data;
- if(p.op==='new'&&p.card){
-  u=await priorSave(db,p.card);
-  if(!u)return error('Không tìm thấy thẻ cũ. Kiểm tra lại hoặc bỏ chọn chuyển tiến độ.',400);
-  if(u.hero===2||u.hero===3){
-   const old=u.hero;u.hero%=2;
-   if(u.heroNames?.[old])u.heroNames[u.hero]=u.heroNames[old];
-   if(u.gun?.[old]&&u.gun?.[u.hero])u.gun[u.hero]=u.gun[u.hero].map((v,i)=>Math.max(v,u.gun[old][i]||0))
-  }
- }
- if(!u||![0,1].includes(u.hero)||!Array.isArray(u.look)||!Array.isArray(u.gun)||!Number.isFinite(u.coins)||!Number.isFinite(u.xp))return error('Hồ sơ chưa đầy đủ.');
- // A single active look belongs to the character originally chosen for this PIN.
- if(u.looks)u.looks={[u.hero]:u.look};
- const data=JSON.stringify(u),now=Date.now();
- if(p.op==='new'){
-  const verifier=await passwordDigest(p.password);
-  const row=db.storage?await db.storage.writePlayer({id,data,updated:now,verifier,rev:1})
-   :await db.prepare('INSERT INTO player_saves(id,data,updated,verifier,rev) VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING RETURNING rev').bind(id,data,now,verifier,1).first();
-  if(!row)return error(p.account!=null?'Tên tài khoản đã được dùng. Hãy chọn tên khác.':'Mã này đã có người dùng.',409);
-  return answer({session:await issueSession(key,id),data:u,rev:Number(row.rev),updated:now})
- }
- if(db.storage){
-  const previous=await db.storage.readPlayer(id);
-  if(!previous)return error('Phiên đã hết hạn. Hãy đăng nhập lại.',401);
-  if(JSON.parse(previous.data).hero!==u.hero)return error('Mỗi tài khoản chỉ dùng một nhân vật.',403);
-  const rev=Number(p.rev);
-  if(previous.rev===rev){
-   const saved=await db.storage.writePlayer({...previous,data,updated:now,rev:rev+1},previous);
-   if(saved)return answer({rev:saved.rev,updated:saved.updated})
-  }
-  const latest=previous.rev===rev?await db.storage.readPlayer(id):previous;
-  if(latest?.rev===rev+1&&latest.data===data)return answer({rev:latest.rev,updated:latest.updated});
-  return answer({error:'Thiết bị khác đã lưu bản mới hơn.',rev:latest?.rev},409)
- }
- const row=await db.prepare("UPDATE player_saves SET data=?,updated=?,rev=rev+1 WHERE id=? AND rev=? AND json_extract(data,'$.hero')=? RETURNING rev").bind(data,now,id,Number(p.rev)||0,u.hero).first();
- if(row)return answer({rev:row.rev,updated:now});
- const current=await db.prepare("SELECT rev,json_extract(data,'$.hero') AS hero,data,updated FROM player_saves WHERE id=?").bind(id).first();
- if(fresh&&current&&current.rev===Number(p.rev)+1&&current.data===data)return answer({rev:current.rev,updated:current.updated});
- if(current&&current.hero!==u.hero)return error('Mỗi mã chỉ dùng được một nhân vật. Hãy tải lại trang.',403);
- return answer({error:'Thiết bị khác đã lưu bản mới hơn.',rev:current?.rev},409)
-}
-
 async function serve(request,env){
   const url=new URL(request.url);
   if(url.pathname==='/api/duel'){try{return await duelApi(request,env.DB)}catch{return error('Chưa kết nối được bảng đấu.',503)}}
@@ -441,7 +261,7 @@ async function serve(request,env){
   if(url.pathname==='/api/room'){
    try{return await room(request,env.DB)}catch{return error('Chưa kết nối được phòng. Vui lòng thử lại.',503)}
   }
-  return asset(url.pathname);
+  return typeof asset==='function'?asset(url.pathname):new Response(null,{status:404});
 }
 // Only our published game may access the API from a different origin.
 // The client uses game-specific headers, never another site's cookies.

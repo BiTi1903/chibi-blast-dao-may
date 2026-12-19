@@ -12,9 +12,14 @@ export function face(i){return '<span class="face" style="--color:'+colors[i]+'"
 const sprites=new Image,items=new Image;
 export function loadArt(){
  sprites.src='art/crew.webp';items.src='art/items.webp';
- return Promise.all([sprites.decode(),items.decode()])
+ return Promise.allSettled([sprites.decode(),items.decode()])
 }
 const cache=new Map();
+const maxPortraits=(globalThis.navigator?.deviceMemory||4)<=4?6:12;
+function remember(key,canvas){
+ if(cache.size>=maxPortraits)cache.delete(cache.keys().next().value);
+ cache.set(key,canvas);return canvas
+}
 const necks=[[326,276],[298,279],[339,285],[300,300]];
 const hair=[
 'M58 298V12H572V302L412 267L431 221L406 202L377 191L340 195L351 166L319 193L278 198L292 177L246 207L234 222L245 284Z',
@@ -57,10 +62,10 @@ function dye(ctx,path,[hue,sat,light],part,hero){
 let paint3d;
 export function registerPortrait(draw){paint3d=draw}
 export function sprite(hero,look=[],armed=false){
- const key=hero+':'+armed+':'+look.join(',');if(cache.has(key))return cache.get(key);
- const c=document.createElement('canvas');c.width=720;c.height=740;if(paint3d&&(look.length>=46||look.slice(7).some(Boolean))){
-  paint3d(c,hero,look,armed);
-  if(cache.size>40)cache.clear();cache.set(key,c);return c
+ const key=hero+':'+armed+':'+look.join(',');if(cache.has(key)){const hit=cache.get(key);cache.delete(key);return remember(key,hit)}
+ const c=document.createElement('canvas');c.width=720;c.height=740;if(paint3d&&(!sprites.naturalWidth||!items.naturalWidth||look.length>=46||look.slice(7).some(Boolean))){
+  paint3d(c,hero%2,look,armed);
+  return remember(key,c)
  }
  const g=c.getContext('2d');g.translate(46,85);
  function line(p,a,w=5){g.strokeStyle=a;g.lineWidth=w;g.stroke(p)}
@@ -69,7 +74,7 @@ export function sprite(hero,look=[],armed=false){
  function jewel(x,y,r,col,star=false){let p=new Path2D();for(let i=0;i<10;i++){let a=i*Math.PI/5-Math.PI/2,d=i%2&&star?r*.56:r;p.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d)}p.closePath();shape(p,col,'#522b44');oval(x-r*.2,y-r*.38,r*.23,r*.14,'white',null)}
  g.save();g.beginPath();g.rect(0,0,627,627);g.clip();
  if(hero===1){g.beginPath();g.rect(148,612,170,18);g.rect(0,0,627,627);g.clip('evenodd')}
- g.drawImage(sprites,hero%2*627,hero>1?627:0,627,627,0,0,627,627);g.restore();
+ if(sprites.naturalWidth)g.drawImage(sprites,hero%2*627,hero>1?627:0,627,627,0,0,627,627);g.restore();
  const [h,cap,e,n,o,s,b]=look,[x,y]=necks[hero];
  if(h){
   const path=hero===0?'M37 317V36H592V312H454L405 261L432 210L369 207L345 189L305 209L251 220L233 286L121 316Z':hair[hero];
@@ -85,7 +90,7 @@ export function sprite(hero,look=[],armed=false){
  if(s){dye(g,'M55 515L195 506L252 527L355 527L468 509L552 518V628H55Z',tints[2][s-1],2,hero);for(let x1 of [hero%2?150:205,hero%2?375:422])jewel(x1,558,16,s===3?'#ffdf1a':'#fff',true)}
  if(b){g.save();g.globalCompositeOperation='destination-over';
  if(b===3){for(let d of [-1,1]){g.save();g.translate(x,y+157);g.scale(d,1);shape('M95 12Q208 12 252 -148Q143 -113 65 -38Z','#fff9de');shape('M119 11Q196 18 226 -60Q134 -42 74 -81Z','#fff5b6');g.restore()}}
- else{if(b===2)g.filter='hue-rotate(-85deg)';g.drawImage(items,642,12,610,605,x-264,y-15,216,205)}
+ else{if(b===2)g.filter='hue-rotate(-85deg)';if(items.naturalWidth)g.drawImage(items,642,12,610,605,x-264,y-15,216,205)}
  g.restore()}
  if(n){let p=new Path2D('M'+(x-72)+' '+(y-10)+'q66 80 125 11');line(p,'#382944',12);line(p,'#ffde62',7);jewel(x-10,y+32,20,['','#41f8fc','#f582ff','#ffea43'][n],n===3)}
  if(e)for(let d of [-1,1]){let a=x+d*(hero===1?94:101),t=y-23;line(new Path2D('M'+a+' '+(t-12)+'v28'),'#ffd932',7);
@@ -95,7 +100,7 @@ export function sprite(hero,look=[],armed=false){
  if(cap===2){let p=new Path2D();p.ellipse(0,-33,142,27,0,0,Math.PI*2);line(p,'#ff9819',22);line(p,'#fff791',12)}
  if(cap===3){shape('M-68 31L-93 -49L-43 -13L0 -72L43 -13L93 -49L68 31Z','#ffcf09');shape('M-68 10H68V31H-68Z','#fff069');jewel(0,-11,17,'#ff366c');for(let k of [-1,1])jewel(k*93,-46,10,'#ffdb21')}
  g.restore()}
- if(cache.size>40)cache.clear();cache.set(key,c);return c
+ return remember(key,c)
 }
 export function drawHero(el,i,look,armed=false){const ctx=el.getContext('2d');ctx.clearRect(0,0,el.width,el.height);ctx.drawImage(sprite(i,look,armed),0,0,el.width,el.height)}
 export function drawFaces(root,looks={}){root.querySelectorAll('canvas[data-face]').forEach(c=>{const h=+c.dataset.face;c.getContext('2d').clearRect(0,0,c.width,c.height);c.getContext('2d').drawImage(sprite(h,looks[h]),looks[h]?.length>=46?176:[158,123,161,117][h],looks[h]?.length>=46?145:87,369,369,0,0,c.width,c.height)})}

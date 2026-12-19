@@ -6,7 +6,7 @@ Bản Android 3.2 yêu cầu Android 8 trở lên, Internet và Android System W
 
 ## Kết nối Cloudflare với GitHub một lần
 
-Trang chính và ứng dụng Android dùng GitHub Pages. Ba API đăng nhập, phòng và đấu trực tuyến dùng Cloudflare Workers. D1 lưu tài khoản, tiến độ, quán, phòng chơi và điểm. Đợt chuyển đầu tiên bắt đầu trống. Các lần đẩy mã sau vẫn dùng đúng D1 đó.
+Trang chính và ứng dụng Android dùng GitHub Pages. Ba API đăng nhập, phòng và đấu trực tuyến dùng Cloudflare Workers. D1 lưu tài khoản, tiến độ, quán, phòng chơi và điểm. Các lần đẩy mã sau vẫn dùng đúng D1 đó. Thu tiền ở bàn và cộng thưởng vào hồ sơ diễn ra trong cùng giao dịch. Nếu mất phản hồi, game có thể gửi lại cùng mã thao tác.
 
 1. Mở [Workers & Pages](https://dash.cloudflare.com/) bằng tài khoản sở hữu tên miền workers.dev ghi trong [production.json](production.json). Giữ gói Free. Sao chép **Account ID** bên phải. Giữ nguyên Worker và D1 hiện tại khi đổi tài khoản AI.
 2. Mở [API Tokens](https://dash.cloudflare.com/profile/api-tokens) → **Create Token**. Đặt tên `Chibi GitHub`. Chọn **Start from scratch → Start with an Account policy**. Tại **Include** chỉ chọn **Default account** của game. Bỏ dòng Exclude trống. Tìm và chọn hai quyền ghi **Workers Scripts** và **D1** (Edit hoặc Write). IP của GitHub Actions thay đổi. Tránh giới hạn token theo IP máy cá nhân. Xem lại rồi tạo token.
@@ -38,6 +38,8 @@ Mở http://localhost:3000 để tạo tài khoản thử hoặc chọn chơi tr
 Dùng hai tài khoản khác nhau để thử chơi chung. Cơ sở dữ liệu SQLite của máy thử nằm ngoài Git. Điểm PvP từ đấu súng, đua mê cung và Caro tính 3 điểm khi thắng, 1 điểm hòa. Tài khoản, vàng và XP dùng cho nhóm bạn. Số dư và kết quả một số trò vẫn phụ thuộc dữ liệu từ thiết bị.
 
 ## Vận hành trên gói Free
+
+Khi đấu súng, các máy trao đổi chuyển động qua WebSocket của [Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/) trên gói Free. Mỗi phòng dùng một đối tượng tạm thời. Khi có máy mất kết nối, các máy còn lại tự quay về API phòng. Điểm cuối trận và bản lưu vẫn nằm trong D1. Kiểm tra cả hạn mức Durable Objects khi theo dõi số trận.
 
 [Workers Free](https://developers.cloudflare.com/workers/platform/pricing/) giới hạn 100.000 yêu cầu mỗi ngày. [D1 Free](https://developers.cloudflare.com/d1/platform/pricing/) có hạn mức 5 triệu dòng đọc và 100.000 dòng ghi mỗi ngày. Giao dịch, chỉ mục và đồng bộ nhiều người đều tiêu tốn hạn mức. Khi đạt giới hạn, chơi online có thể tạm ngừng. Theo dõi Usage trong Cloudflare, đặc biệt khi chơi đấu súng liên tục.
 

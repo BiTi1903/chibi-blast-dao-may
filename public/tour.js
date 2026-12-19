@@ -17,8 +17,9 @@ export function tour(tone){
   let n=0;
   function locate(){
    if(!d.open)return;
-   const target=document.querySelector(steps[n][0]);
-   if(!target){spot.hidden=true;return}
+   let target=document.querySelector(steps[n][0]);
+   if(target?.id==='shopGold'&&!target.offsetWidth)target=document.querySelector('[data-act=wallet]');
+   if(!target?.offsetWidth){spot.hidden=true;return}
    spot.hidden=false;
    const r=target.getBoundingClientRect();
    Object.assign(spot.style,{left:r.left-5+'px',top:r.top-5+'px',width:r.width+10+'px',height:r.height+12+'px'});

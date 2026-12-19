@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {begin,route,ticket,outcome} from '../public/shop.js';
-import {controls,racks} from '../public/touch.js';
+import {controls,racks} from './fixtures/legacy/touch.js';
 
 const pos=(x=.5,y=.64)=>({x,y,rx:.17,ry:.126});
 const mid=pos();
@@ -70,7 +70,7 @@ test('Shelves include every rotating order at the two fridges',()=>{
  }
 })
 
-import {menu,review} from '../public/service.js';
+import {menu,review} from './fixtures/legacy/service.js';
 test('All 24 order references are attainable with starter ingredients and can earn five stars',()=>{
  const list=s=>racks({step:s}).flat();
  const shelves=[...list('roll'),...list('fill'),...list('mix'),...list('finish')];

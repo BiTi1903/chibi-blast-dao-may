@@ -1,6 +1,6 @@
 import {ic} from './art.js';
 import {stock,counters,rackKeys as stockKeys,rackStock,ingredient,vessels,specials,center,defaultLayout,furniture,carried,operate,startRoom,drinks} from './pantry.js';
-import {fresh} from './recipes.js';
+import {applyDish} from './dish-reward.js';
 
 export const kitchenButton='<span class="kBadge"><span class="cookIcon cook0"></span><span class="cookIcon cook1"></span></span><span class="shopName">Bếp</span>';
 const btn=(key,name,v='',active=false)=>'<button type="button" data-pan="'+key+'" data-value="'+v+'" class="'+(active?'on':'')+'">'+name+'</button>';
@@ -14,7 +14,7 @@ const stored=key=>{try{return JSON.parse(localStorage.getItem(key))}catch{return
 const persist=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o));return true}catch{return false}};
 const palette=[0x42bcb2,0xff82a2,0x793fa6,0xffb448,0x427be5,0xffeed2,0x874224];
 
-export function bootKitchen({earn,offline,copy,inviteOnline,request,user,save,toast,panel,close,tone,chime,onBack,esc}){
+export function bootKitchen({cloud,earn,offline,copy,inviteOnline,request,user,save,toast,panel,close,tone,chime,onBack,esc}){
  const root=document.querySelector('#kitchen'),modal=document.querySelector('#modal');
  const $=q=>root.querySelector(q),m=q=>modal.querySelector(q);
  user.sales??={pizza:0,tea:0};user.served??=[0,0,0,0];user.book??=[];
@@ -94,15 +94,23 @@ export function bootKitchen({earn,offline,copy,inviteOnline,request,user,save,to
  }
  async function sync(){
   if(!visible||busy||offline)return;
-  busy=true;const id=epoch,entry=queue[0];let delay=players.length>1?450:3000;
+  busy=true;const id=epoch,entry=queue[0];let delay=document.hidden?12000:players.length>1?550:4000;
   try{
+   if(entry?.cmd.type==='collect'&&entry.profileRev==null){
+    entry.profileRev=await cloud.beforePayment();
+    if(id!==epoch)return;
+   }
    const r=await request({action:'sync',code,rev,at:view.at,...entry});
    if(id!==epoch)return;
-   receive(r);if(entry){queue.shift();reward(r.result)}orders();
+   if(r.paidRev)cloud.confirmPayment(r.paidRev);
+   if(!r.receiptOnly)receive(r);
+   if(entry){queue.shift();reward(r.result)}
+   if(r.receiptOnly){hide();onBack();toast('Đã nhận thưởng. Mở lại bếp để tiếp tục.');return}
+   orders();
    if(!queue.length&&m('[data-pan=discard]')){close();back()}
   }catch(e){
    if(id!==epoch)return;
-   if([401,403,404].includes(e.status)){hide();onBack();toast(e.message);return}
+   if([401,403,404,412].includes(e.status)){hide();onBack();toast(e.message);return}
    if(e.status===400&&entry){queue.shift();msg(e.message)}
    else{msg('Đang kết nối lại…');delay=1400}
   }finally{if(id===epoch){busy=false;schedule(queue.length&&delay!==1400?10:delay)}}
@@ -121,25 +129,15 @@ export function bootKitchen({earn,offline,copy,inviteOnline,request,user,save,to
   reward(result);orders()
  }
  let serveStreak=0;
- const photoToppings=new Set(['pepperoni','mushroom','ham','pineapple','chicken','pepper','basil','olive','cherry','shrimp','goldstar','crown']);
  function reward(result){
   if(!result)return;
   if(result.note)msg(result.note);
   const dish=result.finished;if(!dish)return;
-  const {coins=0,stars=0}=result,k=dish.kind==='cup'?'tea':dish.kind;
-  if(k!=='cake'){
-   const d=fresh(k);
-   if(k==='pizza')d.pieces=dish.parts.filter(p=>photoToppings.has(p.id)).map(p=>({k:p.id,x:p.x*22000/dish.size,y:p.z*22000/dish.size,a:0}));
-   else d.extras=dish.parts.filter(p=>['pearl','jelly','pudding','cream','oreo'].includes(p.id)).map(p=>p.id);
-   user.latestDish=d
-  }
-  user.notebook=[dish,...(user.notebook||[])].slice(0,16);
-  let bonus=0;
-  if(stars>=4){serveStreak++;if(serveStreak>=2)bonus=Math.min(100,(serveStreak-1)*25)}
-  else if(stars>0)serveStreak=0;
-  const totalCoins=coins+bonus;
-  if(totalCoins){user.coins+=totalCoins;user.xp+=stars*5+(bonus?5:0);user.sales[k]=(user.sales[k]||0)+1;chime()}
-  earn({cook:1,[k]:1,serve:stars?1:0,happy:stars>=3?1:0});
+  const earned=applyDish(user,result,result.streakBefore??serveStreak);
+  const {stars,totalCoins,bonus,tasks}=earned;
+  serveStreak=earned.serveStreak;
+  if(totalCoins)chime();
+  earn(tasks);
   save();msg(stars?'★ '+stars+'/5 · '+result.note+' · +'+totalCoins+' vàng'+(bonus?' (🔥 Chuỗi x'+serveStreak+' +'+bonus+')':''):'Đã lưu công thức vào Sổ món.')
  }
  function head(n,t,el,status){

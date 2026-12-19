@@ -3,7 +3,7 @@ await mkdir('dist/server',{recursive:true});await mkdir('dist/.openai',{recursiv
 try{await cp('.openai/hosting.json','dist/.openai/hosting.json')}
 catch(e){if(e.code!=='ENOENT')throw e;await writeFile('dist/.openai/hosting.json',JSON.stringify({d1:'DB'}))}
 await cp('drizzle','dist/drizzle',{recursive:true});
-const types={json:'application/json',bin:'application/octet-stream',webmanifest:'application/manifest+json',apk:'application/vnd.android.package-archive',jpg:'image/jpeg',png:'image/png',html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',webp:'image/webp',ttf:'font/ttf',txt:'text/plain; charset=utf-8'};
+const types={json:'application/json',bin:'application/octet-stream',webmanifest:'application/manifest+json',apk:'application/vnd.android.package-archive',jpg:'image/jpeg',png:'image/png',html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',webp:'image/webp',woff2:'font/woff2',txt:'text/plain; charset=utf-8'};
 const files={};
 for(const path of await readdir('public',{recursive:true})){
  if(path==='check-local.html'||path==='anh-3.apk')continue;

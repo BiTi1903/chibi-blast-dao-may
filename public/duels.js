@@ -187,7 +187,7 @@ export function bootDuels({user,save,panel,close,tone,toast,esc,inviteOnline,bus
    working=false;
    if(round&&!round.local){
     if(pending){const next=pending;pending=null;timer=setTimeout(()=>send(...next),100)}
-    else if(!round.left)timer=setTimeout(()=>send('poll'),round.start&&round.winner===null?720:1350)
+    else if(!round.left)timer=setTimeout(()=>send('poll'),document.hidden?12000:round.start&&round.winner===null?850:1900)
    }
   }
  }
@@ -208,12 +208,12 @@ export function bootDuels({user,save,panel,close,tone,toast,esc,inviteOnline,bus
  stage.addEventListener('pointerdown',e=>{
   if(press||e.button!==0||!e.target.closest('#caroBoard.turn button'))return;
   const board=stage.lastElementChild;
-  press={id:e.pointerId,round,seq:round.seq};board.setPointerCapture(e.pointerId);previewAt(e)
+  press={id:e.pointerId,mid:round.mid,turn:round.turn,seq:round.seq};board.setPointerCapture(e.pointerId);previewAt(e)
  });
  stage.addEventListener('pointermove',e=>{if(press?.id===e.pointerId)previewAt(e)});
  stage.addEventListener('pointerup',e=>{
   if(press?.id!==e.pointerId)return;
-  const valid=press.round===round&&round.seq===press.seq;
+  const valid=round&&round.mid===press.mid&&round.seq===press.seq&&round.turn===press.turn&&round.winner===null;
   if(valid)previewAt(e);
   const cell=preview;resetDrag();
   if(valid&&cell){tone();play(+cell.dataset.val)}

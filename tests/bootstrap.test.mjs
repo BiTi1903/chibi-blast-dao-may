@@ -36,5 +36,5 @@ test('A failed startup rolls back the transaction and permits a retry',async()=>
  await assert.rejects(ready(env,[...migrations,['invalid.sql','invalid sql']]));
  assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE name='rooms'").get(),undefined);
  await ready(env,migrations);
- assert.equal(db.prepare("SELECT COUNT(*) AS n FROM d1_migrations").get().n,6);
+ assert.equal(db.prepare("SELECT COUNT(*) AS n FROM d1_migrations").get().n,migrations.length);
 });

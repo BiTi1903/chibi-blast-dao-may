@@ -8,7 +8,7 @@ async function bootstrap(db, migrations) {
     id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE,
     applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL)`)];
   for (const [name, sql] of migrations) {
-    // These six versioned files contain simple DDL only.
+    // These versioned files contain simple DDL only.
     for (const statement of sql.split(';').map(s=>s.trim()).filter(Boolean)) {
       batch.push(db.prepare(statement));
     }

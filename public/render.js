@@ -1,5 +1,12 @@
 import * as T from './three.module.min.js';
 
+export function lowPower(){
+ const mode=globalThis.document?.body?.dataset?.graphics;
+ if(mode==='detail')return false;
+ const device=globalThis.navigator;
+ return mode==='speed'||device?.deviceMemory<=2||device?.hardwareConcurrency<=4
+}
+
 // Adjust only the world buffer. The independent HUD keeps its native scale.
 // A short slow streak lowers resolution. Recovery takes longer to avoid oscillation.
 export function resolutionScale(){
@@ -20,7 +27,7 @@ export function gameSurface(canvas,{cpu=false,pixelLimit=150000,budget=960000,dp
  const mode=globalThis.document?.body?.dataset?.graphics;
  const renderer=cpu?software(canvas,false,pixelLimit):rendererFor(canvas,false,{antialias:mode==='detail',pixelLimit});
  const quality=resolutionScale();
- if(mode==='speed'){budget*=.68;dpr=Math.min(1,dpr)}
+ if(lowPower()){budget*=.68;dpr=Math.min(1,dpr)}
  if(mode==='detail'&&!renderer.cpu){budget*=1.45;dpr=Math.max(dpr,1.65)}
  let width,height,scale;
  function size(w,h,dt=0){

@@ -113,7 +113,7 @@ public final class GameActivity extends Activity {
                         : name.endsWith(".css") ? "text/css" : name.endsWith(".html") ? "text/html"
                         : name.endsWith(".webmanifest") ? "application/manifest+json"
                         : name.endsWith(".webp") ? "image/webp" : name.endsWith(".png") ? "image/png"
-                        : name.endsWith(".ttf") ? "font/ttf" : "application/octet-stream";
+                        : name.endsWith(".woff2") ? "font/woff2" : "application/octet-stream";
                     try {
                         return new WebResourceResponse(mime, "UTF-8", getAssets().open(name));
                     } catch (java.io.IOException missing) { /* No network fallback in the local build. */ }

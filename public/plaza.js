@@ -289,10 +289,10 @@ export function bootPlaza({offline,call,info,roomCode,currentRoom,joinRoom,invit
    if(!stopped&&!document.hidden){
     if(syncChannel())renderChat();
     if(channel)sendRoom();
-    if(!channel||Date.now()-lastPlaza>3500){lastPlaza=Date.now();await send()}
+    if(!channel||Date.now()-lastPlaza>10000){lastPlaza=Date.now();await send()}
    }
    schedule()
-  },channel?1600:gameChat?.active()?2000:3600)
+  },channel?2400:gameChat?.active()||chatOpen||listOpen?2400:8500)
  }
 
  mountChat();

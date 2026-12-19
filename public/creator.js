@@ -2,7 +2,7 @@ import {choose,items} from './wardrobe.js';
 import {symbol} from './symbols.js';
 import {genders,choices,initialLook,player} from './player.js';
 import {options,starterChoices} from './closet.js';
-import {stage,portrait3d} from './doll.js';
+import {stage} from './doll.js';
 
 const tabs=[
  ['Da','skin',15],['Tóc','hair',7,8],['Mặt','face',12,10,11,13,40],
@@ -14,19 +14,6 @@ const frames={37:[1.28,.58],13:[1.22,.4],7:[1.31,.74],9:[1.32,.62],10:[1.27,.43]
 const iconsForView=list=>list.map(([k,label])=>'<button type="button" data-camera="'+k+'" aria-label="'+label+'" title="'+label+'">'+symbol(k)+'</button>').join('');
 const paint=n=>'#'+n.toString(16).padStart(6,'0');
 const pressed=b=>' aria-pressed="'+b+'"';
-export function trio(root){
- for(const [i,hero] of [0,1,0].entries()){
-  const look=initialLook(hero);
-  for(const slot of [19,20,29,30,31])look[slot]=0;
-  if(i===2){
-   look[7]=3;look[8]=3;look[15]=7;look[21]=1;look[22]=5;look[23]=3;look[46]=5;look[47]=5;look[48]=3
-  }
-  look[37]=[2,0,6][i];look[38]=[2,1,4][i];
-  const canvas=root.children[i];
-  let frame=i;function draw(){if(!canvas.isConnected)return;if(frame-->0)requestAnimationFrame(draw);else portrait3d(canvas,hero,look)}
-  requestAnimationFrame(draw)
- }
-}
 export function createPlayer(root,draft,back,next){
  const u=draft||player({hero:1,name:'',followName:false});
  const fitting=new Map([[u.hero,u.look]]);

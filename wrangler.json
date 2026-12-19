@@ -20,5 +20,21 @@
     }
   ],
   "preview_urls": false,
-  "send_metrics": false
+  "send_metrics": false,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ARENAS",
+        "class_name": "ArenaLive"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "arena-v1",
+      "new_sqlite_classes": [
+        "ArenaLive"
+      ]
+    }
+  ]
 }

@@ -2,7 +2,7 @@
 // Planar coordinates use 28 game units per metre. Heights are in metres.
 import * as T from './three.module.min.js';
 import {studio, group} from './models.js';
-import {gameSurface} from './render.js';
+import {gameSurface,lowPower} from './render.js';
 import {initialLook} from './player.js';
 import {lookFor, skinOf} from './closet.js';
 
@@ -279,8 +279,8 @@ function fighter(S,scene,p){
  const shield=S.ring(root,0,.062,0,.74,.043,S.glow(cyan),true,24);
  const flash=S.ball(hand,0,.044,.66,.16,.16,.36,S.glow(0xffee73),8);
  let ammo=p.ammo,kick=0,turn=null,load=0;
- return (q,dt,t,viewer)=>{
-  root.visible=!q.dead&&Math.hypot(viewer.x-q.x,viewer.y-q.y)>24;
+ return (q,dt,t,viewer,inView=true)=>{
+  root.visible=inView&&!q.dead&&Math.hypot(viewer.x-q.x,viewer.y-q.y)>24;
   if(!root.visible)return;
   root.position.set(q.x*unit,0,q.y*unit);
   const yaw=Math.atan2(q.aimX??q.dir,q.aimY||0);
@@ -321,7 +321,9 @@ export function createArena3D(canvas,{arena,W,H,blocks,local,mods,cpu=false}){
  const camera=new T.PerspectiveCamera(67,1,.035,112);
  const {renderer,size}=gameSurface(canvas,{cpu,pixelLimit:135000,budget:850000,dpr:1.35});
  const fighters=new Map(),bullets=[],particles=[],packs=[],animate=[];
- const projected=new T.Vector3();
+ const projected=new T.Vector3(),clip=new T.Matrix4(),frustum=new T.Frustum();
+ const bounds=new T.Sphere(new T.Vector3(),2.5),economy=lowPower();
+
  const night=arena===6;
  scene.add(camera);
  scene.background=new T.Color(palette[1]);
@@ -374,11 +376,14 @@ export function createArena3D(canvas,{arena,W,H,blocks,local,mods,cpu=false}){
   }
   burst.visible=recoil>.46;burst.rotation.z=t*9;
   recoil=Math.max(0,recoil-dt*7.5);
+  camera.updateMatrixWorld();
+  frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   for(const [id,show] of fighters)if(!game.p.some(p=>p.id===id))show({dead:true});
   for(const p of game.p){
    if(p===local)continue;
    if(!fighters.has(p.id))fighters.set(p.id,fighter(S,scene,p));
-   fighters.get(p.id)(p,dt,t,local)
+   bounds.center.set(p.x*unit,1,p.y*unit);
+   fighters.get(p.id)(p,dt,t,local,frustum.intersectsSphere(bounds))
   }
   for(let j=0;j<Math.max(packs.length,game.med.length);j++){
    const pack=packs[j]??=medpack(S,scene),m=game.med[j];
@@ -397,7 +402,7 @@ export function createArena3D(canvas,{arena,W,H,blocks,local,mods,cpu=false}){
    bullet.position.set(b.x*unit,by,b.y*unit);
    bullet.rotation.set(-Math.atan2(vy,vh),Math.atan2(b.dx,b.dy),0,'YXZ')
   }
-  const count=Math.min(fx.length,renderer.cpu?10:24);
+  const count=Math.min(fx.length,reduce?4:renderer.cpu||economy?10:24);
   for(let j=0;j<Math.max(particles.length,count);j++){
    const particle=particles[j]??=S.box(scene,0,0,0,.09,.09,.09,cream);
    if(!(particle.visible=j<count))continue;

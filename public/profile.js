@@ -1,9 +1,14 @@
 import {installButton,bindInstall} from './mobile.js';
 import {symbol} from './symbols.js';
 import {player,genders} from './player.js';
-import {createPlayer,trio} from './creator.js';
-import {portrait3d} from './doll.js';
-
+function creator(){return import('./creator.js')}
+function welcome(root){
+ for(const [n,c] of [...root.children].entries()){
+  const image=new Image();
+  image.onload=()=>c.getContext('2d').drawImage(image,0,0);
+  image.src='art/welcome-'+n+'.webp'
+ }
+}
 const read=(k,def=null)=>{try{return JSON.parse(localStorage.getItem(k))??def}catch{return def}};
 const remove=k=>{try{localStorage.removeItem(k)}catch{}};
 let session='',rev=0,dirty=false,status='',inFlight,timer,last='',cacheKey='',conflict=false,serverRev=0,expired=false;
@@ -41,13 +46,14 @@ if(offline)document.body.classList.add('offline3');
 export let firstVisit=false;
 const localKey='anh3.d1.local.v1';
 export function resume(){
- return new Promise(resolve=>{
+ return new Promise((resolve,reject)=>{
   const root=document.querySelector('#gate'),brand=document.querySelector('#brand');
   const $=s=>root.querySelector(s);
   if(offline){
    const old=read(localKey);
    if(old){root.remove();resolve(player(old));return}
-   const create=()=>{
+   const create=async()=>{
+    const {createPlayer}=await creator();
     createPlayer(root,null,()=>{root.querySelector('#firstName')?.focus()},u=>{
      firstVisit=true;u.heroNames={[u.hero]:u.name};root.remove();resolve(player(u))
     });
@@ -55,9 +61,9 @@ export function resume(){
     $('#returnGate').hidden=true;
     $('.firstTitle span').textContent='3 Anh Em'
    };
-   create();return
+   create().catch(reject);return
   }
-  const invite=new URL(location.href).searchParams.has('phong');
+  const invite=new URL(location.href).searchParams.has('phong')||new URL(location.href).searchParams.has('bep')||new URL(location.href).searchParams.has('dau');
   let busy=false;
   function screen(mode='load',draft=null){
    const start=mode==='load';
@@ -71,7 +77,7 @@ export function resume(){
     <form class="sheet" novalidate>
       <div class="tag">${start?'3 ANH EM':'BƯỚC 2 / 2'}</div>
       <h1>${start?'Chào bạn!':'Tạo tài khoản'}</h1>
-      <p class="subtitle">${start?(invite?'Đăng nhập để vào phòng của bạn bè.':'Máy chủ mới · Tạo tài khoản để bắt đầu lại.'):'Nhân vật '+genders[draft.hero]+' · Có thể đổi tên hiển thị sau.'}</p>
+      <p class="subtitle">${start?(invite?'Đăng nhập để vào phòng của bạn bè.':'Hẹn bạn bè cùng chơi trên đảo mây.'):'Nhân vật '+genders[draft.hero]+' · Có thể đổi tên hiển thị sau.'}</p>
       ${pin}
       ${pinBox('gamePass','Mật khẩu 6 số')}
       ${start?'':pinBox('repeatPass','Nhập lại mật khẩu')}
@@ -80,8 +86,16 @@ export function resume(){
       ${start?'<button type="button" id="createGame" class="sea">'+symbol('add')+' Tạo tài khoản mới</button><div class="gateLinks"><button type="button" id="playLocal">Chơi trên máy</button>'+installButton+'</div>':'<button type="button" id="goBack">'+symbol('prev')+' Quay lại</button>'}
     </form></section>`;
    $('#mark').append(brand);
-   if(start){trio($('.pair'));bindInstall(root);$('#playLocal').onclick=()=>location.assign(location.pathname+'?may=1')}else portrait3d($('canvas'),draft?.hero||0,draft?.look||player().look);
-   function edit(){createPlayer(root,draft,()=>screen(),u=>screen('new',u))}
+   if(start){welcome($('.pair'));bindInstall(root);$('#playLocal').onclick=()=>location.assign(location.pathname+'?may=1')}else import('./doll.js').then(({portrait3d})=>{if($('canvas'))portrait3d($('canvas'),draft?.hero||0,draft?.look||player().look)}).catch(()=>{});
+   async function edit(){
+    if(busy)return;
+    busy=true;
+    try{
+     const {createPlayer}=await creator();
+     createPlayer(root,draft,()=>screen(),u=>screen('new',u))
+    }catch{warn('Không tải được phòng tạo nhân vật. Hãy thử lại.')}
+    finally{busy=false}
+   }
    if(!start&&draft?.name)$('#accountName').value=draft.name;
    if(start)$('#createGame').onclick=edit;
    else $('#goBack').onclick=edit;
@@ -155,10 +169,10 @@ export function playerCloud({user,toast,panel,act}){
    if(dirty)cache();else remove(cacheKey);
    update(dirty?'Đang lưu…':'Đã lưu trên máy chủ')
   }).catch(e=>{
-   conflict=e.status===409;
+   conflict=e.status===409||e.status===422;
    if(conflict)serverRev=e.rev;
    if(e.status===401)expired=true;
-   update(conflict?'Máy khác đã lưu bản mới. Chọn bản muốn giữ.':e.status?e.message:'Đã lưu tạm. Đang chờ kết nối.');
+   update(e.status===422?e.message:conflict?'Máy khác đã lưu bản mới. Chọn bản muốn giữ.':e.status?e.message:'Đã lưu tạm. Đang chờ kết nối.');
    if(!e.status||e.status>=500)timer=setTimeout(upload,16000)
   }).finally(()=>{inFlight=null;if(!conflict&&last!==snap)timer=setTimeout(upload,500)});
   return inFlight
@@ -177,7 +191,15 @@ export function playerCloud({user,toast,panel,act}){
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){save();upload()}});
  update(status);if(conflict)setTimeout(account,50);if(dirty&&!conflict)timer=setTimeout(upload,650);
- return {save,actions:{account,reenter:()=>location.reload(),flush:async()=>{await flush();account()},
+ return {save,
+  async beforePayment(){
+   await flush();
+   if(conflict||expired)throw Object.assign(Error('Kiểm tra lưu trong Tài khoản rồi mở lại bếp.'),{status:412});
+   if(dirty)throw Error('Đang chờ lưu');
+   return rev
+  },
+  confirmPayment(next){rev=Math.max(rev,next)},
+  actions:{account,reenter:()=>location.reload(),flush:async()=>{await flush();account()},
   signout:async()=>{await flush();if(dirty){account();toast('Chờ lưu xong trước khi thoát nhé.');return}location.reload()},
   chooseLocal:async()=>{
    if(!confirm('Dùng tiến độ trên máy này thay cho bản đã lưu trên máy chủ?'))return;

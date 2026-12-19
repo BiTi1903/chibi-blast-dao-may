@@ -1,4 +1,4 @@
-@font-face{font-family:Nunito;src:url(art/nunito.ttf)}@font-face{font-family:Text;src:url(art/bold.ttf)}@font-face{font-family:Titan;src:url(art/titan.ttf)}
+@font-face{font-family:Nunito;src:url(art/nunito.woff2);font-display:swap}@font-face{font-family:Text;src:url(art/bold.woff2);font-display:swap}@font-face{font-family:Titan;src:url(art/titan.woff2);font-display:swap}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--ink:#0c2347;--sky:#caefff;--gold:#ffd420;--u:min(1vw,1.7dvh);--pad:max(2.7vw,(100vw - 172dvh)/2);--round:calc(1.5 * var(--u));--shadow:0 .28em 0 #071c42,0 .45em .8em #1d376645;--navy:linear-gradient(146deg,#235b9ef7,#102752f7)}
 body{margin:0;font:clamp(15px,1.26vw,24px)/1.25 Nunito,sans-serif;background:#52caff;color:white;user-select:none;overflow:hidden}

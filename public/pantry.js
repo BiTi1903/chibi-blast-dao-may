@@ -79,7 +79,6 @@ export function operate(s,seat,c,now){
  const between=(n,a,b)=>Math.max(a,Math.min(b,Number(n)||0));
  const point={x:+between(c.x,-5.53,5.53).toFixed(3),z:+between(c.z,-4.9,4.9).toFixed(3)};
  const error=msg=>({error:msg});
- const zone=cell(point.x,point.z);
  const table=s.tables.find(t=>t.i===c.i&&now>=t.arrive);
  switch(c.type){
   case 'layout': {

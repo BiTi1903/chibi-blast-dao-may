@@ -1,8 +1,8 @@
-import {valid,take,stepList,title} from './shop.js';
-import {earned,rewardFor,put} from './recipes.js';
-import {label,stickers} from './touch.js';
-import {thumb,renderFood,inks,straws} from './food-art.js';
-import {ic} from './art.js';
+import {valid,take,stepList,title} from '../../../public/shop.js';
+import {earned,rewardFor,put} from '../../../public/recipes.js';
+import {label,stickers,cupStyle} from './touch.js';
+import {thumb,renderFood,inks,straws} from '../../../public/food-art.js';
+import {ic} from '../../../public/art.js';
 const names={stock:'Lấy nguyên liệu',knead:'Nhào bột',roll:'Cán đế',fill:'Chọn nhân',spread:'Phết sốt',decorate:'Xếp nhân',bake:'Nướng bánh',cup:'Chọn trà',water:'Rót nước',steep:'Ủ trà',mix:'Pha vị',pour:'Rót vào bình',shake:'Lắc trà',decant:'Rót ra ly',finish:'Trang trí',ready:'Giao món'};
 const tools={flour:'🌾',water:'💧',yeast:'🫙',salt:'🧂',cup:'🥛',milk:'🥛',ice:'🧊',sugar:'🍯',cheese:'🧀',kettle:'🫖',spoon:'🥄',tea:'🧋',shaker:'🥤',leaf0:'🍂',leaf1:'🍃',leaf2:'🌿',leaf3:'🌼'};
 const nums=['①','②','③','④','⑤','⑥'];
@@ -51,9 +51,7 @@ export function quickUse(j,k,user,api){
   else if(k.startsWith('syrup'))d.syrup=d.syrup===+k.slice(5)?0:+k.slice(5);
   else if(!take(j,k,user))return false
  }else if(s==='finish'){
-  if(k.startsWith('straw')){j.style=true;d.strawKind=+k.slice(5)}
-  else if(k.startsWith('tint'))d.straw=+k.slice(4);
-  else if(k.startsWith('print'))d.pattern=+k.slice(5);
+  if(cupStyle(j,d,k)){api.update();return true}
   else if(stickers.includes(k)&&d.stickers.length<40)d.stickers.push({k,x:0,y:436,size:1.15,a:0});
   else return false
  }else return false;

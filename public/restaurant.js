@@ -1,9 +1,9 @@
 import {handCatalog,wornHands,handIndices} from './hand-fashion.js';
 import * as T from './three.module.min.js';
 import {studio,group} from './models.js';
-import {gameSurface,followPose} from './render.js';
+import {gameSurface,followPose,lowPower} from './render.js';
 import {hand,animateHand,food,height,radius,liquid,tint,utensil,displayRack,rackSilhouette,worktop,spoutOf} from './pantry-art.js';
-import {pitch,center,surface,cell,carried,rackKeys,rackStock,ingredient,counters,furniture,specials} from './pantry.js';
+import {center,surface,cell,carried,rackKeys,rackStock,ingredient,counters,furniture,specials} from './pantry.js';
 import {initialLook} from './player.js';
 
 const cream=0xffefd7,coral=0xf67351,dark=0x4a2927,mint=0x2f998d,oak=0xd98e54,gold=0xffbb38;
@@ -54,7 +54,7 @@ function roomArt(scene,S){
 }
 function buildFurniture(layout,parent,S,orders,racks,shelves){
  shelves.length=racks.length=0;
- const {box,cyl,ball,label,batch,plant,shade}=S;
+ const {box,cyl,label,batch,plant,shade}=S;
  layout.forEach((k,i)=>{
   if(k==='.')return;
   const {x,z}=center(i),g=group(parent,x,0,z);
@@ -127,6 +127,11 @@ export function restaurant({root,user,read,aim,tap,head}){
  const sun=new T.DirectionalLight(0xffefd6,1.92);sun.position.set(-5,9,4);
  scene.add(sun,new T.HemisphereLight(0xfff9f0,0xf7dfd2,2.04));
  roomArt(scene,S);
+ const economy=lowPower();
+ const tickets=root.querySelector('.panOrders');
+ let ticketEdge=0,ticketBottom=0;
+ const ticketObserver=new ResizeObserver(()=>{const r=tickets.getBoundingClientRect();ticketEdge=r.right;ticketBottom=r.bottom});
+ ticketObserver.observe(tickets);
  const racks=[],shelves=[],fixed=group(scene),models=new Map(),patrons=new Map(),actors=new Map(),arms=[];
  let worn='';
  const gesture=group(cam),tool={knife:utensil('knife'),spoon:utensil('spoon')};
@@ -207,7 +212,11 @@ export function restaurant({root,user,read,aim,tap,head}){
     el.dataset.status=status;el.dataset.order=t.order;head(n,t,el,status)
    }
    el.hidden=q.z>=1||q.z<0||Math.abs(q.x)>1||Math.abs(q.y)>1;
-   if(!el.hidden)el.style.transform='translate(-50%,-90%) translate('+clamp((q.x+1)*width/2,36,width-36)+'px,'+clamp((1-q.y)*heightPx/2,100,heightPx-45)+'px)'
+   if(!el.hidden){
+    const x=clamp((q.x+1)*width/2,40,width-40);
+    const top=x<ticketEdge+40?ticketBottom+64:114;
+    el.style.transform='translate(-50%,-90%) translate('+x+'px,'+clamp((1-q.y)*heightPx/2,top,heightPx-60)+'px)'
+   }
   }
   for(const [i,p] of patrons)if(!live.has(i)){drop(p.g);p.bubble.remove();patrons.delete(i)}
   for(const [id,m] of models)if(!ids.has(id)){drop(m.g);models.delete(id)}
@@ -282,7 +291,7 @@ export function restaurant({root,user,read,aim,tap,head}){
  function loop(ts){
   frame=requestAnimationFrame(loop);
   if(document.hidden||document.querySelector('dialog[open]')){keys.clear();return}
-  if(renderer.cpu&&ts-last<45)return;
+  if(ts-last<(renderer.cpu?45:economy?30:0))return;
   const cw=canvas.clientWidth,ch=canvas.clientHeight;
   if(!cw||!ch)return;
   dt=Math.min(.075,(ts-last)/1000);last=ts;
@@ -371,7 +380,7 @@ export function restaurant({root,user,read,aim,tap,head}){
    pour.position.lerpVectors(a,b,.5);pour.scale.y=a.distanceTo(b);pour.quaternion.setFromUnitVectors(vec(0,1,0),b.sub(a).normalize());
    pour.material=S.mat(tint(held.parts[0].id))
   }
-  const range=renderer.cpu||user.graphics==='speed'?1.9:user.graphics==='detail'?3.9:2.55;
+  const range=renderer.cpu||economy?1.9:user.graphics==='detail'?3.9:2.55;
   for(const rack of shelves){
    const cutoff=range+(rack.near.visible?.32:0);
    rack.near.visible=(rack.x-cam.position.x)**2+(rack.z-cam.position.z)**2<cutoff**2;
@@ -381,7 +390,7 @@ export function restaurant({root,user,read,aim,tap,head}){
  }
  frame=requestAnimationFrame(loop);
  return {at,pick,third:()=>third,toggle:()=>third=!third,pouring:v=>pouring=v,action:k=>{anim=k;start=performance.now()},
-  stop(){events.abort();cancelAnimationFrame(frame);S.dispose(scene);renderer.dispose();renderer.forceContextLoss()}}
+  stop(){ticketObserver.disconnect();events.abort();cancelAnimationFrame(frame);S.dispose(scene);renderer.dispose();renderer.forceContextLoss()}}
 }
 
 export {tint};

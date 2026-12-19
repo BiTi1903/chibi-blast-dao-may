@@ -1,8 +1,8 @@
 // The game needs an internet connection for all player and room state.
 // Only reusable public images and fonts are cached. Code always comes from the server.
-const prefix='anh3-art-', cacheName=prefix+'4';
+const prefix='anh3-art-', cacheName=prefix+'5';
 const offline='/app/offline.html';
-const warm=[offline,'/app/anh3-180.png','/app/anh3-192.png','/art/coast.webp','/art/bold.ttf','/art/nunito.ttf','/art/titan.ttf'];
+const warm=[offline,'/app/anh3-180.png','/app/anh3-192.png','/art/coast.webp','/art/bold.woff2','/art/nunito.woff2','/art/titan.woff2'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(warm)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(const name of await caches.keys())if(name.startsWith(prefix)&&name!==cacheName)await caches.delete(name);
@@ -21,7 +21,7 @@ self.addEventListener('fetch',event=>{
    })
   }));return
  }
- if(u.search||!/^\/(art|app)\/[a-z0-9-]+\.(png|ttf|webp)$/i.test(u.pathname))return;
+ if(u.search||!/^\/(art|app)\/[a-z0-9-]+\.(png|woff2|webp)$/i.test(u.pathname))return;
  const update=caches.open(cacheName).then(async cache=>{
   const res=await fetch(req);
   if(res.ok&&res.type==='basic'&&!res.redirected&&/^(image|font|application\/octet-stream)/.test(res.headers.get('Content-Type')||'')){

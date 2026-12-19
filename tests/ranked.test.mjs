@@ -5,15 +5,14 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {issueSession,siteKey} from '../worker/access.js';
 import {room} from '../worker/index.js';
 import {duelApi} from '../worker/ranked.js';
-import {card} from '../public/service.js';
-import {pack} from '../public/cafe-net.js';
+import {card} from './fixtures/legacy/service.js';
 import {side,winningLine} from '../public/caro.js';
 import {recover,remix} from '../public/collection.js';
 import {options,lookFor,cleanLook} from '../public/closet.js';
 import {player} from '../public/player.js';
 import {items,selected,access} from '../public/wardrobe.js';
 import {begin,route,progress} from '../public/shop.js';
-import {racks} from '../public/touch.js';
+import {racks} from './fixtures/legacy/touch.js';
 const db=new DatabaseSync(':memory:');
 for(const name of readdirSync('drizzle').filter(x=>x.endsWith('.sql')).sort())db.exec(readFileSync('drizzle/'+name,'utf8'));
 const DB={prepare(q){const s=db.prepare(q);return {bind(...v){return {first:()=>s.get(...v),run:()=>s.run(...v)}}}}};
@@ -56,18 +55,8 @@ test('Online Caro validates turns, rejects strangers, scores once and switches s
  assert.equal(next.winner,null);assert.equal(next.turn,1);assert.notEqual(next.mid,mid);
  await call(0,'leave',{code,mid:next.mid});assert.equal((await call(1,'rank',{kind:'caro'})).rows[0].games,1)
 });
-for(const kind of ['pizza','tea'])test(kind+' same-order servers accept only completed matching dishes',async()=>{
- const {code,mid}=await call(0,'create',{kind}),id={code,mid};
- await call(1,'join',{code});await call(1,'ready',id);
- const s=await call(0,'ready',id);
- const dish=pack(card(kind,s.order).d);
- await call(0,'serve',{...id,dish},409);
- db.prepare("UPDATE duels SET state=json_set(state,'$.start',?) WHERE code=?").run(Date.now()-5000,code);
- await call(0,'serve',{...id,dish:pack(card(kind==='pizza'?'tea':'pizza',0).d)},400);
- const a=await call(0,'serve',{...id,dish});assert.equal(a.plates[0].stars,5);
- await call(0,'serve',{...id,dish},409);
- const b=await call(1,'serve',{...id,dish});assert.ok([0,-1].includes(b.winner));
- assert.equal((await call(1,'rank',{kind:'bep'})).rows.length,2)
+for(const kind of ['pizza','tea'])test('Retired '+kind+' duels cannot be opened or matched',async()=>{
+ for(const op of ['create','find'])await call(0,op,{kind},400)
 });
 test('Arena results bind to the original room accounts and do not duplicate on sync',async()=>{
  const h=await call(0,'create',{},200,room),id={code:h.code,me:0,token:h.token};
@@ -92,7 +81,7 @@ test('Retired outfits, saved sets and surprise outfits preserve skin, body, leve
 });
 test('Both kitchen tap paths run from empty ingredients to serving, with a valid hint at every step',async()=>{
  globalThis.Image=class{decode(){return Promise.resolve()}};
- const {quickUse,stepText}=await import('../public/quick-cook.js');
+ const {quickUse,stepText}=await import('./fixtures/legacy/quick-cook.js');
  for(const kind of ['pizza','tea']){
   const j=begin(kind),count={knead:4,roll:4,water:2,steep:4,pour:2,shake:4,decant:2};
   let served=false;
@@ -122,7 +111,7 @@ test('Maze winner and opponent score once even if the client resends finish',asy
 });
 test('First shelf prioritizes the order but keeps the same stock and respects manual arrangement',()=>{
  // All pizzas and teas can be completed without searching for the sauce, base or main flavor.
- return import('../public/touch.js').then(({controls})=>{
+ return import('./fixtures/legacy/touch.js').then(({controls})=>{
   for(const kind of ['tea','pizza'])for(let i=0;i<12;i++){
    const j=begin(kind);j.target=card(kind,i);
    const {d}=j.target,user={};
