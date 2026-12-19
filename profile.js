@@ -1,9 +1,14 @@
-import {installButton,bindInstall} from './mobile.js?v=304be214ad49';
-import {symbol} from './symbols.js?v=304be214ad49';
-import {player,genders} from './player.js?v=304be214ad49';
-import {createPlayer,trio} from './creator.js?v=304be214ad49';
-import {portrait3d} from './doll.js?v=304be214ad49';
-
+import {installButton,bindInstall} from './mobile.js?v=b5fda7cd0f41';
+import {symbol} from './symbols.js?v=b5fda7cd0f41';
+import {player} from './player.js?v=b5fda7cd0f41';
+function creator(){return import('./creator.js?v=b5fda7cd0f41')}
+function welcome(root){
+ for(const [n,c] of [...root.children].entries()){
+  const image=new Image();
+  image.onload=()=>c.getContext('2d').drawImage(image,0,0);
+  image.src='art/welcome-'+n+'.webp'
+ }
+}
 const read=(k,def=null)=>{try{return JSON.parse(localStorage.getItem(k))??def}catch{return def}};
 const remove=k=>{try{localStorage.removeItem(k)}catch{}};
 let session='',rev=0,dirty=false,status='',inFlight,timer,last='',cacheKey='',conflict=false,serverRev=0,expired=false;
@@ -38,26 +43,26 @@ function activate(r){
 }
 export const offline=location.hostname==='appassets.androidplatform.net'||new URL(location.href).searchParams.has('may');
 if(offline)document.body.classList.add('offline3');
-export let firstVisit=false;
 const localKey='anh3.d1.local.v1';
 export function resume(){
- return new Promise(resolve=>{
+ return new Promise((resolve,reject)=>{
   const root=document.querySelector('#gate'),brand=document.querySelector('#brand');
   const $=s=>root.querySelector(s);
   if(offline){
    const old=read(localKey);
    if(old){root.remove();resolve(player(old));return}
-   const create=()=>{
+   const create=async()=>{
+    const {createPlayer}=await creator();
     createPlayer(root,null,()=>{root.querySelector('#firstName')?.focus()},u=>{
-     firstVisit=true;u.heroNames={[u.hero]:u.name};root.remove();resolve(player(u))
+     u.heroNames={[u.hero]:u.name};root.remove();resolve(player(u))
     });
     $('#choosePin').textContent='Vào chơi';
     $('#returnGate').hidden=true;
     $('.firstTitle span').textContent='3 Anh Em'
    };
-   create();return
+   create().catch(reject);return
   }
-  const invite=new URL(location.href).searchParams.has('phong');
+  const invite=new URL(location.href).searchParams.has('phong')||new URL(location.href).searchParams.has('bep')||new URL(location.href).searchParams.has('dau');
   let busy=false;
   function screen(mode='load',draft=null){
    const start=mode==='load';
@@ -69,19 +74,27 @@ export function resume(){
      <div class="pair${start?' triple':' single'}" role="img" aria-label="${start?'Ba nhân vật, một nam và hai nữ':'Nhân vật bạn chọn'}">${'<canvas width="480" height="500"></canvas>'.repeat(start?3:1)}</div>
     </div>
     <form class="sheet" novalidate>
-      <div class="tag">${start?'3 ANH EM':'BƯỚC 2 / 2'}</div>
+
       <h1>${start?'Chào bạn!':'Tạo tài khoản'}</h1>
-      <p class="subtitle">${start?(invite?'Đăng nhập để vào phòng của bạn bè.':'Máy chủ mới · Tạo tài khoản để bắt đầu lại.'):'Nhân vật '+genders[draft.hero]+' · Có thể đổi tên hiển thị sau.'}</p>
+      ${start&&invite?'<p class="subtitle">Đăng nhập để vào phòng</p>':''}
       ${pin}
       ${pinBox('gamePass','Mật khẩu 6 số')}
       ${start?'':pinBox('repeatPass','Nhập lại mật khẩu')}
       <p role="alert" class="warn"></p>
       <button type="submit" class="sun">${symbol(start?'enter':'lock')}${start?'Vào chơi':'Tạo tài khoản'} </button>
-      ${start?'<button type="button" id="createGame" class="sea">'+symbol('add')+' Tạo tài khoản mới</button><div class="gateLinks"><button type="button" id="playLocal">Chơi trên máy</button>'+installButton+'</div>':'<button type="button" id="goBack">'+symbol('prev')+' Quay lại</button>'}
+      ${start?'<button type="button" id="createGame" class="sea">'+symbol('add')+' Tạo tài khoản</button><div class="gateLinks"><button type="button" id="playLocal">Chơi trên máy</button>'+installButton+'</div>':'<button type="button" id="goBack">'+symbol('prev')+' Quay lại</button>'}
     </form></section>`;
    $('#mark').append(brand);
-   if(start){trio($('.pair'));bindInstall(root);$('#playLocal').onclick=()=>location.assign(location.pathname+'?may=1')}else portrait3d($('canvas'),draft?.hero||0,draft?.look||player().look);
-   function edit(){createPlayer(root,draft,()=>screen(),u=>screen('new',u))}
+   if(start){welcome($('.pair'));bindInstall(root);$('#playLocal').onclick=()=>location.assign(location.pathname+'?may=1')}else import('./doll.js?v=b5fda7cd0f41').then(({portrait3d})=>{if($('canvas'))portrait3d($('canvas'),draft?.hero||0,draft?.look||player().look)}).catch(()=>{});
+   async function edit(){
+    if(busy)return;
+    busy=true;
+    try{
+     const {createPlayer}=await creator();
+     createPlayer(root,draft,()=>screen(),u=>screen('new',u))
+    }catch{warn('Không tải được phòng tạo nhân vật. Hãy thử lại.')}
+    finally{busy=false}
+   }
    if(!start&&draft?.name)$('#accountName').value=draft.name;
    if(start)$('#createGame').onclick=edit;
    else $('#goBack').onclick=edit;
@@ -109,7 +122,6 @@ export function resume(){
      const r=await api(start?'load':'new',payload);
      const user=activate(r);
      document.querySelector('#tools').before(brand);
-     firstVisit=!start;
      root.remove();resolve(user)
     }catch(error){
      warn(error.status?error.message:'Không kết nối được với máy chủ lưu game. Hãy thử lại.');
@@ -155,10 +167,10 @@ export function playerCloud({user,toast,panel,act}){
    if(dirty)cache();else remove(cacheKey);
    update(dirty?'Đang lưu…':'Đã lưu trên máy chủ')
   }).catch(e=>{
-   conflict=e.status===409;
+   conflict=e.status===409||e.status===422;
    if(conflict)serverRev=e.rev;
    if(e.status===401)expired=true;
-   update(conflict?'Máy khác đã lưu bản mới. Chọn bản muốn giữ.':e.status?e.message:'Đã lưu tạm. Đang chờ kết nối.');
+   update(e.status===422?e.message:conflict?'Máy khác đã lưu bản mới. Chọn bản muốn giữ.':e.status?e.message:'Đã lưu tạm. Đang chờ kết nối.');
    if(!e.status||e.status>=500)timer=setTimeout(upload,16000)
   }).finally(()=>{inFlight=null;if(!conflict&&last!==snap)timer=setTimeout(upload,500)});
   return inFlight
@@ -177,7 +189,15 @@ export function playerCloud({user,toast,panel,act}){
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){save();upload()}});
  update(status);if(conflict)setTimeout(account,50);if(dirty&&!conflict)timer=setTimeout(upload,650);
- return {save,actions:{account,reenter:()=>location.reload(),flush:async()=>{await flush();account()},
+ return {save,
+  async beforePayment(){
+   await flush();
+   if(conflict||expired)throw Object.assign(Error('Kiểm tra lưu trong Tài khoản rồi mở lại bếp.'),{status:412});
+   if(dirty)throw Error('Đang chờ lưu');
+   return rev
+  },
+  confirmPayment(next){rev=Math.max(rev,next)},
+  actions:{account,reenter:()=>location.reload(),flush:async()=>{await flush();account()},
   signout:async()=>{await flush();if(dirty){account();toast('Chờ lưu xong trước khi thoát nhé.');return}location.reload()},
   chooseLocal:async()=>{
    if(!confirm('Dùng tiến độ trên máy này thay cho bản đã lưu trên máy chủ?'))return;

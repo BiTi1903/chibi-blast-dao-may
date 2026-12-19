@@ -49,6 +49,18 @@ export const surface=k=>k==='table'?.77:k==='seat'?.51:k==='.'?0:1;
 export function cell(x,z){
  return Math.max(0,Math.min(8,Math.round(x/pitch+4)))+9*Math.max(0,Math.min(7,Math.round(z/pitch+3.5)))
 }
+// Each station faces a reachable aisle, including after moving it to a side wall.
+export function facing(layout,i){
+ const from=center(i);
+ const options=[[0,1],[1,0],[0,-1],[-1,0]];
+ return options.map(([x,z],turn)=>{
+  const j=i+x+9*z;
+  const valid=Math.abs(i%9-j%9)<=1&&j>=0&&j<72;
+  const open=valid&&layout[j]==='.';
+  const chair=valid&&layout[i]==='table'&&layout[j]==='seat';
+  return {turn,x,z,j,chair,score:chair?30:open?10-(x*from.x+z*from.z): -100}
+ }).sort((a,b)=>b.score-a.score)[0]
+}
 export function startRoom(mode,now=0){
  const layout=defaultLayout();
  return {mode:mode==='serve'?'serve':'free',layout,items:[],next:1,tables:layout.map((k,i)=>k==='table'?{i,order:[0,1,2,3][[19,25,46,52].indexOf(i)],arrive:now+[19,25,46,52].indexOf(i)*3500}:null).filter(Boolean)}
@@ -72,6 +84,11 @@ function validLayout(a){
  for(const i of reached)for(const j of [i-9,i+9,i-1,i+1])if(a[j]==='.'&&Math.abs(j%9-i%9)<=1)reached.add(j);
  return a.every((k,i)=>k==='.'?reached.has(i):k==='plant'||[i-9,i+9,i-1,i+1].some(j=>reached.has(j)&&Math.abs(j%9-i%9)<=1))
 }
+export function dishRadius(o){
+ if(o.kind==='cup')return [.115,.126,.104][o.style]||.115;
+ if(o.kind==='pizza'||o.kind==='cake')return (o.size||30)/100;
+ return .072
+}
 export function carried(state,seat){return state.items.find(o=>o.by===seat)}
 export function operate(s,seat,c,now){
  const held=carried(s,seat),id=c.id,o=s.items.find(a=>a.id===id&&a.by==null);
@@ -79,12 +96,12 @@ export function operate(s,seat,c,now){
  const between=(n,a,b)=>Math.max(a,Math.min(b,Number(n)||0));
  const point={x:+between(c.x,-5.53,5.53).toFixed(3),z:+between(c.z,-4.9,4.9).toFixed(3)};
  const error=msg=>({error:msg});
- const zone=cell(point.x,point.z);
  const table=s.tables.find(t=>t.i===c.i&&now>=t.arrive);
  switch(c.type){
   case 'layout': {
    if(!validLayout(c.layout))return error('Giữ lối đi thông suốt, 1–8 bàn ăn và ô xuất phát trống.');
    if(s.tables.some(t=>t.rating&&c.layout[t.i]!=='table'))return error('Chờ khách ăn xong và nhặt vàng trước khi dời bàn.');
+   if(s.items.some(o=>o.by==null&&c.layout[cell(o.x,o.z)]!==s.layout[cell(o.x,o.z)]))return error('Nhặt món trên ô cần dời trước.');
    s.layout=c.layout.slice();
    s.tables=s.layout.flatMap((k,i)=>k!=='table'?[]:[s.tables.find(t=>t.i===i)||{i,order:i%specials.length,arrive:now}]);
    return {}
@@ -107,7 +124,18 @@ export function operate(s,seat,c,now){
    erase(held);return {};
   case 'place':
    if(!held)return error('Chọn món hoặc nguyên liệu trước.');
-   Object.assign(held,point,{by:null});return {};
+   {
+    const i=cell(point.x,point.z),k=s.layout[i];
+    if(k==='plant'||rackKeys.includes(k)||k==='oven')return error('Hãy đặt lên bàn trống.');
+    if(k!=='.'){
+     const r=dishRadius(held),mid=center(i),side=facing(s.layout,i);
+     const room=(axis,dir)=>between(point[axis]-mid[axis],r-.52+Math.max(0,dir)*.20,.52-r+Math.min(0,dir)*.20);
+     const counter=Object.hasOwn(counters,k);
+     for(const axis of ['x','z'])point[axis]=mid[axis]+room(axis,counter?side[axis]:0);
+    }
+    if(s.items.some(a=>a.by==null&&a.kind!=='spill'&&Math.hypot(point.x-a.x,point.z-a.z)<dishRadius(held)+dishRadius(a)))return error('Chỗ này đã có món.');
+    Object.assign(held,point,{by:null});return {}
+   }
   case 'apply':{
    if(!held||held.kind!=='part')return error('Hãy cầm một nguyên liệu.');
    const part=held.parts[0],pour=drinks.includes(part.id);
@@ -116,7 +144,7 @@ export function operate(s,seat,c,now){
    let spill=amount,intoDish=false,dx=0,dz=0;
    if(o&&['cup','pizza','cake'].includes(o.kind)&&!o.lid&&o.parts.length<48){
     dx=point.x-o.x;dz=point.z-o.z;
-    if(Math.hypot(dx,dz)<=(o.kind==='cup'?[.115,.126,.104][o.style]:o.size/100)){
+    if(Math.hypot(dx,dz)<=dishRadius(o)){
      intoDish=true;
      spill=o.kind==='cup'?Math.max(0,amount+o.parts.reduce((t,a)=>t+a.amount,0)-o.size):0
     }

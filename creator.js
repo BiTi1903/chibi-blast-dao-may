@@ -1,8 +1,8 @@
-import {choose,items} from './wardrobe.js?v=304be214ad49';
-import {symbol} from './symbols.js?v=304be214ad49';
-import {genders,choices,initialLook,player} from './player.js?v=304be214ad49';
-import {options,starterChoices} from './closet.js?v=304be214ad49';
-import {stage,portrait3d} from './doll.js?v=304be214ad49';
+import {choose,items} from './wardrobe.js?v=b5fda7cd0f41';
+import {symbol} from './symbols.js?v=b5fda7cd0f41';
+import {genders,choices,initialLook,player} from './player.js?v=b5fda7cd0f41';
+import {options,starterChoices} from './closet.js?v=b5fda7cd0f41';
+import {stage} from './doll.js?v=b5fda7cd0f41';
 
 const tabs=[
  ['Da','skin',15],['Tóc','hair',7,8],['Mặt','face',12,10,11,13,40],
@@ -14,19 +14,6 @@ const frames={37:[1.28,.58],13:[1.22,.4],7:[1.31,.74],9:[1.32,.62],10:[1.27,.43]
 const iconsForView=list=>list.map(([k,label])=>'<button type="button" data-camera="'+k+'" aria-label="'+label+'" title="'+label+'">'+symbol(k)+'</button>').join('');
 const paint=n=>'#'+n.toString(16).padStart(6,'0');
 const pressed=b=>' aria-pressed="'+b+'"';
-export function trio(root){
- for(const [i,hero] of [0,1,0].entries()){
-  const look=initialLook(hero);
-  for(const slot of [19,20,29,30,31])look[slot]=0;
-  if(i===2){
-   look[7]=3;look[8]=3;look[15]=7;look[21]=1;look[22]=5;look[23]=3;look[46]=5;look[47]=5;look[48]=3
-  }
-  look[37]=[2,0,6][i];look[38]=[2,1,4][i];
-  const canvas=root.children[i];
-  let frame=i;function draw(){if(!canvas.isConnected)return;if(frame-->0)requestAnimationFrame(draw);else portrait3d(canvas,hero,look)}
-  requestAnimationFrame(draw)
- }
-}
 export function createPlayer(root,draft,back,next){
  const u=draft||player({hero:1,name:'',followName:false});
  const fitting=new Map([[u.hero,u.look]]);
@@ -122,7 +109,7 @@ export function createPlayer(root,draft,back,next){
      (colors?'<i style="--paint:'+(swatch?paint(swatch):'linear-gradient(135deg,#e5f2ff 46%,#cf5767 46% 54%,#fff 54%)')+'"></i>'+(slot===15?label:''):'<canvas width="100" height="100" aria-hidden="true"></canvas>')+'</button>'
    }).join('')+'</div></div>'
   }).join('');
-  if(tab===3||tab===6)list.insertAdjacentHTML('beforeend','<div class="growthHint">'+symbol('lock')+' Làm nhiệm vụ để mở thêm đồ, tích vàng để mua đồ hiệu ứng.</div>');
+  if(tab===3||tab===6)list.insertAdjacentHTML('beforeend','<div class="growthHint">'+symbol('lock')+' Làm nhiệm vụ để mở thêm đồ.</div>');
   repaint();previews()
  }
  $('.sheet').onclick=e=>{
@@ -157,10 +144,10 @@ export function createPlayer(root,draft,back,next){
   file.value='';ai.disabled=true;note.textContent='Đang nhận diện trên máy…';
   const hero=u.hero;
   try{
-   const {suggest}=await import('./portrait-ai.js?v=304be214ad49'),traits=await suggest(src);
+   const {suggest}=await import('./portrait-ai.js?v=b5fda7cd0f41'),traits=await suggest(src);
    if(stopped||hero!==u.hero)return;
    beforeAI=u.look.slice();Object.assign(u.look,traits);tab=2;zoom=false;point('front');show();
-   ai.textContent='Hoàn tác AI';note.textContent='Đã tạo gợi ý. Bạn có thể chỉnh lại.'
+   ai.textContent='Hoàn tác AI';note.textContent='Đã gợi ý kiểu mới.'
   }catch(e){note.textContent=e.message?.startsWith('Ảnh')?e.message:'Thử ảnh rõ mặt, nhìn thẳng nhé.'}
   finally{ai.disabled=false}
  };

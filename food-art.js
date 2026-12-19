@@ -1,4 +1,4 @@
-import {bases,sauces,flavors} from './recipes.js?v=304be214ad49';
+import {bases,sauces,flavors} from './recipes.js?v=b5fda7cd0f41';
 // All recipes share the same coordinates, from the large cooking surface to cookbook thumbnails.
 const tau=Math.PI*2;
 export const inks=['#fff5da','#ed3226','#ffbf00','#358c44','#642c25','#f64c8c','#7751e8','#11d0e3'];
@@ -193,7 +193,7 @@ export function renderFood(el,d,cooked=false){
   g.save();g.translate((j*141%304)-139,250+(j*75)%222);g.rotate(j*.8);box(-33,-33,66,66,14,'#eeffff42','#ffffff87',4);box(-20,-23,35,7,4,'#fff8');g.restore()
  }
  if(has('caramel'))for(let i=0;i<4+2*(d.amount.caramel||1);i++)path('M'+(-182+i*(365/(3+2*(d.amount.caramel||1))))+' 229q-21 80 8 '+(100+i%4*71),null,'#96301185',25);
- const fillings=d.extras.filter(k=>!['cream','mint','caramel','oreo'].includes(k)).flatMap(k=>Array(d.amount[k]||1).fill(k));
+ const fillings=cupFillings(d);
  if(fillings.length){
   for(let j=0;j<Math.min(56,8+fillings.length*10);j++){
    const n=j%7-3,layer=Math.floor(j/7);
@@ -245,3 +245,5 @@ export function renderFood(el,d,cooked=false){
  if(cooked)for(let i=0;i<15;i++)oval(85*Math.cos(i*2.57),285+i*13,4+i%4,4+i%4,'#fff9')
 }
 
+
+export const cupFillings=d=>d.extras.filter(k=>!['cream','mint','caramel','oreo'].includes(k)).flatMap(k=>Array(d.amount[k]||1).fill(k));

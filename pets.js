@@ -1,6 +1,6 @@
 // Dimensions are in the same units as the chef. The outer transform is owned
 // by the scene, so petting and playing never displace the equipped companion.
-import * as T from './three.module.min.js?v=304be214ad49';
+import * as T from './three.module.min.js?v=b5fda7cd0f41';
 
 const cream=0xfff7df,coral=0xff7890,gold=0xffb42c,ink=0x39203b,white=0xfffaff;
 const coats=[0,cream,0xff9939,0xeff8ff,0xf74068,0xffca31,0x39d3c2,0x51489b];
@@ -29,7 +29,7 @@ function star(color){
  return new T.Mesh(geo,color)
 }
 
-export function makePet(parent,id,{group,ball,bar,cyl,ring,glow,jewel,batch,mesh}){
+export function makePet(parent,id,{group,ball,bar,cyl,ring,glow,jewel,batch,mesh},stage=0){
  const pet=group(parent);
  pet.name='pet';
  if(!coats[id])return pet;
@@ -212,9 +212,32 @@ export function makePet(parent,id,{group,ball,bar,cyl,ring,glow,jewel,batch,mesh
   ball(body,0,-.122,.006,.128,.036,.115,ribbon,16);
   jewel(body,0,-.128,.126,.025,[0,2,5,6,2,0,1,3][id],[],false)
  }
+ pet.scale.setScalar(1+.165*stage);
+ if(stage>=1){
+  ring(body,0,-.103,0,.145,.011,gold,true,18);
+  jewel(body,0,-.112,.159,.032,1+id%5,[],false)
+ }
+ if(stage>=2){
+  for(const s of sides){
+   const wing=group(body,.124*s,.004,-.081);
+   for(let j=0;j<3;j++)ball(wing,s*(.084-j*.012),.046-j*.042,0,.094-j*.009,.034,.026,j===1?0xabefff:cream,10).rotation.z=s*(.64-j*.24);
+   parts.push({part:wing,axis:'y',side:s,angle:.26,speed:5,amount:.39})
+  }
+ }
+ if(stage>=3){
+  const band=group(body,0,.258,0);
+  ring(band,0,0,0,.079,.013,gold,true,16);
+  for(let i=0;i<6;i++){
+   const t=i*Math.PI/3,x=.08*Math.sin(t),z=.08*Math.cos(t);
+   cyl(band,x,.024,z,.004,.062,gold,.036,6);
+   ball(band,x,.056,z,.012,.015,.012,i%2?coral:white,8)
+  }
+  jewel(band,0,.012,.094,.024,3,[],false);batch(band)
+ }
  for(const {part} of parts)batch(part);
  batch(eyes);batch(happy);batch(body);
- const sparks=Array.from({length:6},(_,i)=>{
+ const simple=globalThis.document?.body?.dataset?.graphics==='speed'||globalThis.navigator?.hardwareConcurrency<=4;
+ const sparks=Array.from({length:simple?4:6+stage*2},(_,i)=>{
   const glint=star(glow([0xffe983,white,0x79fff8][i%3]));
   pet.add(glint);return glint
  });
@@ -248,11 +271,11 @@ export function makePet(parent,id,{group,ball,bar,cyl,ring,glow,jewel,batch,mesh
    part.rotation[axis]=side*(angle+amount*(1+hop)*Math.sin(t*speed+hop*6+love*4))
   }
   for(const [i,glint] of sparks.entries()){
-   const a=i*Math.PI/3+t*.36;
-   const r=.261+hop*.046;
+   const a=i*2*Math.PI/sparks.length+t*.36;
+   const r=.261+hop*.046+.016*stage;
    glint.position.set(r*Math.cos(a),.027+r*.9*Math.sin(a),.045+.094*Math.sin(a*3));
    glint.rotation.z=t*.95+i;
-   glint.scale.setScalar(.007+(.023+.021*hop)*(.5+.5*Math.sin(t*4.9+i*2)))
+   glint.scale.setScalar(.007+(.023+.021*hop+.006*stage)*(.5+.5*Math.sin(t*4.9+i*2)))
   }
   for(const [i,h] of hearts.entries()){
    h.visible=loving;
