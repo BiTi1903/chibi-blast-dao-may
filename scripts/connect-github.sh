@@ -62,6 +62,6 @@ cloud iam service-accounts add-iam-policy-binding "$runtime" \
   --member="$member" --role=roles/iam.serviceAccountUser --quiet >/dev/null
 cloud iam service-accounts add-iam-policy-binding "$account" --role=roles/iam.workloadIdentityUser \
   --member="principalSet://iam.googleapis.com/projects/$number/locations/global/workloadIdentityPools/$pool/attribute.repository_id/$repo_id" --quiet >/dev/null
-echo 'Đã liên kết. Đợi quyền có hiệu lực rồi đặt biến CHIBI_CLOUD_RUN=true và chạy Chibi release trên main.'
-echo "https://github.com/$repo/settings/variables/actions"
+echo 'Đã cấp quyền Google Cloud. Đợi IAM có hiệu lực, rồi push main hoặc chạy Chibi release trên main.'
+echo 'Không cần tạo biến GitHub. Hãy kiểm tra kết quả của cả backend và pages.'
 echo "https://github.com/$repo/actions/workflows/release.yml"

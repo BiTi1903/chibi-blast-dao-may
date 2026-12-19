@@ -68,3 +68,24 @@ test('The shared target remains the existing Chibi service across developer envi
  assert.ok(release.includes('projects/'+target.number+'/locations/global/workloadIdentityPools/'));
  assert.ok(release.includes('chibi-release@'+target.project+'.iam.gserviceaccount.com'));
 });
+test('Only the original server permits a web release during pending cloud authorization',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'chibi-legacy-'));
+ try{
+  const output=join(dir,'output');
+  for(const [status,data,expected] of [
+   [200,{protocol:2},false],[503,{error:'unavailable'},false],[400,{error:'other'},false],
+   [400,{protocol:2,error:'Mã phòng gồm 6 ký tự.'},false],[400,{error:'Mã phòng gồm 6 ký tự.'},true]
+  ]){
+   writeFileSync(output,'');
+   const code=`globalThis.fetch=async(url,init)=>{
+    if(!url.endsWith('/api/room')||JSON.parse(init.body).op!=='capabilities')throw Error('Unexpected request');
+    return Response.json(${JSON.stringify(data)},{status:${status}})
+   };await import('./scripts/check-legacy-release.mjs')`;
+   const r=spawnSync(process.execPath,['--input-type=module','-e',code],{
+    env:{GITHUB_OUTPUT:output,GITHUB_STEP_SUMMARY:join(dir,'summary')},encoding:'utf8'
+   });
+   assert.equal(r.status===0,expected,r.stderr);
+   assert.equal(readFileSync(output,'utf8'),expected?'legacy=true\n':'');
+  }
+ }finally{rmSync(dir,{recursive:true,force:true})}
+});
