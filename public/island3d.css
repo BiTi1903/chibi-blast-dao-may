@@ -501,10 +501,26 @@ body[data-theme=ocean] .handMirror{background:radial-gradient(ellipse at 50% 43%
  .kitchenMood[data-kind=kiss] svg{animation:kissFloat 1.24s ease-out infinite}
  @keyframes kissFloat{from{transform:translateY(18px) scale(.5)}to{transform:translate(18px,-24px) scale(1.2);opacity:0}}
 }
+#modal.bloomChoice{width:min(94vw,560px)}
+#modal.bloomChoice h2{font-size:clamp(17px,4.8vw,22px)}
+#modal.bloomChoice p{margin:10px 0 4px;text-align:center;font-size:13px}
 .bloomMaps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.bloomMaps button{display:flex;flex-direction:column;font:15px Nunito;padding:8px;gap:3px;border-radius:14px}
-.bloomMaps small{font-size:12px}
-.bloomMaps i{height:42px;width:100%;border:4px solid var(--sea);border-radius:9px;background:radial-gradient(circle,var(--petal) 12%,var(--bush) 14% 32%,transparent 34%) 0 0/36px 36px,radial-gradient(circle,var(--rock) 32%,transparent 34%) 18px 18px/36px 36px,var(--sand)}
+.bloomMaps button{display:flex;flex-direction:column;font:15px Nunito;padding:6px;gap:4px;border-radius:14px}
+.bloomMaps small{font-size:12px;display:block}
+.bloomMaps canvas{width:100%;height:clamp(46px,10dvh,90px);border:3px solid var(--sea);border-radius:8px;background:var(--sea);object-fit:contain}
+@media(max-height:660px){
+ #modal.bloomChoice .body{padding:9px}
+ #modal.bloomChoice .modal-head{padding:6px 12px}
+ #modal.bloomChoice .primary{min-height:36px;padding:6px;margin-top:4px}
+ #modal.bloomChoice p{font-size:12px}
+ .bloomMaps button{font-size:13px;padding:4px}
+ .bloomMaps canvas{height:46px}
+}
+@media(min-width:500px) and (max-height:660px){
+ .bloomMaps{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .bloomMaps button{flex-direction:row;min-height:clamp(58px,20dvh,90px)}
+ .bloomMaps canvas{width:38%;height:clamp(40px,14dvh,60px)}
+}
 #battle.bloom{background:radial-gradient(ellipse at center,#ffffff35,transparent 80%),repeating-radial-gradient(ellipse at -15% 110%,#ffffff0b 0 8px,transparent 9px 34px),var(--sea)}
 #battle.bloom>:not(#bloomBoard,#hud,#bloomDrop,#touchMove){display:none!important}
 #bloomBoard{position:absolute;inset:0;width:100%;height:100%;touch-action:none}

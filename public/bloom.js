@@ -54,8 +54,11 @@ function paintBoard(canvas,g,tileSize){
  }
 }
 export function mapMenu(act){
- return '<div class="bloomMaps">'+bloomMaps.map(([label,w,h,sea,sand,,rock,bush,petal],i)=>
-  act('bloomStart','<i style="--sea:'+sea+';--sand:'+sand+';--rock:'+rock+';--bush:'+bush+';--petal:'+petal+'"></i>'+label+'<small>'+w+' × '+h+'</small>','light',i)).join('')+'</div>'
+ return '<div class="bloomMaps">'+bloomMaps.map(([label,w,h,sea],i)=>
+  act('bloomStart','<canvas aria-hidden="true" style="--sea:'+sea+'"></canvas><span>'+label+'<small>'+w+' × '+h+'</small></span>','light',i)).join('')+'</div>'
+}
+export function drawPreviews(root){
+ root.querySelectorAll('.bloomMaps canvas').forEach((canvas,i)=>paintBoard(canvas,bloomWorld(i,[]),8))
 }
 export function bloomGame(){
  let game,stop,paused=false,sequence=0,dx=0,dy=0;
@@ -117,7 +120,7 @@ export function bloomGame(){
   root.style.setProperty('--sea',sea);
   let oldTime,oldStatus;
   const scene=document.createElement('canvas');
-  function coast(W,H,ratio){
+  function coast(W,H,ratio,top){
    scene.width=Math.round(W*ratio);scene.height=Math.round(H*ratio);
    const c=scene.getContext('2d');c.scale(ratio,ratio);
    const r=Math.min(W,H);
@@ -138,8 +141,8 @@ export function bloomGame(){
     for(let i=0;i<6;i++)circle(c,.15*Math.sin(i*1.047),.15*Math.cos(i*1.047),.113,petal);
     circle(c,0,0,.14,'#ffcd54');c.restore()
    }
-   if(W<H&&H-W*rows/cols>200){
-    c.textAlign='center';c.fillStyle='#fffbdf';c.font='bold 19px Nunito';c.fillText(title,W*.5,Math.max(98,(H-W*cols/rows)*.24))
+   if(W<H&&top>128){
+    c.textAlign='center';c.fillStyle='#fffbdf';c.font='bold 19px Nunito';c.fillText(title,W*.5,(top+54)/2)
    }
   }
   function draw(now,dt){
@@ -148,7 +151,7 @@ export function bloomGame(){
    const size=Math.min((W-(portrait?18:150))/w,(H-(portrait?176:65))/h);
    const k=Math.max(5,Math.floor(size)),ox=Math.round((W-k*w)/2),oy=Math.round((H-k*h+(portrait?-42:42))/2);
    const ratio=Math.min(1.7,devicePixelRatio||1),unit=Math.ceil(k*ratio);
-   if(board.width!==Math.round(W*ratio)||board.height!==Math.round(H*ratio)){board.width=Math.round(W*ratio);board.height=Math.round(H*ratio);coast(W,H,ratio)}
+   if(board.width!==Math.round(W*ratio)||board.height!==Math.round(H*ratio)){board.width=Math.round(W*ratio);board.height=Math.round(H*ratio);coast(W,H,ratio,oy)}
    ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,W,H);ctx.drawImage(scene,0,0,W,H);
    const tag=g.tiles.join('');
    if(cache!==tag||boardSize!==unit){paintBoard(bg,g,unit);cache=tag;boardSize=unit}
@@ -183,8 +186,11 @@ export function bloomGame(){
     const label=team.find(q=>q.id===p.id)?.name||'';
     ctx.font='bold '+Math.max(10,Math.min(15,k*.38))+'px Nunito';ctx.textAlign='center';
     const len=Math.min(ctx.measureText(label).width+10,k*3.5),left=Math.max(3,Math.min(W-len-3,u-len/2));
-    tile(ctx,left,v-k*1.1-16,len,15,6,'#251c43db');ctx.fillStyle=p.id===me?'#ffed82':'white';ctx.fillText(label,left+len*.5,v-k*1.1-5,len-4);
-    for(let j=0;j<2;j++)tile(ctx,u+(j-1)*k*.42+1,v-k*1.1,k*.42-2,4,2,j<p.hp?colors[p.id]:'#4b324c')
+    // Keep a name clear of the timer, chat and pause controls on short screens.
+    const above=v-k*1.1-16;
+    const labelY=above<Math.max(58,H*.02+46)?v+k*.56:above;
+    tile(ctx,left,labelY,len,15,6,'#251c43db');ctx.fillStyle=p.id===me?'#ffed82':'white';ctx.fillText(label,left+len*.5,labelY+11,len-4);
+    for(let j=0;j<2;j++)tile(ctx,u+(j-1)*k*.42+1,labelY+16,k*.42-2,4,2,j<p.hp?colors[p.id]:'#4b324c')
    }
    const self=g.p.find(p=>p.id===me),seconds=Math.ceil(g.time/1000);
    const txt=self?.hp?'♥ '+self.hp+'  ✦ '+self.range+'  ✹ '+self.cap:'Xem trận';

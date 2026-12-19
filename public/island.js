@@ -441,7 +441,8 @@ export async function enterIsland(user,sendRoom){
   groupPhoto:()=>groupPhoto(),makeBooth:()=>perform('create',{},true),joinBooth(){join();mode='joinPhoto'},
   bloom:()=>openMode(loadBloom,g=>{
    if(!owner()){toast('Chủ phòng chọn bản đồ để bắt đầu.');return}
-   panel('Bom Hoa · '+(people().length>1?people().length+' người':'Đấu với máy'),g.mapMenu(act)+'<p>Kéo trái để đi · Chạm bom hoặc nhấn Space. ✦ Tầm nổ · + Thêm bom · » Tốc độ</p>'+(!connection&&!offline?act('create','Tạo phòng mời bạn','blue primary'):''),'bloom')
+   panel('Bom Hoa · '+(people().length>1?people().length+' người':'Đấu với máy'),g.mapMenu(act)+'<p>Kéo bên trái để đi · Chạm bom hoặc nhấn Space</p>'+(!connection&&!offline?act('create','Tạo phòng mời bạn','blue primary'):''),'bloom');
+   modal.classList.add('bloomChoice');g.drawPreviews(modal)
   }),
   bloomStart(i){
    if(!owner()||busy||running||!bloom||i<0||i>=6)return;
