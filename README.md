@@ -1,8 +1,8 @@
 # 3 Anh Em
 
-[Chơi 3 Anh Em](https://biti1903.github.io/game-3-anh-em/) · [Tải 3 Anh Em.apk](https://biti1903.github.io/game-3-anh-em/3%20Anh%20Em.apk) · [Xem ảnh chia sẻ](https://biti1903.github.io/game-3-anh-em/art/3-anh-em.jpg) · [Pixel ngoại tuyến](https://biti1903.github.io/game-3-anh-em/anh-3.apk)
+[Chơi 3 Anh Em](https://biti1903.github.io/game-3-anh-em/) · [Tải 3 Anh Em Mic 3.3](https://biti1903.github.io/game-3-anh-em/3-anh-em-mic-3.3.apk) · [Xem ảnh chia sẻ](https://biti1903.github.io/game-3-anh-em/art/3-anh-em.jpg) · [Pixel ngoại tuyến](https://biti1903.github.io/game-3-anh-em/anh-3.apk)
 
-Bản Android 3.2 yêu cầu Android 8 trở lên, Internet và Android System WebView. Bản này dùng mã gói `vn.game3anhem.game`, có thể cài song song với 3.1. Người dùng 3.1 cần cài ứng dụng mới vì bản cũ mở địa chỉ GitHub Pages đã ngừng hoạt động. Trên iOS, mở link game mới bằng Safari rồi chọn Chia sẻ → Thêm vào màn hình chính.
+**3 Anh Em Mic 3.3** yêu cầu Android 8 trở lên, Internet và Android System WebView mới. Gói `vn.game3anhem.mic` cài song song với [bản 3.2](https://biti1903.github.io/game-3-anh-em/3%20Anh%20Em.apk). Đăng nhập bằng tài khoản cũ để tiếp tục chơi online. Hai ứng dụng lưu dữ liệu ngoại tuyến riêng. Trên iOS, mở link game mới bằng Safari rồi chọn Chia sẻ → Thêm vào màn hình chính.
 
 ## Kết nối Cloudflare với GitHub một lần
 
@@ -25,7 +25,7 @@ Chỉ cho người tin cậy sửa workflow và ghi vào `main`. Có thể [yêu
 * Ở sảnh, chọn **Tạo phòng**, mời bạn rồi chọn **Bắt đầu** để chọn trò. **Chế độ chơi** mở thẳng danh sách trò. Khi chủ phòng tạo một phòng Caro hoặc bếp còn chỗ, người trong sảnh chung có thể bấm vào phòng đó.
 * **Bom Hoa** có 18 bản đồ, kích thước từ 15 × 13 đến 21 × 17. Mỗi lần mở sẽ tạo bố cục ngẫu nhiên. **Đảo vị trí** đổi bố cục, mọi người cùng chơi trên sân chủ phòng thấy trong ảnh xem trước. **Cách chơi** giải thích 10 vật phẩm và chướng ngại vật. Chọn bản đồ để đấu với 3 máy. Muốn chơi với bạn, tạo phòng ở sảnh, mời bạn rồi chủ phòng chọn bản đồ. Kéo bên trái hoặc nhấn WASD để di chuyển. Chạm nút bom hoặc nhấn Space. Tia nổ phá khóm hoa, kích hoạt bom khác và dừng ở tường. Mỗi người có 2 tim. Hết 150 giây, ai còn nhiều tim nhất thắng. Bằng điểm thì hòa. Trò này không tính hạng súng.
 * Trong **Bạn bè**, chọn **Xin vào** rồi chờ chủ phòng chấp nhận. Có thể mời lại cùng người sau 5 giây.
-* Trong **Chat** của phòng, bấm mic và cấp quyền để nói chuyện. Người cùng phòng cần bật thoại để nghe nhau. Có thể tắt mic để chỉ nghe hoặc bấm × để rời. Bản APK 3.2 chưa có quyền thu âm. Trên điện thoại hãy dùng trình duyệt hỗ trợ AudioWorklet.
+* Trong **Chat** của phòng, bấm mic và cấp quyền để nói chuyện. Người cùng phòng cần bật thoại để nghe nhau. Có thể tắt mic để chỉ nghe hoặc bấm × để rời. Trên Android, dùng bản Mic 3.3 và cho phép dùng mic khi đang sử dụng ứng dụng. Bản 3.2 không có quyền thu âm.
 * Vào bếp, chạm **Góc 1** để chuyển sang góc nhìn thứ ba. Mở **Thêm** để tạo dáng. Nút máy ảnh lưu hình bếp không kèm giao diện. Trong **Xếp quán**, mũi tên chỉ mặt trước của thiết bị.
 * **Pet** lớn lên tại các mốc 100, 400 và 1.000 XP của tài khoản. Bấm vào từng mốc để xem thử. **Cửa hàng → Set** có 6 bộ cho mỗi nhân vật. Mua một lần sẽ mặc đủ 6 món và chỉ trừ vàng cho các món còn thiếu. Có thể mua lẻ và phối lại từng món. Tóc và trang sức nằm trong **Phụ kiện**.
 
@@ -67,7 +67,13 @@ Dùng JDK 17 trở lên, Android SDK Platform 35, Build Tools 35.0.0. Đặt `AN
 ANH3_HOST=appassets.androidplatform.net APK_OUT="$PWD/android/build/local.apk" bash android/build.sh
 ```
 
-Để tạo bản kết nối máy chủ, dùng đúng khóa ký của 3.2. Giữ khóa ở nơi riêng tư. Chỉ thay APK sau khi kiểm tra chứng thư ký, tên gói, tên hiển thị và đường dẫn trang chủ. Cập nhật mã SHA-256 của tệp trong workflow phát hành khi thay APK đã ký.
+Bản Mic 3.3 dùng khóa riêng. Cấu hình hai biến ký với khóa Mic trước khi chạy lệnh dưới đây. Script đối chiếu chứng thư đã đăng ký cho gói Mic. Tệp xuất ra là `public/3-anh-em-mic-3.3.apk`. Khi đổi bản, cập nhật tên tệp và mã SHA-256 đã xác minh trong `tests/mobile.test.mjs`.
+
+```sh
+ANH3_VARIANT=mic ANH3_HOST=biti1903.github.io ANH3_PATH=/game-3-anh-em/ bash android/build.sh
+```
+
+Để tạo bản cập nhật cho gói cũ `vn.game3anhem.game`, dùng đúng khóa ký của 3.2. Giữ khóa ở nơi riêng tư. Chỉ thay APK sau khi kiểm tra chứng thư ký, tên gói, tên hiển thị và đường dẫn trang chủ. Cập nhật mã SHA-256 của tệp trong workflow phát hành khi thay APK đã ký.
 
 ```sh
 ANH3_HOST=biti1903.github.io ANH3_PATH=/game-3-anh-em/ bash android/build.sh

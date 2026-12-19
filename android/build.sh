@@ -10,14 +10,28 @@ if [[ ! "$ANH3_HOST" =~ ^[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?$ || "$ANH3_HOST
 fi
 : "${ANH3_KEYSTORE:?Use the same private PKCS12 keystore for updates}"
 : "${ANH3_STORE_PASS:?Set the keystore password in the environment}"
-output=${APK_OUT:-"$PWD/../public/3 Anh Em.apk"}
+variant=${ANH3_VARIANT:-game}
+case "$variant" in
+  game) output=${APK_OUT:-"$PWD/../public/3 Anh Em.apk"} ;;
+  mic)
+    [[ "$ANH3_HOST" = biti1903.github.io && "${ANH3_PATH:-}" = /game-3-anh-em/ ]] || {
+      echo "Mic releases must use the production game URL." >&2; exit 1
+    }
+    output=${APK_OUT:-"$PWD/../public/3-anh-em-mic-3.3.apk"} ;;
+  *) echo "Unknown Android variant." >&2; exit 1 ;;
+esac
 mkdir -p build
 b=$(mktemp -d "$PWD/build/anh3.XXXXXX")
 mkdir "$b/classes" "$b/dex"
 trap 'rm -rf "$b"' EXIT
 assets=()
 manifest=AndroidManifest.xml
-if [[ "$ANH3_HOST" = appassets.androidplatform.net ]]; then
+if [[ "$variant" = mic ]]; then
+  # A separate Android package lets 3.2 users keep their existing installation.
+  manifest="$b/AndroidManifest.xml"
+  sed -e 's/package="vn.game3anhem.game"/package="vn.game3anhem.mic"/' \
+      -e 's/android:label="3 Anh Em"/android:label="3 Anh Em Mic"/' AndroidManifest.xml > "$manifest"
+elif [[ "$ANH3_HOST" = appassets.androidplatform.net ]]; then
   mkdir "$b/www"
   cp -R ../public/vision ../public/art ../public/app ../public/*.js ../public/*.css ../public/*.html ../public/*.webmanifest ../public/*.txt "$b/www/"
   rm -f "$b/www/check-local.html"
@@ -43,8 +57,15 @@ fi
 java -cp "$tools/lib/d8.jar" com.android.tools.r8.D8 --release --lib "$platform" --min-api 26 --output "$b/dex" "$b"/classes/vn/game3anhem/anh3/*.class
 (cd "$b/dex"; "$tools/aapt" add "$b/base.apk" classes.dex)
 "$tools/zipalign" -f 4 "$b/base.apk" "$b/aligned.apk"
-java -jar "$tools/lib/apksigner.jar" sign --ks "$ANH3_KEYSTORE" --ks-key-alias anh3 --ks-pass env:ANH3_STORE_PASS --v4-signing-enabled false --out "$output" "$b/aligned.apk"
-java -jar "$tools/lib/apksigner.jar" verify --verbose --print-certs "$output"
-"$tools/zipalign" -c 4 "$output"
+java -jar "$tools/lib/apksigner.jar" sign --ks "$ANH3_KEYSTORE" --ks-key-alias anh3 --ks-pass env:ANH3_STORE_PASS --v4-signing-enabled false --out "$b/signed.apk" "$b/aligned.apk"
+java -jar "$tools/lib/apksigner.jar" verify --verbose --print-certs "$b/signed.apk" | tee "$b/cert"
+"$tools/zipalign" -c 4 "$b/signed.apk"
+if [[ "$variant" = mic ]]; then
+  grep -Fxq 'Signer #1 certificate SHA-256 digest: d0ac0b396c8ef780bf633c1751efde6ec6318ada82c19f6966818489b63aabda' "$b/cert"
+  "$tools/aapt" dump badging "$b/signed.apk" > "$b/info"
+  grep -Fq "package: name='vn.game3anhem.mic'" "$b/info"
+  grep -Fq "uses-permission: name='android.permission.RECORD_AUDIO'" "$b/info"
+fi
+cp "$b/signed.apk" "$output"
 "$tools/aapt" dump badging "$output" | head -n 14 || true
 sha256sum "$output"

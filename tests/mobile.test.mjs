@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -68,6 +69,23 @@ test('3 Anh Em exposes an absolute JPG for social previews and a matching app do
  assert.match(android,/android:label="3 Anh Em"/);
  assert.match(android,/package="vn.game3anhem.game"/);
  const install=asset('/mobile.js').toString();
- assert.ok(install.includes('href="./3%20Anh%20Em.apk" download="3 Anh Em.apk"'));
+ assert.ok(install.includes('href="./3-anh-em-mic-3.3.apk" download="3-anh-em-mic-3.3.apk"'));
  assert.equal(JSON.parse(asset('/manifest.webmanifest')).name,'3 Anh Em')
 })
+
+
+test('Android Mic distributes the verified 3.3 APK separately from the 3.2 package',()=>{
+ const file='3-anh-em-mic-3.3.apk';
+ const apk=asset('/'+file);
+ // SHA-256 recorded after apksigner, zipalign and Android manifest verification.
+ assert.equal(createHash('sha256').update(apk).digest('hex'),'c666c1aea1218ce564f41fea1539473f44b01aacd57ab7971cfc081009b71b30');
+ assert.ok(apk.includes('APK Sig Block 42'));
+ assert.notDeepEqual(apk,asset('/3%20Anh%20Em.apk'));
+ assert.ok(asset('/mobile.js').toString().includes("fetch('./"+file+"'"));
+ const java=readFileSync('android/src/vn/game3anhem/anh3/GameActivity.java','utf8');
+ assert.match(java,/Anh3Android\/3\.3/);
+ assert.ok(java.includes('resources.length == 1 && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resources[0])'));
+ assert.ok(java.includes('requestPermissions(new String[]{MIC}, VOICE)'));
+ assert.ok(java.includes('canUseMic(r) && checkSelfPermission(MIC)'));
+ assert.ok(!java.includes('RESOURCE_VIDEO_CAPTURE'))
+});

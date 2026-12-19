@@ -35,7 +35,7 @@ public final class GameActivity extends Activity {
     private boolean canUseMic(PermissionRequest r) {
         Uri origin = r.getOrigin();
         String[] resources = r.getResources();
-        return web.getUrl() != null && trusted(Uri.parse(web.getUrl()))
+        return !isFinishing() && !isDestroyed() && web.getUrl() != null && trusted(Uri.parse(web.getUrl()))
             && "https".equals(origin.getScheme()) && HOST.equals(origin.getHost())
             && (origin.getPort() == -1 || origin.getPort() == 443)
             && resources.length == 1 && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resources[0]);
@@ -46,7 +46,9 @@ public final class GameActivity extends Activity {
         if (code != VOICE || pendingMic == null) return;
         PermissionRequest r = pendingMic;
         pendingMic = null;
-        if (canUseMic(r) && checkSelfPermission(MIC) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+        if (permissions.length == 1 && MIC.equals(permissions[0]) && grants.length == 1
+                && grants[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
+                && canUseMic(r) && checkSelfPermission(MIC) == android.content.pm.PackageManager.PERMISSION_GRANTED)
             r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
         else r.deny();
     }
