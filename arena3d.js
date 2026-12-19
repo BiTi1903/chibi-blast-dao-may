@@ -1,10 +1,10 @@
 // The camera, chibis, cover and ricochets all share play.js's X/Z simulation.
 // Planar coordinates use 28 game units per metre. Heights are in metres.
-import * as T from './three.module.min.js?v=6512f1ce2c77';
-import {studio, group} from './models.js?v=6512f1ce2c77';
-import {gameSurface} from './render.js?v=6512f1ce2c77';
-import {initialLook} from './player.js?v=6512f1ce2c77';
-import {lookFor, skinOf} from './closet.js?v=6512f1ce2c77';
+import * as T from './three.module.min.js?v=6c22d16aa352';
+import {studio, group} from './models.js?v=6c22d16aa352';
+import {gameSurface} from './render.js?v=6c22d16aa352';
+import {initialLook} from './player.js?v=6c22d16aa352';
+import {lookFor, skinOf} from './closet.js?v=6c22d16aa352';
 
 export const unit=1/28,shotY=1.63;
 export const coverHeight=index=>2.28+(index%3)*.21;
