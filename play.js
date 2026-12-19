@@ -1,6 +1,6 @@
-import {createArena3D,unit,shotY,coverHeight} from './arena3d.js?v=c1b8dbe4458e';
-import {nightScore} from './score.js?v=c1b8dbe4458e';
-import {colors,defaults as names} from './art.js?v=c1b8dbe4458e';
+import {createArena3D,unit,shotY,coverHeight} from './arena3d.js?v=304be214ad49';
+import {nightScore} from './score.js?v=304be214ad49';
+import {colors,defaults as names} from './art.js?v=304be214ad49';
 export const arenaNames=['3 Anh Em','Bến Cảng','Trạm Gió','Vườn Đào','Băng Trôi','Đồi Kẹo','Đêm Sao','Suối Cát'];
 const palettes=[
  ['#f1d59d','#65ceef','#ff9862','#24bdde'],['#bed6e3','#60bcf1','#e8ae47','#2796be'],

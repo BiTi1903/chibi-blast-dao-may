@@ -1,4 +1,4 @@
-import {symbol} from './symbols.js?v=c1b8dbe4458e';
+import {symbol} from './symbols.js?v=304be214ad49';
 export const androidApp=/Anh3Android\//.test(navigator.userAgent);
 const homeScreen=androidApp||navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
 const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -19,19 +19,19 @@ function showInstall(){
  const d=document.createElement('dialog');d.id='installGuide';d.setAttribute('aria-labelledby','installHeading');
  d.innerHTML='<div class="installTop">'+logo+'<div><small>3 ANH EM</small><h2 id="installHeading">Tải &amp; Cài 3 Anh Em</h2></div><button aria-label="Đóng" class="exit">×</button></div>'+
  '<div class="installBody"><div class="devices"><button data-device="android">Android (APK)</button><button data-device="ios">iPhone / iPad</button></div>'+
- '<div id="mobileHow"></div><p class="phoneNote">Bản web &amp; APK 3D hỗ trợ chơi online cùng bạn bè. Nhấn nút bên dưới để chơi ngay trên trình duyệt.</p><button class="playNow">Chơi ngay trên web '+symbol('next')+'</button></div>';
+ '<div id="mobileHow"></div><p class="phoneNote">Bản web và ứng dụng Android hỗ trợ chơi online cùng bạn bè. Nhấn nút bên dưới để chơi ngay trên trình duyệt.</p><button class="playNow">Chơi ngay trên web '+symbol('next')+'</button></div>';
  document.body.append(d);
  function select(device){
   for(const b of d.querySelectorAll('[data-device]'))b.setAttribute('aria-pressed',String(b.dataset.device===device));
   d.querySelector('#mobileHow').innerHTML=device==='ios'?
    '<p class="phoneNote" style="margin:.75em 0 .25em">iPhone / iPad cài trực tiếp qua <b>Safari</b> thành app toàn màn hình (không cần file APK):</p><ol><li>Mở trang này trong trình duyệt <b>Safari</b>.</li><li>Nhấn nút <b>Chia sẻ</b> '+share+' ở thanh dưới cùng (hoặc menu <b>•••</b>).</li><li>Chọn <b>Thêm vào MH chính</b>, bật <b>Mở dưới dạng ứng dụng web</b> (nếu có), rồi nhấn <b>Thêm</b>.</li></ol>':
-   '<div id="androidApk"></div><ol><li>Nhấn nút <b>Tải APK 3D</b> ở trên rồi mở file <b>.apk</b> vừa tải để cài ứng dụng.</li><li>Hoặc cài nhanh bản web: mở bằng <b>Chrome</b> → nhấn <b>⋮</b> → chọn <b>Cài đặt ứng dụng</b> / <b>Thêm vào màn hình chính</b>.</li><li>Mở biểu tượng <b>3 Anh Em</b> để chơi toàn màn hình.</li></ol>';
+   '<div id="androidApk"></div><ol><li>Nhấn nút <b>Tải 3 Anh Em.apk</b> ở trên rồi mở file <b>.apk</b> vừa tải để cài ứng dụng.</li><li>Hoặc cài nhanh bản web: mở bằng <b>Chrome</b> → nhấn <b>⋮</b> → chọn <b>Cài đặt ứng dụng</b> / <b>Thêm vào màn hình chính</b>.</li><li>Mở biểu tượng <b>3 Anh Em</b> để chơi toàn màn hình.</li></ol>';
   if(device==='android'){
    // Only offer a native APK that is actually published on this server.
    const target=d.querySelector('#androidApk');
-   fetch('./anh-3-3d.apk',{method:'HEAD',cache:'no-store'}).then(r=>{
+   fetch('./3%20Anh%20Em.apk',{method:'HEAD',cache:'no-store'}).then(r=>{
     if(r.ok && /application\/(vnd\.android\.package-archive|octet-stream)/i.test(r.headers.get('content-type')||'') && target.isConnected){
-     target.innerHTML='<a class="apkGet" href="./anh-3-3d.apk" download="3-Anh-Em-3D.apk">'+down+' Tải APK 3D · Android</a>';
+     target.innerHTML='<a class="apkGet" href="./3%20Anh%20Em.apk" download="3 Anh Em.apk">'+down+' Tải 3 Anh Em.apk · Android</a>';
     }
    }).catch(()=>{})
   }
@@ -78,7 +78,7 @@ window.anh3Back=()=>{
  return false
 };
 if('serviceWorker' in navigator && window.top===window.self&&!androidApp){
- const register=()=>navigator.serviceWorker.register('./sw.js?v=c1b8dbe4458e',{updateViaCache:'none'}).catch(()=>{});
+ const register=()=>navigator.serviceWorker.register('./sw.js?v=304be214ad49',{updateViaCache:'none'}).catch(()=>{});
  if(document.readyState==='complete')register();
  else window.addEventListener('load',register,{once:true})
 }

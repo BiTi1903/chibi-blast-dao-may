@@ -1,12 +1,12 @@
-import {remix,recover} from './collection.js?v=c1b8dbe4458e';
-import * as T from './three.module.min.js?v=c1b8dbe4458e';
-import {petAction} from './pets.js?v=c1b8dbe4458e';
-import {studio} from './models.js?v=c1b8dbe4458e';
-import {rendererFor,software} from './render.js?v=c1b8dbe4458e';
-import {options,fits,radiant,lookFor,outfitOrder,priceOf} from './closet.js?v=c1b8dbe4458e';
-import {symbol} from './symbols.js?v=c1b8dbe4458e';
-import {items,selected,choose,access} from './wardrobe.js?v=c1b8dbe4458e';
-import {ic,names} from './art.js?v=c1b8dbe4458e';
+import {remix,recover} from './collection.js?v=304be214ad49';
+import * as T from './three.module.min.js?v=304be214ad49';
+import {petAction} from './pets.js?v=304be214ad49';
+import {studio} from './models.js?v=304be214ad49';
+import {rendererFor,software} from './render.js?v=304be214ad49';
+import {options,fits,radiant,lookFor,outfitOrder,priceOf} from './closet.js?v=304be214ad49';
+import {symbol} from './symbols.js?v=304be214ad49';
+import {items,selected,choose,access} from './wardrobe.js?v=304be214ad49';
+import {ic,names} from './art.js?v=304be214ad49';
 
 export function stage(canvas,thumb=false,tile=false){
  const scene=new T.Scene(),S=studio(),cam=new T.OrthographicCamera(-1,1,1,-1,.02,20);
@@ -81,7 +81,7 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
  if(ward||store){
   $('.exit').insertAdjacentHTML('beforebegin','<button class="chooseHands">Tay bếp</button>');
   $('.chooseHands').onclick=async()=>{
-   const {handRoom}=await import('./hand-room.js?v=c1b8dbe4458e');
+   const {handRoom}=await import('./hand-room.js?v=304be214ad49');
    if(!modal.open||!canvas.isConnected)return;
    dispose();
    handRoom({user,panel,close,save:refresh,toast,tone,store,back:()=>dressing({section,user,refresh,panel,close,toast,tone})})
@@ -195,7 +195,7 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
   if(k==='mix'){swap(remix(user,saved));return}
   if(k==='photo'){
    if(sample!==saved){toast('Mở khóa món đang thử để chụp ảnh nhé!');return}
-   import('./photo.js?v=c1b8dbe4458e').then(m=>{if(!disposed&&modal.open)m.photo({panel,user,hero,look:sample})}).catch(()=>{});return
+   import('./photo.js?v=304be214ad49').then(m=>{if(!disposed&&modal.open)m.photo({panel,user,hero,look:sample})}).catch(()=>{});return
   }
   if(k==='zoom'){focus=!focus;update();return}
   if(k==='category'||k==='slot'){

@@ -1,4 +1,4 @@
-import {symbol} from './symbols.js?v=c1b8dbe4458e';
+import {symbol} from './symbols.js?v=304be214ad49';
 
 const steps=[
  ['#menu [data-act=dress]','shirt','Chỉnh nhân vật','Vào <b>Tủ đồ</b> để đổi tóc, màu da, trang phục và vóc dáng. Kéo chibi để xoay rồi chạm <b>Mặc ngay</b>.'],

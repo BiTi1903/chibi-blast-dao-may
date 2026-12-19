@@ -1,10 +1,10 @@
-import {handCatalog,wornHands,handIndices} from './hand-fashion.js?v=c1b8dbe4458e';
-import * as T from './three.module.min.js?v=c1b8dbe4458e';
-import {studio,group} from './models.js?v=c1b8dbe4458e';
-import {gameSurface,followPose} from './render.js?v=c1b8dbe4458e';
-import {hand,animateHand,food,height,radius,liquid,tint,utensil,displayRack,rackSilhouette,worktop,spoutOf} from './pantry-art.js?v=c1b8dbe4458e';
-import {pitch,center,surface,cell,carried,rackKeys,rackStock,ingredient,counters,furniture,specials} from './pantry.js?v=c1b8dbe4458e';
-import {initialLook} from './player.js?v=c1b8dbe4458e';
+import {handCatalog,wornHands,handIndices} from './hand-fashion.js?v=304be214ad49';
+import * as T from './three.module.min.js?v=304be214ad49';
+import {studio,group} from './models.js?v=304be214ad49';
+import {gameSurface,followPose} from './render.js?v=304be214ad49';
+import {hand,animateHand,food,height,radius,liquid,tint,utensil,displayRack,rackSilhouette,worktop,spoutOf} from './pantry-art.js?v=304be214ad49';
+import {pitch,center,surface,cell,carried,rackKeys,rackStock,ingredient,counters,furniture,specials} from './pantry.js?v=304be214ad49';
+import {initialLook} from './player.js?v=304be214ad49';
 
 const cream=0xffefd7,coral=0xf67351,dark=0x4a2927,mint=0x2f998d,oak=0xd98e54,gold=0xffbb38;
 const vec=(...a)=>new T.Vector3(...a),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -385,7 +385,7 @@ export function restaurant({root,user,read,aim,tap,head}){
 }
 
 export {tint};
-import {software} from './render.js?v=c1b8dbe4458e';
+import {software} from './render.js?v=304be214ad49';
 export function preview(canvas,o){
  const r=software(canvas,true,75000),scene=new T.Scene(),S=studio();
  const g=food(o);scene.add(g);g.rotation.y=-.44;

@@ -1,6 +1,6 @@
-import {roomInvites,visibleChat,inviteKind} from './room-invites.js?v=c1b8dbe4458e';
-import {bootGameChat,chatCursor,switchDraft} from './game-chat.js?v=c1b8dbe4458e';
-import {chatLimit,chatText,EMOTES,reactions} from './chat.js?v=c1b8dbe4458e';
+import {roomInvites,visibleChat,inviteKind} from './room-invites.js?v=304be214ad49';
+import {bootGameChat,chatCursor,switchDraft} from './game-chat.js?v=304be214ad49';
+import {chatLimit,chatText,EMOTES,reactions} from './chat.js?v=304be214ad49';
 
 export function bootPlaza({offline,call,info,roomCode,currentRoom,joinRoom,inviteRoom,copy,toast,tone,chime,esc}){
  const onlineBar=document.querySelector('#onlineBar');

@@ -1,5 +1,5 @@
-import {title,route,valid,progress,take,pearls,garnishes,syrups} from './shop.js?v=c1b8dbe4458e';
-import {earned,rewardFor,put,sauces,flavors,bases} from './recipes.js?v=c1b8dbe4458e';
+import {title,route,valid,progress,take,pearls,garnishes,syrups} from './shop.js?v=304be214ad49';
+import {earned,rewardFor,put,sauces,flavors,bases} from './recipes.js?v=304be214ad49';
 
 export const stickers=['heart','cat','bear','flower','bow','sun','cloud','berrybits','mint'];
 export const liquid=k=>['milk','sugar','kettle','water','tea','shaker'].includes(k)||sauces.includes(k)||flavors.includes(k)||k.startsWith('syrup');

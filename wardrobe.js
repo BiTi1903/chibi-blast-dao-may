@@ -1,4 +1,4 @@
-import {options,offer,fits} from './closet.js?v=c1b8dbe4458e';
+import {options,offer,fits} from './closet.js?v=304be214ad49';
 const outfits=[
 ['Tóc gốc','Đào tuyết','Xanh biển','Bạch kim xưa'],
 ['Không đội','Mầm non','Vòng thiên sứ','Vương miện cổ'],

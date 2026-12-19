@@ -1,9 +1,9 @@
-import {handCatalog,handTabs,handAccess} from './hand-fashion.js?v=c1b8dbe4458e';
-import {options,fits} from './closet.js?v=c1b8dbe4458e';
-import {items,access} from './wardrobe.js?v=c1b8dbe4458e';
-import {foods,rewards,earned} from './recipes.js?v=c1b8dbe4458e';
-import {milestones,rank} from './growth.js?v=c1b8dbe4458e';
-import {symbol} from './symbols.js?v=c1b8dbe4458e';
+import {handCatalog,handTabs,handAccess} from './hand-fashion.js?v=304be214ad49';
+import {options,fits} from './closet.js?v=304be214ad49';
+import {items,access} from './wardrobe.js?v=304be214ad49';
+import {foods,rewards,earned} from './recipes.js?v=304be214ad49';
+import {milestones,rank} from './growth.js?v=304be214ad49';
+import {symbol} from './symbols.js?v=304be214ad49';
 
 export function unlocked(user){
  const set=new Map();
