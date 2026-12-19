@@ -25,7 +25,6 @@ async function bundle(url,main=false){
  for(const m of src.matchAll(/^export (?:async )?(?:function|const) (\w+)/gm))names.push(m[1]);
  // The ingredient lists, tools and recipes share declarations.
  if(url.pathname.endsWith('/recipes.js'))names.push('sauces','flavors');
- if(url.pathname.endsWith('/shop.js'))names.push('leaves');
  parts.push('const '+key+'=(()=>{\n'+src.replace(/^export /gm,'')+'\nreturn {'+names.join(',')+'};})();');
  return key
 }

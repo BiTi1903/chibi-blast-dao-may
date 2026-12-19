@@ -13,7 +13,7 @@ export async function handleProfile(req,db,ip='local',fresh=false){
  if(req.method!=='POST'||!req.headers.get('content-type')?.includes('application/json'))return error('Yêu cầu không hợp lệ.',405);
  const body=await req.text();if(body.length>950000)return error('Sổ món quá lớn. Hãy xóa bớt công thức.',413);
  let p;try{p=JSON.parse(body)}catch{return error('Dữ liệu không hợp lệ.')}
- if(!['new','load','save','secure'].includes(p?.op))return error('Yêu cầu không hợp lệ.');
+ if(!['new','load','save','secure','backup','recover'].includes(p?.op))return error('Yêu cầu không hợp lệ.');
  if(fresh&&(p.legacy||p.card||p.op==='secure'||(p.op!=='save'&&typeof p.account!=='string')))return error('Máy chủ mới chỉ dùng tên tài khoản và mật khẩu 6 số.');
  const key=await siteKey(db);
  let id;
@@ -37,6 +37,22 @@ export async function handleProfile(req,db,ip='local',fresh=false){
   const valid=typeof p.password==='string'&&p.password.trim().length>=6&&p.password.length<=96;
   if(p.op!=='load'&&!valid)return error('Mật khẩu cần từ 6 đến 96 ký tự.');
   const existing=db.storage?await db.storage.readPlayer(id):await db.prepare('SELECT rev,data,updated,verifier FROM player_saves WHERE id=?').bind(id).first();
+  if(p.op==='backup'||p.op==='recover'){
+   if(!account||!existing?.verifier||!db.batch)return error('Không thể xác nhận tài khoản.',401);
+   const code=(await mac(key,'backup:'+id+':'+existing.verifier)).slice(0,32);
+   if(p.op==='backup'){
+    if(await sessionId(req,db)!==id||!await passwordMatches(p.password,existing.verifier))return error('Mật khẩu chưa đúng.',401);
+    return answer({code})
+   }
+   if(typeof p.code!=='string'||p.code!==code)return error('Tên hoặc mã khôi phục chưa đúng.',401);
+   const next=await passwordDigest(p.password);
+   const [result]=await db.batch([
+    db.prepare('UPDATE player_saves SET verifier=?,rev=rev+1 WHERE id=? AND verifier=? RETURNING rev').bind(next,id,existing.verifier),
+    db.prepare("INSERT OR REPLACE INTO game_settings(key_name,secret) SELECT ?,? WHERE EXISTS(SELECT 1 FROM player_saves WHERE id=? AND verifier=?)").bind('reset:'+id,String(Date.now()),id,next)
+   ]);
+   if(!result.results.length)return error('Mã đã sử dụng.',409);
+   return answer({ok:true})
+  }
   if(p.op==='load'||p.op==='secure'){
    let row=existing;
    if(!row)return error('Tài khoản hoặc mật khẩu chưa đúng.',401);

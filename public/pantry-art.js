@@ -243,16 +243,24 @@ export function rackSilhouette(parent,kind,ids){
  }
  b.finish(parent)
 }
-export function displayRack(parent,kind,ids,names,hit){
- const b=new Batch(),glass=new Batch(),rows=3;
- const theme={tea:0x19767a,sweet:0xcd5a6a,cold:0x4185ad,cake:0xc14f72,dairy:0xd36630,savory:0x5c8239}[kind];
- const ink='#'+theme.toString(16).padStart(6,'0');
+// Collision boxes are available immediately, even before the detailed shelf is drawn.
+export function shelfRows(kind,ids,hit){
+ const result=[],rows=3;
  for(let row=0;row<rows;row++){
   const keys=ids.slice(Math.ceil(row*ids.length/rows),Math.ceil((row+1)*ids.length/rows));
   if(!keys.length)continue;
-  const gap=1.16/keys.length,z=-.355+row*.356,y=1.095+(rows-row-1)*.247;
-  const tall=keys.some(liquid);
-  hit(z,.18,1,y+(tall?(kind==='tea'&&row===0?.46:.27):.23));
+  const z=-.355+row*.356,y=1.095+(rows-row-1)*.247;
+  hit(z,.18,1,y+(keys.some(liquid)?(kind==='tea'&&row===0?.46:.27):.23));
+  result.push({row,keys,z,y})
+ }
+ return result
+}
+export function displayRack(parent,kind,rows,names){
+ const b=new Batch(),glass=new Batch();
+ const theme={tea:0x19767a,sweet:0xcd5a6a,cold:0x4185ad,cake:0xc14f72,dairy:0xd36630,savory:0x5c8239}[kind];
+ const ink='#'+theme.toString(16).padStart(6,'0');
+ for(const {row,keys,z,y} of rows){
+  const gap=1.16/keys.length;
   b.cube(theme,0,(y+1)*.5,z,1.19,y-1,.354);
   b.cube(ivory,0,y-.025,z,1.202,.05,.355);
   const strip=new T.CanvasTexture(Object.assign(document.createElement('canvas'),{width:768,height:60}));

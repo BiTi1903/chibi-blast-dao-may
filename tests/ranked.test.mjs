@@ -11,7 +11,7 @@ import {recover,remix} from '../public/collection.js';
 import {options,lookFor,cleanLook} from '../public/closet.js';
 import {player} from '../public/player.js';
 import {items,selected,access} from '../public/wardrobe.js';
-import {begin,route,progress} from '../public/shop.js';
+import {begin,route,progress} from './fixtures/legacy/shop.js';
 import {racks} from './fixtures/legacy/touch.js';
 const db=new DatabaseSync(':memory:');
 for(const name of readdirSync('drizzle').filter(x=>x.endsWith('.sql')).sort())db.exec(readFileSync('drizzle/'+name,'utf8'));

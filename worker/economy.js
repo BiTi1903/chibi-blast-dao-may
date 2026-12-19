@@ -1,3 +1,4 @@
+import {sizes} from '../public/garden.js';
 import {priceOf,fits} from '../public/closet.js';
 import {handCatalog} from '../public/hand-fashion.js';
 import {missions} from '../public/growth.js';
@@ -14,6 +15,18 @@ function cost(hero,key){
 // Local single-player scores are estimates, not server-observed events.
 export function validEconomy(next,prev,elapsed=0){
  if(!['coins','xp','gems','tasksDone'].every(k=>Number.isSafeInteger(next[k]??0)&&(next[k]??0)>=0))return false;
+ // A new record must be reachable with the XP earned in this save.
+ // Prior records stay valid when opening an older account.
+ for(const [field,time,unit] of [['colorBest','colorBestTime',8],['diffBest','diffBestTime',28],['mazeStages','mazeBestTime',25]]){
+  const legacyMaze=field==='mazeStages'&&prev&&!('mazeStages' in prev)?
+   sizes.filter((_,i)=>prev.gardenTimes?.['solo'+(i+1)]>0).length:0;
+  const score=next[field]??legacyMaze,old=prev?.[field]??legacyMaze;
+  if(!Number.isSafeInteger(score)||score<old)return false;
+  if(score===old&&next[time]===prev?.[time])continue;
+  if(score&&(!Number.isFinite(next[time])||next[time]<=0))return false;
+  if(score>old&&(!prev||score-old>Math.floor((next.xp-prev.xp)/unit)))return false;
+  if(field==='mazeStages'&&score>sizes.length)return false
+ }
  const items=next.purchases??[];
  if(!Array.isArray(items)||new Set(items).size!==items.length)return false;
  const owned=new Set(prev?.purchases||[]);
@@ -41,7 +54,12 @@ export function validEconomy(next,prev,elapsed=0){
  if(gain<0||gain>3000+Math.max(0,elapsed)/10)return false;
  let gold=0,gems=0;
  const claimed=next.daily?.claimed||[];
- if(!Array.isArray(claimed)||new Set(claimed).size!==claimed.length)return false;
+ if(!Array.isArray(claimed)||new Set(claimed).size!==claimed.length||
+   claimed.some(key=>!missions.some(([name])=>name===key)))return false;
+ if(prev.daily?.date&&prev.daily.date===next.daily?.date&&
+    prev.daily.claimed?.some(key=>!claimed.includes(key)))return false;
+ const taskGain=(next.tasksDone??0)-(prev.tasksDone??0);
+ if(taskGain<0||taskGain>missions.length*(2+Math.floor(Math.max(0,elapsed)/86400000)))return false;
  for(const [key,,amount,c,g] of missions){
   if(!claimed.includes(key)||next.daily.date===prev.daily?.date&&prev.daily?.claimed?.includes(key))continue;
   if(!(next.daily[key]>=amount))return false;

@@ -241,7 +241,8 @@ export function bloomGame(){
   }
   function loop(now){
    const dt=Math.max(0,Math.min(250,now-last));last=now;
-   if(!paused&&owner){
+   if(paused){frame=requestAnimationFrame(loop);return}
+   if(owner){
     const inputs=Object.fromEntries(getPlayers().map(p=>[p.id,p.ctrl]));inputs[me]=localInput();
     elapsed+=dt;
     while(elapsed>=40){bloomTick(game,inputs,40);elapsed-=40}

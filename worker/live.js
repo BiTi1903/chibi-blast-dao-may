@@ -25,6 +25,18 @@ export class ArenaLive {
   this.seen.set(me,Date.now());
   return new Response(null,{status:101,webSocket:client,headers:{'Sec-WebSocket-Protocol':'arena-v1'}})
  }
+ // The HTTP leave operation changes D1, not this isolate. Recheck missing
+ // participants once per room instead of polling D1 on every input.
+ refreshSeats(row,now){
+  if(!this.db||now<this.nextRefresh)return;
+  this.nextRefresh=now+1800;
+  return Promise.resolve(this.db.prepare("SELECT * FROM rooms WHERE code=? AND phase='playing' AND round=? AND host=?")
+   .bind(row.code,row.round,row.host).first()).then(current=>{
+    if(this.row!==row)return;
+    if(!current){this.row=null;return}
+    for(let i=1;i<4;i++)if(!current['p'+i])row['p'+i]=null;
+   }).catch(()=>{this.nextRefresh=0})
+ }
  webSocketMessage(ws,message){
   // After hibernation require a fresh, authenticated handshake.
   if(!this.row||typeof message!=='string'||message.length>40000)return ws.close(1008,'resync');
@@ -37,7 +49,7 @@ export class ArenaLive {
   for(let i=0;i<4;i++){
    if(!row['p'+i])continue;
    if(!this.ctx.getWebSockets(String(i)).some(peer=>peer.readyState===1)||now-(this.seen.get(i)||0)>2200){
-    ws.send('null');return
+    this.refreshSeats(row,now);ws.send('null');return
    }
   }
   ws.send(JSON.stringify(liveFrame(row,me,data)))

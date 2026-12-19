@@ -245,6 +245,13 @@ export async function room(req,db){
    if(raceDone)await recordPoints(db,'maze-'+await hashText(row.host)+'-'+track.start,'maze',members,track.winner);
    else{
     const frame=JSON.parse(row.frame),players=frame?.p;
+    if(frame?.boom&&frame.boom<=bloomMapCount&&Number.isInteger(frame.winner)&&Array.isArray(players)&&players.length===members.length&&
+       members.every(q=>players.some(p=>p?.id===q.id&&!p.bot&&Number.isInteger(p.hp)&&p.hp>=0&&p.hp<=3))){
+     const alive=players.filter(p=>p.hp>0).sort((a,b)=>b.hp-a.hp);
+     const winner=alive.length&&alive[0].hp!==alive[1]?.hp?alive[0].id:-1;
+     if(winner===frame.winner&&(frame.time===0||alive.length<=1))
+      await recordPoints(db,'bloom-'+await hashText(row.host)+'-'+row.round,'bloom',members,winner)
+    }
     if(!frame?.boom&&frame?.time===0&&Array.isArray(players)&&players.length===members.length&&members.every(q=>players.some(p=>p?.id===q.id&&!p.bot&&Number.isInteger(p.k)&&p.k>=0&&p.k<=10&&Number.isInteger(p.d)&&p.d>=0))&&players.reduce((v,p)=>v+p.k-p.d,0)===0){
      const [a,b]=players.slice().sort((a,b)=>b.k-a.k||a.d-b.d);
      await recordPoints(db,'arena-'+await hashText(row.host)+'-'+row.round,'arena',members,a.k===b.k&&a.d===b.d?-1:a.id)

@@ -1,4 +1,4 @@
-import {title,route,valid,progress,take,pearls,garnishes,syrups} from '../../../public/shop.js';
+import {title,route,valid,progress,take,pearls,garnishes,syrups} from './shop.js';
 import {earned,rewardFor,put,sauces,flavors,bases} from '../../../public/recipes.js';
 
 export const stickers=['heart','cat','bear','flower','bow','sun','cloud','berrybits','mint'];

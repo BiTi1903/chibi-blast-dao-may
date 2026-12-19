@@ -58,7 +58,8 @@
 .arenaGrid button{border-radius:1em;padding:.31em;flex-direction:column;color:white;font-size:.95em;background:#1b4276;border:2px solid #0e2853;box-shadow:0 .18em #0d244e}
 .arenaGrid .chosen{background:#0d786f;outline:3px solid #ffbd11}
 .arenaGrid span{display:flex;align-items:center;padding:0 0 .26em}
-.arenaGrid svg:first-child{width:100%;height:auto;border-radius:.64em}
+.arenaGrid span svg{width:1.1em;height:1.1em}
+.arenaGrid button>svg:first-child{width:100%;height:auto;border-radius:.64em}
 .seatPicker{display:flex;gap:.4em;align-items:center;justify-content:center;margin:.65em 0}
 .seatPicker span{display:flex;align-items:center;gap:.25em}
 .seatPicker button{background:#edfaff;color:#195371;border:2px solid #abc7de;border-radius:.69em;min-width:2.6em;height:2.6em}

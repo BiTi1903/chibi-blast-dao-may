@@ -5,7 +5,7 @@ import {straws,inks} from '../../../public/food-art.js';
 import {bases,sauces,flavors,earned,rewardFor} from '../../../public/recipes.js';
 import {defaults as names} from '../../../public/art.js';
 import {hands} from '../../../public/hands.js';
-import {route,valid,places,title,leaves} from '../../../public/shop.js';
+import {route,valid,places,title,leaves} from './shop.js';
 import {controls,tips,bounded,label,over,liquid} from './touch.js';
 
 const H=2.55,clay=0xce5835,cream=0xffe3ac,dough=0xffe0a4;

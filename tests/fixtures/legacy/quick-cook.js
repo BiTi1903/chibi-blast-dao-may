@@ -1,4 +1,4 @@
-import {valid,take,stepList,title} from '../../../public/shop.js';
+import {valid,take,stepList,title} from './shop.js';
 import {earned,rewardFor,put} from '../../../public/recipes.js';
 import {label,stickers,cupStyle} from './touch.js';
 import {thumb,renderFood,inks,straws} from '../../../public/food-art.js';

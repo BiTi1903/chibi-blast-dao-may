@@ -29,7 +29,12 @@ export async function sessionId(req,db){
  if(+end<=Date.now())return null;
  const bytes=Uint8Array.from(signature.match(/../g),s=>parseInt(s,16));
  const valid=await crypto.subtle.verify('HMAC',await siteKey(db),bytes,encoder.encode('session-v2:'+id+'.'+end));
- return valid?id:null
+ if(!valid)return null;
+ if(db.batch){
+  const reset=await db.prepare('SELECT secret FROM game_settings WHERE key_name=?').bind('reset:'+id).first();
+  if(reset&&+end-7*86400000<=Number(reset.secret))return null
+ }
+ return id
 }
 export async function allowAttempt(db,key,ip){
  const now=Date.now(),window=300000,end=(Math.floor(now/window)+1)*window;

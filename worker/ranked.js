@@ -29,20 +29,26 @@ async function ranking(db,id,kind){
    :kind==='color'
    ?"CAST(coalesce(json_extract(data,'$.colorBestTime'),0) AS REAL)"
    :"CAST(coalesce(json_extract(data,'$.mazeBestTime'),round((coalesce(json_extract(data,'$.gardenTimes.solo1'),0)+coalesce(json_extract(data,'$.gardenTimes.solo2'),0)+coalesce(json_extract(data,'$.gardenTimes.solo3'),0))/1000.0,1)) AS REAL)";
-  const query=`WITH scores AS (
-   SELECT id AS player,data,${stageExpr} AS stages,${timeExpr} AS sec FROM player_saves WHERE ${stageExpr}>0
-  ), ranked AS (
-   SELECT player,data,stages,sec,
-   rank() OVER (ORDER BY stages DESC, CASE WHEN sec>0 THEN sec ELSE 999999 END ASC) pos,
-   row_number() OVER (ORDER BY stages DESC, CASE WHEN sec>0 THEN sec ELSE 999999 END ASC, player) seq FROM scores
-  )
-  SELECT json_group_array(json_object('rank',pos,'name',coalesce(json_extract(data,'$.name'),'Bạn chơi'),'hero',json_extract(data,'$.hero'),'stages',stages,'time',sec,'me',player=?)) AS rows
-  FROM (SELECT * FROM ranked WHERE seq<=20 OR player=? ORDER BY seq)`;
+  // Sort only narrow index entries. Read profiles for the top 20 and self.
+  const query=`WITH leaders AS (
+    SELECT id AS player,${stageExpr} AS stages,${timeExpr} AS sec,
+     CASE WHEN ${timeExpr}>0 THEN ${timeExpr} ELSE 999999 END AS duration
+    FROM player_saves WHERE ${stageExpr}>0 ORDER BY stages DESC,duration,id LIMIT 20
+   ), ranked AS (
+    SELECT player,stages,sec,rank() OVER (ORDER BY stages DESC,duration) pos FROM leaders
+    UNION ALL
+    SELECT me.id,me.stages,me.sec,1+(SELECT count(*) FROM player_saves WHERE ${stageExpr}>0 AND
+     (${stageExpr}>me.stages OR (${stageExpr}=me.stages AND CASE WHEN ${timeExpr}>0 THEN ${timeExpr} ELSE 999999 END<me.duration)))
+    FROM (SELECT id,${stageExpr} stages,${timeExpr} sec,CASE WHEN ${timeExpr}>0 THEN ${timeExpr} ELSE 999999 END duration
+      FROM player_saves WHERE id=? AND ${stageExpr}>0) me WHERE me.id NOT IN (SELECT player FROM leaders)
+   )
+   SELECT json_group_array(json_object('rank',pos,'name',coalesce(json_extract(data,'$.name'),'Bạn chơi'),'hero',json_extract(data,'$.hero'),'stages',stages,'time',sec,'me',player=?)) AS rows
+   FROM (SELECT ranked.*,p.data FROM ranked JOIN player_saves p ON p.id=player ORDER BY pos,player)`;
   const result=await single(db,query,id,id);
   const rows=JSON.parse(result?.rows||'[]').map(v=>({...v,name:viewName(v.name)}));
   return reply({mode:'stage',rows})
  }
- const cat=['caro','bep','arena','maze'].includes(kind)?kind:'all';
+ const cat=['caro','bloom','arena','maze'].includes(kind)?kind:'all';
  const query=`WITH scores AS (
  SELECT player,SUM(points) pts,COUNT(*) games,SUM(points=3) wins FROM match_points WHERE (?='all' OR kind=?) GROUP BY player
  ), ranked AS (

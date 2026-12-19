@@ -390,13 +390,23 @@ export function createArena3D(canvas,{arena,W,H,blocks,local,mods,cpu=false}){
    fighters.get(p.id)(p,dt,t,local,visible)
   }
   for(let j=0;j<Math.max(packs.length,game.med.length);j++){
-   const pack=packs[j]??=medpack(S,scene),m=game.med[j];
-   if(!(pack.visible=m?.cd<=0))continue;
+   const m=game.med[j];
+   if(m)bounds.center.set(m.x*unit,.78,m.y*unit);
+   if(!m||m.cd>0||!frustum.intersectsSphere(bounds)){
+    if(packs[j])packs[j].visible=false;
+    continue
+   }
+   const pack=packs[j]??=medpack(S,scene);pack.visible=true;
    pack.position.set(m.x*unit,.78+.12*Math.sin(t*3+j),m.y*unit);pack.rotation.y=t*1.9+j
   }
   for(let j=0;j<Math.max(bullets.length,game.b.length);j++){
-   const b=game.b[j],bullet=bullets[j]??=group(scene);
-   if(!(bullet.visible=!!b))continue;
+   const b=game.b[j];
+   if(b)bounds.center.set(b.x*unit,b.height??shotY,b.y*unit);
+   if(!b||!frustum.intersectsSphere(bounds)){
+    if(bullets[j])bullets[j].visible=false;
+    continue
+   }
+   const bullet=bullets[j]??=group(scene);bullet.visible=true;
    if(!bullet.children.length){
     S.ball(bullet,0,0,0,.15,.15,.26,S.glow(0xfffbe0),10);
     S.ball(bullet,0,0,-.36,.095,.095,.55,S.glow(b.from===local.id?cyan:0xff621f),8)

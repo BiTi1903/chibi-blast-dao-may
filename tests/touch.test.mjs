@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {begin,route,ticket,outcome} from '../public/shop.js';
+import {begin,route,ticket,outcome} from './fixtures/legacy/shop.js';
 import {controls,racks} from './fixtures/legacy/touch.js';
 
 const pos=(x=.5,y=.64)=>({x,y,rx:.17,ry:.126});

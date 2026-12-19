@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
-import {room,liveFrame} from '../worker/index.js';
+import {duelApi} from '../worker/ranked.js';
+import {room,liveFrame,profile} from '../worker/index.js';
 import {issueSession,siteKey} from '../worker/access.js';
 import {validEconomy} from '../worker/economy.js';
 import {player} from '../public/player.js';
@@ -34,7 +35,7 @@ async function sandbox(){
   return {...await r.json(),status:r.status}
  }
  const row=code=>sql.prepare('SELECT * FROM rooms WHERE code=?').get(code);
- return {sql,send,row}
+ return {sql,send,row,db,headers}
 }
 
 test('Payment is atomic, replayable after seat expiry and never credits the same collection twice',async()=>{
@@ -207,4 +208,77 @@ test('Only the host can advertise an active kitchen or Caro room in the shared l
  await sync(0,{kind:'caro',code:'bad'});
  assert.equal((await sync(1)).players[0].activity,undefined);
  sql.close()
+});
+
+test('A recovery code requires the owner, works once and revokes earlier sessions',async()=>{
+ const {db}=await sandbox();
+ const account='Hoa lam',password='012345',data=player();
+ const post=async(op,payload={},token='')=>{
+  const r=await profile(new Request('https://game.test/api/profile',{method:'POST',
+   headers:{'content-type':'application/json','x-game-session':token},
+   body:JSON.stringify({account,password,op,...payload})}),db,'local',true);
+  return {...await r.json(),status:r.status}
+ };
+ const {session,rev}=await post('new',{data});
+ assert.ok(session);
+ assert.equal((await post('backup')).status,401);
+ const {code}=await post('backup',{},session);
+ assert.match(code,/^[0-9a-f]{32}$/);
+ const change={code,password:'063519'};
+ assert.equal((await post('recover',change)).status,200);
+ assert.equal((await post('recover',change)).status,401);
+ assert.equal((await post('save',{data,rev},session)).status,401);
+ assert.equal((await post('load')).status,401);
+ const restored=await post('load',{password:change.password});
+ assert.equal(restored.rev,rev+1);
+ assert.equal((await post('save',{data,rev:restored.rev},restored.session)).status,200)
+});
+
+test('After an HTTP departure the live room resumes from D1 and keeps its newer frame',async()=>{
+ const {ArenaLive}=await import('../worker/live.js');
+ const {db,send,row}=await sandbox();
+ const {code,token}=await send({op:'create'});
+ const guest=await send({op:'join',code},1);
+ await send({op:'start',code,token,me:0});
+ const channel=new ArenaLive({},{DB:db});
+ const local=channel.row=row(code);local.frame='{"time":987}';
+ assert.ok(local.p1);
+ await send({op:'leave',me:1,token:guest.token,code},1);
+ await channel.refreshSeats(local,Date.now());
+ assert.equal(channel.row.p1,null);
+ assert.equal(channel.row.frame,'{"time":987}')
+});
+
+test('Indexed solo ranking includes tied leaders and the viewer outside the first 20',async()=>{
+ const {sql,db,headers}=await sandbox();
+ const insert=sql.prepare('INSERT INTO player_saves(id,data,updated) VALUES(?,?,?)');
+ for(let i=0;i<25;i++)insert.run('extra'+i,JSON.stringify({name:'P'+i,colorBest:7,colorBestTime:15}),1);
+ sql.prepare('UPDATE player_saves SET data=? WHERE id=?').run(JSON.stringify({name:'Mây',colorBest:3,colorBestTime:8}),'1'.repeat(64));
+ const r=await duelApi(new Request('https://game.test/api/duel',{method:'POST',headers:headers[0],body:JSON.stringify({op:'rank',kind:'color'})}),db);
+ const {rows}=await r.json();
+ assert.equal(rows.length,21);assert.ok(rows.slice(0,20).every(p=>p.rank===1));
+ assert.equal(rows.at(-1).rank,26);assert.equal(rows.at(-1).me,1)
+});
+
+test('Bom Hoa awards ranked points exactly once for an online finish',async()=>{
+ const {sql,send}=await sandbox();
+ const {code,token}=await send({op:'create'});
+ await send({op:'join',code},1);
+ const {round}=await send({op:'start',code,token,me:0,boom:1,seed:15});
+ const frame={boom:1,time:600,winner:0,p:[{id:0,hp:1},{id:1,hp:0}]};
+ for(let i=0;i<2;i++)await send({op:'finish',code,token,me:0,round,frame});
+ assert.deepEqual(sql.prepare("SELECT points FROM match_points WHERE kind='bloom' ORDER BY player").all().map(r=>r.points),[3,0])
+});
+
+test('Updated records require earned XP and cannot remove same-day claims',()=>{
+ const u=player({daily:{date:'2026-10-02',claimed:['play'],play:1}});
+ const next={...u,xp:8,coins:23,colorBest:1,colorBestTime:.6};
+ assert.ok(validEconomy(next,u));
+ assert.equal(validEconomy({...next,colorBest:999},u),false);
+ assert.equal(validEconomy({...next,daily:{...u.daily,claimed:[]}},u),false);
+ assert.equal(validEconomy({...next,tasksDone:1000},u),false);
+ assert.ok(validEconomy({...u,xp:25,coins:90,mazeStages:1,mazeBestTime:9},u));
+ const veteran={...u,mazeStages:11,mazeBestTime:84};
+ assert.ok(validEconomy({...veteran,xp:25,coins:200,mazeStages:12,mazeBestTime:97},veteran));
+ assert.equal(validEconomy({...veteran,xp:50,mazeStages:13,mazeBestTime:98},veteran),false)
 });

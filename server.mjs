@@ -47,6 +47,7 @@ const DB={
 
 if(!sqlite.prepare("PRAGMA table_info(player_saves)").all().some(c=>c.name==='receipt'))sqlite.exec(readFileSync('drizzle/0006_resilience.sql','utf8'));
 
+sqlite.exec(readFileSync('drizzle/0007_scores.sql','utf8'));
 const types={
  json:'application/json',
  bin:'application/octet-stream',

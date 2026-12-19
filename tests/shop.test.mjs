@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {begin,ticket,outcome,valid,route,progress,take,previewReady,stepList} from '../public/shop.js';
+import {begin,ticket,outcome,valid,route,progress,take,previewReady,stepList} from './fixtures/legacy/shop.js';
 import {put} from '../public/recipes.js';
 const takeAll=(j,...items)=>items.forEach(k=>assert.equal(take(j,k,{}),true));
 function advance(j,next){

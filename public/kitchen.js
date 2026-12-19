@@ -6,7 +6,7 @@ import {applyDish} from './dish-reward.js';
 const btn=(key,name,v='',active=false)=>'<button type="button" data-pan="'+key+'" data-value="'+v+'" class="'+(active?'on':'')+'">'+name+'</button>';
 const isLiquid=k=>drinks.includes(k);
 const portion=p=>ingredient[p.id]+' · '+p.amount+(isLiquid(p.id)?' ml':' g');
-const title=o=>o?.kind==='part'?portion(o.parts[0]):o?.kind==='spill'?'Vết đổ':o?vessels[o.kind][0]+' '+o.size+(o.kind==='cup'?' ml':' cm'):'';
+const title=o=>o?.kind==='part'?portion(o.parts[0]):o?.kind==='spill'?'Vết đổ':o?.kind==='cup'?'Ly '+o.parts.reduce((n,p)=>n+p.amount,0)+'/'+o.size+' ml':o?vessels[o.kind][0]+' '+o.size+' cm':'';
 const chips=o=>o.parts.map(portion).join(' · ');
 const image=n=>'<canvas class="sample3" data-meal="'+n+'" width="172" height="150"></canvas>';
 const recentKey='anh3.d1.lastkitchen';
@@ -75,7 +75,7 @@ export function bootKitchen({cloud,earn,offline,copy,inviteOnline,request,user,s
    paint=lib.paintMeal;art=lib;
    view=lib.restaurant({root,user,read,aim,tap,head});
    busy=false;queue.length=0;schedule(200);orders();
-   msg(key?'Đã vào bếp '+code:'Kéo để nhìn · Chạm để lấy hoặc đặt đồ');
+   msg(key?'Đã vào bếp '+code:mode==='serve'?'Chạm đơn để xem cách làm · Tự chọn cách nấu':'Kéo để nhìn · Chạm để lấy hoặc đặt đồ');
   }catch(e){console.error(e);if(visible)back();toast(e.status?e.message:'Chưa mở được bếp. Hãy thử lại.')}
   finally{loading=false}
  }
@@ -186,7 +186,7 @@ export function bootKitchen({cloud,earn,offline,copy,inviteOnline,request,user,s
  function aim(p){
   aimed=p;
   if(mode==='serve'&&offline&&Math.floor(clock()/500)!==latest){latest=Math.floor(clock()/500);orders()}
-  const h=held(),o=p?.obj,key=[h?.id,h?.parts[0]?.amount,o?.id,p?.k,p?.i,h?.baked,queue.length,user.coins].join();
+  const h=held(),o=p?.obj,key=[h?.id,h?.parts[0]?.amount,h?.parts.length,o?.id,o?.parts.length,p?.k,p?.i,h?.baked,queue.length,user.coins].join();
   if(aimTag===key)return;aimTag=key;
   const liquid=h?.kind==='part'&&isLiquid(h.parts[0].id);
   $('.carry3').textContent=(queue.length?'Lưu… · ':'')+(h?title(h):o?title(o):p?furniture[p.k]||'Sàn':'')+(mode==='serve'?'  ·  '+user.coins+' vàng':'');

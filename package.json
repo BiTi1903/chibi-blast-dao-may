@@ -10,13 +10,16 @@
     "pages:check": "node scripts/check-pages.mjs",
     "autopush": "git config --local core.hooksPath .githooks",
     "build:github": "node scripts/build-github.mjs",
-    "verify": "npm test && npm run build && npm run build:github && npm run worker:check",
+    "lint": "eslint public worker server.mjs",
+    "verify": "npm run lint && npm test && npm run build && npm run build:github && npm run worker:check",
     "deploy": "gh workflow run release.yml --repo BiTi1903/game-3-anh-em --ref main",
     "deploy:cloudflare": "node scripts/deploy-cloudflare.mjs",
     "worker:check": "wrangler deploy --dry-run --outdir .wrangler/check"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "globals": "16.5.0",
     "wrangler": "4.176.0"
   }
 }

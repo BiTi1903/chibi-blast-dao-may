@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {begin,route,outcome,ticket} from '../public/shop.js';
+import {begin,route,outcome,ticket} from './fixtures/legacy/shop.js';
 
 // Exercise the same projected object positions as the game, without a GPU.
 // The test skips texture painting. The Three.js meshes and arm transforms remain real.

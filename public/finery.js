@@ -305,7 +305,7 @@ export function adorn(look,a,top,limbs,kit){
    }
    jewel(hinge,u*.22,.12,.06,.065,3,look)
   }
-  batch(hinge);
+  batch(hinge);batch(hinge,true);
   motion.push(t=>{
    hinge.rotation.y=u*(.235+.217*cos(t*(wings===9?5.9:2.5)));
    hinge.rotation.z=u*.065*sin(t*2.5)

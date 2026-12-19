@@ -1,3 +1,4 @@
+import {deviceFields} from './preferences.js';
 import {installButton,bindInstall} from './mobile.js';
 import {symbol} from './symbols.js';
 import {player} from './player.js';
@@ -11,18 +12,25 @@ function welcome(root){
 }
 const read=(k,def=null)=>{try{return JSON.parse(localStorage.getItem(k))??def}catch{return def}};
 const remove=k=>{try{localStorage.removeItem(k)}catch{}};
+export let firstVisit=false;
+let loginName='',preferencesKey='';
+function progressData(user){
+ const data={...user};
+ for(const key of deviceFields)delete data[key];
+ return data
+}
 let session='',rev=0,dirty=false,status='',inFlight,timer,last='',cacheKey='',conflict=false,serverRev=0,expired=false;
 export function roomHeaders(op){
  return (op==='create'||op==='join'||op==='duel'||op==='pantry'||op==='plaza'||op==='roomChat')?{'X-Game-Session':session}:{}
 }
 async function api(op,payload={}){
  const body=JSON.stringify({op,...payload});
- const auth=op==='save'?{'X-Game-Session':session}:{};
+ const auth=op==='save'||op==='backup'?{'X-Game-Session':session}:{};
  const response=await fetch('api/profile',{method:'POST',headers:{'Content-Type':'application/json',...auth},body,
   redirect:'error',cache:'no-store',signal:AbortSignal.timeout(16000),keepalive:op==='save'&&new Blob([body]).size<60000});
  const r=await response.json();
  if(!response.ok)throw Object.assign(new Error(r.error),{status:response.status,rev:r.rev});
- if(op!=='save'&&(!r.session||!r.data))throw Error('Missing game service');
+ if(['new','load'].includes(op)&&(!r.session||!r.data))throw Error('Missing game service');
  return r
 }
 const pinBox=(id,label)=>`<label class="pinLabel" for="${id}">${label}</label><div class="keyField">
@@ -35,11 +43,15 @@ function activate(r){
  let data=r.data;
  if(pending?.data&&pending.data.hero===data.hero){
   if(pending.rev===r.rev){data=pending.data;dirty=true;status='Đang lưu tiếp tiến độ trên máy này…'}
-  else if(JSON.stringify(data)===JSON.stringify(pending.data))remove(cacheKey);
+  else if(JSON.stringify(progressData(data))===JSON.stringify(progressData(pending.data)))remove(cacheKey);
   else{conflict=true;serverRev=r.rev;rev=pending.rev;data=pending.data;dirty=true;status='Máy chủ có bản mới hơn.'}
  }
- last=JSON.stringify(data);
- return player(data)
+ preferencesKey=cacheKey+'.device';
+ last=JSON.stringify(progressData(data));
+ const prefs=read(preferencesKey,{});
+ const u=player(data);
+ for(const key of deviceFields)if(prefs[key]!==undefined)u[key]=prefs[key];
+ return u
 }
 export const offline=location.hostname==='appassets.androidplatform.net'||new URL(location.href).searchParams.has('may');
 if(offline)document.body.classList.add('offline3');
@@ -54,7 +66,7 @@ export function resume(){
    const create=async()=>{
     const {createPlayer}=await creator();
     createPlayer(root,null,()=>{root.querySelector('#firstName')?.focus()},u=>{
-     u.heroNames={[u.hero]:u.name};root.remove();resolve(player(u))
+     firstVisit=true;u.heroNames={[u.hero]:u.name};root.remove();resolve(player(u))
     });
     $('#choosePin').textContent='Vào chơi';
     $('#returnGate').hidden=true;
@@ -80,6 +92,7 @@ export function resume(){
       ${pin}
       ${pinBox('gamePass','Mật khẩu 6 số')}
       ${start?'':pinBox('repeatPass','Nhập lại mật khẩu')}
+      ${start?'<div class="loginOptions"><label><input id="rememberName" type="checkbox"> Nhớ tên</label><button id="forgot" type="button">Quên mật khẩu?</button></div>':''}
       <p role="alert" class="warn"></p>
       <button type="submit" class="sun">${symbol(start?'enter':'lock')}${start?'Vào chơi':'Tạo tài khoản'} </button>
       ${start?'<button type="button" id="createGame" class="sea">'+symbol('add')+' Tạo tài khoản</button><div class="gateLinks"><button type="button" id="playLocal">Chơi trên máy</button>'+installButton+'</div>':'<button type="button" id="goBack">'+symbol('prev')+' Quay lại</button>'}
@@ -96,7 +109,13 @@ export function resume(){
     finally{busy=false}
    }
    if(!start&&draft?.name)$('#accountName').value=draft.name;
-   if(start)$('#createGame').onclick=edit;
+   if(start){
+    const name=read('anh3.lastName','');
+    $('#rememberName').checked=!!name;$('#accountName').value=name;
+    $('#rememberName').onchange=()=>{if(!$('#rememberName').checked)remove('anh3.lastName')};
+    $('#forgot').onclick=()=>recovery(api,$('#accountName').value.trim());
+    $('#createGame').onclick=edit
+   }
    else $('#goBack').onclick=edit;
    for(const b of root.querySelectorAll('[data-show]')){
     const input=$('#'+b.dataset.show);
@@ -114,12 +133,14 @@ export function resume(){
     if(!/^\d{6}$/.test(password)){warn('Mật khẩu cần đúng 6 chữ số.');$('#gamePass').focus();return}
     if(!start&&password!==$('#repeatPass').value){warn('Hai mật khẩu chưa giống nhau.');$('#repeatPass').focus();return}
     const payload={password,account};
-    if(draft){draft.heroNames={[draft.hero]:draft.name};payload.data=draft}
+    if(draft){draft.heroNames={[draft.hero]:draft.name};payload.data=progressData(draft)}
     busy=true;warn('');
     const button=$('.sun'),text=button.innerHTML;button.textContent='Đang kết nối…';
     for(const b of root.querySelectorAll('button,input'))b.disabled=true;
     try{
      const r=await api(start?'load':'new',payload);
+     firstVisit=!start&&!invite;loginName=account;
+     if(start&&$('#rememberName').checked)try{localStorage.setItem('anh3.lastName',JSON.stringify(account))}catch{}
      const user=activate(r);
      document.querySelector('#tools').before(brand);
      root.remove();resolve(user)
@@ -141,6 +162,7 @@ export function playerCloud({user,toast,panel,act}){
   const save=()=>{try{localStorage.setItem(localKey,JSON.stringify(user));badge.textContent='✓ Trên máy'}catch{toast('Không đủ chỗ lưu trên máy.')}};
   return {save,actions:{account:()=>panel('Chơi trên máy','<p>Tiến độ lưu trên thiết bị này. Xóa dữ liệu ứng dụng sẽ xóa tiến độ.</p>'+(location.hostname==='appassets.androidplatform.net'?'':act('online','Đăng nhập online','blue primary'))+act('close','Đóng','yellow primary')),online:()=>location.assign(location.pathname)}}
  }
+ let rejected=false;
  function update(msg){
   status=msg;
   badge.textContent=conflict?'! Kiểm tra lưu':dirty?'● Chờ lưu':'✓ Đã lưu';
@@ -148,13 +170,15 @@ export function playerCloud({user,toast,panel,act}){
   const el=document.querySelector('#syncNote');if(el)el.textContent=msg
  }
  function cache(){
-  try{localStorage.setItem(cacheKey,JSON.stringify({rev,data:user}))}
+  try{localStorage.setItem(cacheKey,JSON.stringify({rev,data:progressData(user)}))}
   catch{toast('Không thể lưu tạm trên máy.')}
  }
  function save(){
-  const data=JSON.stringify(user);if(data===last)return;
+  const prefs=Object.fromEntries(deviceFields.map(k=>[k,user[k]]));
+  try{localStorage.setItem(preferencesKey,JSON.stringify(prefs))}catch{toast('Không lưu được cài đặt máy này.')}
+  const data=JSON.stringify(progressData(user));if(data===last)return;
   last=data;dirty=true;
-  if(conflict){cache();update('Máy khác có bản mới. Chọn bản muốn giữ trước khi tiếp tục.');return}
+  if(conflict){cache();if(!rejected)update('Máy khác có bản mới. Chọn bản muốn giữ trước khi tiếp tục.');return}
   cache();update('Đang lưu…');clearTimeout(timer);timer=setTimeout(upload,500)
  }
  async function upload(){
@@ -168,9 +192,10 @@ export function playerCloud({user,toast,panel,act}){
    update(dirty?'Đang lưu…':'Đã lưu trên máy chủ')
   }).catch(e=>{
    conflict=e.status===409||e.status===422;
+   if(e.status===422)rejected=true;
    if(conflict)serverRev=e.rev;
    if(e.status===401)expired=true;
-   update(e.status===422?e.message:conflict?'Máy khác đã lưu bản mới. Chọn bản muốn giữ.':e.status?e.message:'Đã lưu tạm. Đang chờ kết nối.');
+   update(e.status===422?'Vàng hoặc vật phẩm đã thay đổi. Dùng tiến độ máy chủ để tiếp tục. Cài đặt máy này vẫn được giữ.':conflict?'Máy khác đã lưu bản mới. Chọn bản muốn giữ.':e.status?e.message:'Đã lưu tạm. Đang chờ kết nối.');
    if(!e.status||e.status>=500)timer=setTimeout(upload,16000)
   }).finally(()=>{inFlight=null;if(!conflict&&last!==snap)timer=setTimeout(upload,500)});
   return inFlight
@@ -180,8 +205,8 @@ export function playerCloud({user,toast,panel,act}){
  }
  function account(){
   panel('Tiến độ của bạn','<div class="cardForm"><p id="syncNote"></p><p>Tiến độ tự lưu theo tài khoản. Giữ kín mật khẩu, chỉ gửi mã phòng cho bạn bè.</p>'+
-   (expired?act('reenter','Đăng nhập lại','yellow primary'):conflict?act('chooseLocal','Giữ bản trên máy này','yellow primary')+act('chooseRemote','Dùng bản máy chủ','blue primary'):act('flush','Lưu ngay','yellow primary'))+
-   act('signout','Đăng xuất','light primary')+'</div>','account');
+   (expired?act('reenter','Đăng nhập lại','yellow primary'):conflict?(rejected?'':act('chooseLocal','Thử lưu lại tiến độ máy này','yellow primary'))+act('chooseRemote','Dùng tiến độ máy chủ','blue primary'):act('flush','Lưu ngay','yellow primary'))+
+   act('backup','Lấy mã khôi phục','light primary')+act('signout','Đăng xuất','light primary')+'</div>','account');
   update(status)
  }
  window.addEventListener('online',upload);
@@ -197,13 +222,18 @@ export function playerCloud({user,toast,panel,act}){
    return rev
   },
   confirmPayment(next){rev=Math.max(rev,next)},
-  actions:{account,reenter:()=>location.reload(),flush:async()=>{await flush();account()},
+  actions:{account,backup:()=>recovery(api,loginName,true),reenter:()=>location.reload(),flush:async()=>{await flush();account()},
   signout:async()=>{await flush();if(dirty){account();toast('Chờ lưu xong trước khi thoát nhé.');return}location.reload()},
   chooseLocal:async()=>{
    if(!confirm('Dùng tiến độ trên máy này thay cho bản đã lưu trên máy chủ?'))return;
    if(!serverRev){toast('Hãy tải lại trang để xác thực.');return}
    rev=serverRev;conflict=false;cache();await flush();account()
   },
-  chooseRemote:()=>{if(confirm('Bỏ bản chưa đồng bộ trên máy này và tải lại từ máy chủ?')){remove(cacheKey);last=JSON.stringify(user);location.reload()}}
+  chooseRemote:()=>{if(confirm('Bỏ bản chưa đồng bộ trên máy này và tải lại từ máy chủ?')){remove(cacheKey);last=JSON.stringify(progressData(user));dirty=false;location.reload()}}
  }}
+}
+
+async function recovery(api,account,backup=false){
+ const {openRecovery}=await import('./recovery.js');
+ openRecovery(api,account,backup)
 }
