@@ -1,4 +1,4 @@
-import {lookFor,priceOf} from './closet.js?v=8f17b2a89840';
+import {lookFor,priceOf} from './closet.js?v=9c8dad3c06fe';
 
 // A set is a combination of existing item IDs. Owning the pieces also
 // unlocks the whole set, including for players who bought them separately.

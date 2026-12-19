@@ -1,4 +1,4 @@
-import {symbol} from './symbols.js?v=8f17b2a89840';
+import {symbol} from './symbols.js?v=9c8dad3c06fe';
 export const androidApp=/Anh3Android\//.test(navigator.userAgent);
 const homeScreen=androidApp||navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
 const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -25,13 +25,13 @@ function showInstall(){
   for(const b of d.querySelectorAll('[data-device]'))b.setAttribute('aria-pressed',String(b.dataset.device===device));
   d.querySelector('#mobileHow').innerHTML=device==='ios'?
    '<p class="phoneNote" style="margin:.75em 0 .25em">iPhone / iPad cài trực tiếp qua <b>Safari</b> thành app toàn màn hình (không cần file APK):</p><ol><li>Mở trang này trong trình duyệt <b>Safari</b>.</li><li>Nhấn nút <b>Chia sẻ</b> '+share+' ở thanh dưới cùng (hoặc menu <b>•••</b>).</li><li>Chọn <b>Thêm vào MH chính</b>, bật <b>Mở dưới dạng ứng dụng web</b> (nếu có), rồi nhấn <b>Thêm</b>.</li></ol>':
-   '<div id="androidApk"></div><ol><li>Nhấn nút <b>Tải 3 Anh Em.apk</b> ở trên rồi mở file <b>.apk</b> vừa tải để cài ứng dụng.</li><li>Hoặc cài nhanh bản web: mở bằng <b>Chrome</b> → nhấn <b>⋮</b> → chọn <b>Cài đặt ứng dụng</b> / <b>Thêm vào màn hình chính</b>.</li><li>Mở biểu tượng <b>3 Anh Em</b> để chơi toàn màn hình.</li></ol>';
+   '<div id="androidApk"></div><ol><li>Cài <b>3 Anh Em Mic</b> rồi đăng nhập bằng tài khoản đang dùng. Có thể giữ bản 3.2.</li><li>Vào phòng, mở <b>Chat</b>, chạm mic và chọn <b>Cho phép khi dùng ứng dụng</b>.</li></ol>';
   if(device==='android'){
    // Only offer a native APK that is actually published on this server.
    const target=d.querySelector('#androidApk');
-   fetch('./3%20Anh%20Em.apk',{method:'HEAD',cache:'no-store'}).then(r=>{
+   fetch('./3-anh-em-mic-3.3.apk',{method:'HEAD',cache:'no-store'}).then(r=>{
     if(r.ok && /application\/(vnd\.android\.package-archive|octet-stream)/i.test(r.headers.get('content-type')||'') && target.isConnected){
-     target.innerHTML='<a class="apkGet" href="./3%20Anh%20Em.apk" download="3 Anh Em.apk">'+down+' Tải 3 Anh Em.apk · Android</a>';
+     target.innerHTML='<a class="apkGet" href="./3-anh-em-mic-3.3.apk" download="3-anh-em-mic-3.3.apk">'+down+' Tải 3 Anh Em Mic · 3.3</a>';
     }
    }).catch(()=>{})
   }
@@ -78,7 +78,7 @@ window.anh3Back=()=>{
  return false
 };
 if('serviceWorker' in navigator && window.top===window.self&&!androidApp){
- const register=()=>navigator.serviceWorker.register('./sw.js?v=8f17b2a89840',{updateViaCache:'none'}).catch(()=>{});
+ const register=()=>navigator.serviceWorker.register('./sw.js?v=9c8dad3c06fe',{updateViaCache:'none'}).catch(()=>{});
  if(document.readyState==='complete')register();
  else window.addEventListener('load',register,{once:true})
 }

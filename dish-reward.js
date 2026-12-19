@@ -1,4 +1,4 @@
-import {fresh} from './recipes.js?v=8f17b2a89840';
+import {fresh} from './recipes.js?v=9c8dad3c06fe';
  const photoToppings=new Set(['pepperoni','mushroom','ham','pineapple','chicken','pepper','basil','olive','cherry','shrimp','goldstar','crown']);
 // A single reducer keeps offline play, server receipts and the on-screen reward in sync.
 export function applyDish(user,result,serveStreak=0){
