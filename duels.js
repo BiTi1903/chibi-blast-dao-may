@@ -1,6 +1,6 @@
-import {portrait3d} from './doll.js?v=b5fda7cd0f41';
-import {roomHeaders,offline} from './profile.js?v=b5fda7cd0f41';
-import {side,winningLine} from './caro.js?v=b5fda7cd0f41';
+import {portrait3d} from './doll.js?v=4a974fb72525';
+import {roomHeaders,offline} from './profile.js?v=4a974fb72525';
+import {side,winningLine} from './caro.js?v=4a974fb72525';
 const title={caro:'Cờ caro',maze:'Đua mê cung',arena:'Đấu súng 3D',bep:'Bếp',diff:'Khác biệt',color:'Tìm màu',mazeSolo:'Mê cung (Ải)',all:'Tất cả'};
 const $=s=>document.querySelector(s);
 const button=(k,t,cl='light',v='')=>'<button class="'+cl+'" data-pvp="'+k+'" data-val="'+v+'">'+t+'</button>';

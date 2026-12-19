@@ -1,8 +1,8 @@
-import * as T from './three.module.min.js?v=b5fda7cd0f41';
-import {studio,group,pi} from './models.js?v=b5fda7cd0f41';
-import {rendererFor,software} from './render.js?v=b5fda7cd0f41';
-import {unpack} from './cafe-net.js?v=b5fda7cd0f41';
-import {skinOf} from './closet.js?v=b5fda7cd0f41';
+import * as T from './three.module.min.js?v=4a974fb72525';
+import {studio,group,pi} from './models.js?v=4a974fb72525';
+import {rendererFor,software} from './render.js?v=4a974fb72525';
+import {unpack} from './cafe-net.js?v=4a974fb72525';
+import {skinOf} from './closet.js?v=4a974fb72525';
 
 export const themes=[
  ['Mây đào','#ffaecd','#ffe9dd','#fff3cf','#d4638d','#b13e75'],
