@@ -1,8 +1,8 @@
-import * as T from './three.module.min.js?v=island3d10';
-import {studio,group,pi,ivory} from './models.js?v=island3d10';
-import {rendererFor,software} from './render.js?v=island3d10';
-import {unpack} from './cafe-net.js?v=island3d10';
-import {skinOf} from './closet.js?v=island3d10';
+import * as T from './three.module.min.js?v=a6813a694787';
+import {studio,group,pi,ivory} from './models.js?v=a6813a694787';
+import {rendererFor,software} from './render.js?v=a6813a694787';
+import {unpack} from './cafe-net.js?v=a6813a694787';
+import {skinOf} from './closet.js?v=a6813a694787';
 
 export const themes=[
  ['Mây đào','#ffaecd','#ffe9dd','#fff3cf','#d4638d','#b13e75'],

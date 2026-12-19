@@ -1,4 +1,4 @@
-import * as T from './three.module.min.js?v=island3d10';
+import * as T from './three.module.min.js?v=a6813a694787';
 
 // Adjust only the world buffer. The independent HUD keeps its native scale.
 // A short slow streak lowers resolution. Recovery takes longer to avoid oscillation.

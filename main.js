@@ -1,19 +1,19 @@
-import {wornHands} from './hand-fashion.js?v=island3d10';
-import {bootDuels} from './duels.js?v=island3d10';
-import {bootPlaza} from './plaza.js?v=island3d10';
-import {bootDiff} from './diff.js?v=island3d10';
-import {mixer} from './score.js?v=island3d10';
-import {shareRoom,androidApp} from './mobile.js?v=island3d10';
-import {missions,resetDaily,advanceTasks,rank,progress} from './growth.js?v=island3d10';
-import {genders} from './player.js?v=island3d10';
-import {symbol} from './symbols.js?v=island3d10';
-import {unlocked,newItems,showPrizes} from './unlocks.js?v=island3d10';
-import {tour} from './tour.js?v=island3d10';
-import {resume,offline,firstVisit,playerCloud,roomHeaders} from './profile.js?v=island3d10';
-import {bootKitchen,kitchenButton} from './kitchen.js?v=island3d10';
-import {matchReward} from './recipes.js?v=island3d10';
-import {registerPortrait,names,defaults,colors,ic,item,face,loadArt,drawFaces,drawHero} from './art.js?v=island3d10';
-import {startGame,localInput,receiveFrame,gameFrame,stopGame,pauseGame,reload,boost,gunStats,arenaNames,miniMap} from './play.js?v=island3d10';
+import {wornHands} from './hand-fashion.js?v=a6813a694787';
+import {bootDuels} from './duels.js?v=a6813a694787';
+import {bootPlaza} from './plaza.js?v=a6813a694787';
+import {bootDiff} from './diff.js?v=a6813a694787';
+import {mixer} from './score.js?v=a6813a694787';
+import {shareRoom,androidApp} from './mobile.js?v=a6813a694787';
+import {missions,resetDaily,advanceTasks,rank,progress} from './growth.js?v=a6813a694787';
+import {genders} from './player.js?v=a6813a694787';
+import {symbol} from './symbols.js?v=a6813a694787';
+import {unlocked,newItems,showPrizes} from './unlocks.js?v=a6813a694787';
+import {tour} from './tour.js?v=a6813a694787';
+import {resume,offline,firstVisit,playerCloud,roomHeaders} from './profile.js?v=a6813a694787';
+import {bootKitchen,kitchenButton} from './kitchen.js?v=a6813a694787';
+import {matchReward} from './recipes.js?v=a6813a694787';
+import {registerPortrait,names,defaults,colors,ic,item,face,loadArt,drawFaces,drawHero} from './art.js?v=a6813a694787';
+import {startGame,localInput,receiveFrame,gameFrame,stopGame,pauseGame,reload,boost,gunStats,arenaNames,miniMap} from './play.js?v=a6813a694787';
 const $=s=>document.querySelector(s),modal=$('#modal');
 const today=()=>new Date().toLocaleDateString('sv');
 const user=await resume();
@@ -72,7 +72,7 @@ function closeMaze(){
 let selectedGarden=1,seats=2;
 async function mapsGarden(pvp=false){
  try{
-  const {gardens}=await import('./maze.js?v=island3d10');
+  const {gardens}=await import('./maze.js?v=a6813a694787');
   const needed=Math.max(2,...people().map(p=>p.id+1));seats=Math.max(needed,seats);
   const palette=n=>'#'+n.toString(16).padStart(6,'0');
   const maps=connection?gardens.slice(0,3):gardens;
@@ -94,7 +94,7 @@ async function openMaze(initial){
  const root=$('#maze'),session=++mazeSession;
  $('#lobby').hidden=true;root.hidden=false;root.textContent='Đang mở mê cung…';
  try{
-  const {startMaze}=await import('./maze.js?v=island3d10');
+  const {startMaze}=await import('./maze.js?v=a6813a694787');
   if(session!==mazeSession)return;
   maze=startMaze({root,audio:()=>audio,earn,me,people,user,save,toast,chime,tone,initial,live:()=>connection?.race,submit:()=>{if(!inflight)schedule()},code:()=>connection?.code,onLeave:()=>{if(connection?.race){perform('leave');return}closeMaze();$('#lobby').hidden=false;refresh()}})
  }catch(e){
@@ -177,7 +177,7 @@ function characters(){
 }
 async function openEditor(section='closet'){
  try{
-  const {dressing}=await import('./doll.js?v=island3d10');
+  const {dressing}=await import('./doll.js?v=a6813a694787');
   dressing({section,user,refresh,panel,close,toast,tone})
  }catch{toast('Chưa mở được tủ đồ. Hãy thử lại nhé.')}
 }
@@ -217,7 +217,7 @@ async function groupPhoto(dish=kitchen.recent(),previous){
  }
  const code=connection.code;
  try{
-  const {enterBooth}=await import('./booth.js?v=island3d10');
+  const {enterBooth}=await import('./booth.js?v=a6813a694787');
   if(connection?.code!==code||running||inMaze())return;
   booth?.dispose();
   booth=enterBooth({user,room:code,info,people,me,panel,dish,previous,toast,chime,tone,
@@ -421,7 +421,7 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('pagehide',()=>{if(connection)call('leave').catch(()=>{})});
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=ic(el.dataset.icon));
 await artLoaded;
-const {stage,portrait3d}=await import('./doll.js?v=island3d10');
+const {stage,portrait3d}=await import('./doll.js?v=a6813a694787');
 registerPortrait(portrait3d);
 const heroCanvas=$('#hero canvas'),avatar=stage(heroCanvas);
 let stageLook='';

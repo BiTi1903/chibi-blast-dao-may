@@ -1,5 +1,5 @@
-import {access,items,choose,selected} from './wardrobe.js?v=island3d10';
-import {lookFor,options} from './closet.js?v=island3d10';
+import {access,items,choose,selected} from './wardrobe.js?v=a6813a694787';
+import {lookFor,options} from './closet.js?v=a6813a694787';
 
 export function recover(user,base,raw){
  const previous=lookFor(user.hero,raw);

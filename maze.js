@@ -1,11 +1,11 @@
-import {nightScore} from './score.js?v=island3d10';
-import {gameSurface,followPose} from './render.js?v=island3d10';
-import * as T from './three.module.min.js?v=island3d10';
-import {garden,timeCode,vanishMs,variant} from './garden.js?v=island3d10';
-import {mazeActions} from './maze-actions.js?v=island3d10';
-import {studio,group,pi,ivory,wood,brass} from './models.js?v=island3d10';
-import {hands} from './hands.js?v=island3d10';
-import {ic} from './art.js?v=island3d10';
+import {nightScore} from './score.js?v=a6813a694787';
+import {gameSurface,followPose} from './render.js?v=a6813a694787';
+import * as T from './three.module.min.js?v=a6813a694787';
+import {garden,timeCode,vanishMs,variant} from './garden.js?v=a6813a694787';
+import {mazeActions} from './maze-actions.js?v=a6813a694787';
+import {studio,group,pi,ivory,wood,brass} from './models.js?v=a6813a694787';
+import {hands} from './hands.js?v=a6813a694787';
+import {ic} from './art.js?v=a6813a694787';
 const unit=2.43,lemon=0xffdc49;
 export const gardens=[
  ['Rừng đom đóm',0x19485b,0x47b6a1,0x385484],
