@@ -1,4 +1,4 @@
-import {symbol} from './symbols.js?v=7002c7ff6bf9';
+import {symbol} from './symbols.js?v=3f74c932025c';
 export const androidApp=/Anh3Android\//.test(navigator.userAgent);
 const homeScreen=androidApp||navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
 const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -19,7 +19,7 @@ function showInstall(){
  const d=document.createElement('dialog');d.id='installGuide';d.setAttribute('aria-labelledby','installHeading');
  d.innerHTML='<div class="installTop">'+logo+'<div><small>3 ANH EM</small><h2 id="installHeading">Tải &amp; Cài 3 Anh Em</h2></div><button aria-label="Đóng" class="exit">×</button></div>'+
  '<div class="installBody"><div class="devices"><button data-device="android">Android (APK)</button><button data-device="ios">iPhone / iPad</button></div>'+
- '<div id="mobileHow"></div><p class="phoneNote">Bản web và ứng dụng Android hỗ trợ chơi online cùng bạn bè. Nhấn nút bên dưới để chơi ngay trên trình duyệt.</p><button class="playNow">Chơi ngay trên web '+symbol('next')+'</button></div>';
+ '<div id="mobileHow"></div><p class="phoneNote">Bản web và ứng dụng Android hỗ trợ chơi online cùng bạn bè. Nhấn nút bên dưới để chơi ngay trên trình duyệt.</p></div><button class="playNow">Chơi ngay trên web '+symbol('next')+'</button>';
  document.body.append(d);
  function select(device){
   for(const b of d.querySelectorAll('[data-device]'))b.setAttribute('aria-pressed',String(b.dataset.device===device));
@@ -78,7 +78,7 @@ window.anh3Back=()=>{
  return false
 };
 if('serviceWorker' in navigator && window.top===window.self&&!androidApp){
- const register=()=>navigator.serviceWorker.register('./sw.js?v=7002c7ff6bf9',{updateViaCache:'none'}).catch(()=>{});
+ const register=()=>navigator.serviceWorker.register('./sw.js?v=3f74c932025c',{updateViaCache:'none'}).catch(()=>{});
  if(document.readyState==='complete')register();
  else window.addEventListener('load',register,{once:true})
 }

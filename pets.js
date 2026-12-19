@@ -1,6 +1,6 @@
 // Dimensions are in the same units as the chef. The outer transform is owned
 // by the scene, so petting and playing never displace the equipped companion.
-import * as T from './three.module.min.js?v=7002c7ff6bf9';
+import * as T from './three.module.min.js?v=3f74c932025c';
 
 const cream=0xfff7df,coral=0xff7890,gold=0xffb42c,ink=0x39203b,white=0xfffaff;
 const coats=[0,cream,0xff9939,0xeff8ff,0xf74068,0xffca31,0x39d3c2,0x51489b];
@@ -258,8 +258,8 @@ export function makePet(parent,id,{group,ball,bar,cyl,ring,glow,jewel,batch,mesh
   if(progress===1)action='';
   const playing=action==='play',loving=action==='pet';
   const pulse=Math.sin(Math.PI*progress),hop=playing?pulse:0,love=loving?pulse:0;
-  const breath=Math.sin(t*2.7+id);
-  body.position.y=.014*breath+.07*hop-.017*love;
+  const breath=Math.sin(t*(2.4+id*.12)+id);
+  body.position.y=.014*breath+(.075+.018*stage)*hop-.017*love;
   body.rotation.z=.042*Math.sin(t*1.88)+love*.23+.16*hop;
   body.rotation.y=playing?Math.PI*2*progress*progress*(3-2*progress):0;
   body.rotation.x=love*.14*Math.sin(progress*10);
@@ -272,9 +272,14 @@ export function makePet(parent,id,{group,ball,bar,cyl,ring,glow,jewel,batch,mesh
   }
   for(const [i,glint] of sparks.entries()){
    const a=i*2*Math.PI/sparks.length+t*.36;
-   const r=.261+hop*.046+.016*stage;
+   const r=.261+hop*.046+.016*stage+.07*love;
    glint.position.set(r*Math.cos(a),.027+r*.9*Math.sin(a),.045+.094*Math.sin(a*3));
-   glint.rotation.z=t*.95+i;
+   if(loving){
+    glint.position.x=r*Math.pow(Math.sin(a),3);
+    glint.position.y=.16+r*(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/16;
+    glint.position.z=.23
+   }
+   glint.rotation.z=t*(.95+.16*stage)+i;
    glint.scale.setScalar(.007+(.023+.021*hop+.006*stage)*(.5+.5*Math.sin(t*4.9+i*2)))
   }
   for(const [i,h] of hearts.entries()){

@@ -1,8 +1,9 @@
-import * as T from './three.module.min.js?v=7002c7ff6bf9';
-import {rendererFor,software} from './render.js?v=7002c7ff6bf9';
-import {hand,animateHand,food} from './pantry-art.js?v=7002c7ff6bf9';
-import {handTabs,handCatalog,handAccess,wornHands,purchaseHand,equipHands} from './hand-fashion.js?v=7002c7ff6bf9';
-import {ic} from './art.js?v=7002c7ff6bf9';
+import {confirmPurchase} from './purchase.js?v=3f74c932025c';
+import * as T from './three.module.min.js?v=3f74c932025c';
+import {rendererFor,software} from './render.js?v=3f74c932025c';
+import {hand,animateHand,food} from './pantry-art.js?v=3f74c932025c';
+import {handTabs,handCatalog,handAccess,wornHands,purchaseHand,equipHands} from './hand-fashion.js?v=3f74c932025c';
+import {ic} from './art.js?v=3f74c932025c';
 
 export function handStage(canvas,user,tile=false){
  const renderer=tile?software(canvas,true,20000):rendererFor(canvas,true);
@@ -122,7 +123,7 @@ export function handRoom({user,panel,close,save,toast,tone,store=false,back}){
   button.textContent=access.owned?'Đeo ngay':item.price?'Mua · '+item.price+' vàng':'Đang khóa';
   button.disabled=!access.owned&&!item.price
  }
- q('.handDrawer').onclick=e=>{
+ q('.handDrawer').onclick=async e=>{
   const btn=e.target.closest('button');if(!btn)return;
   tone();
   if(btn.hasAttribute('data-finger')){
@@ -139,6 +140,7 @@ export function handRoom({user,panel,close,save,toast,tone,store=false,back}){
   if(!btn.hasAttribute('data-equip'))return;
   const n=sample[slot],item=catalog[slot][n];
   if(!handAccess(user,item).owned){
+   if(item.price&&user.coins>=item.price&&!(await confirmPurchase(item.name,item.price,user.coins)))return;
    if(!purchaseHand(user,slot,n)){toast('Kiếm thêm vàng từ đơn khách, nhiệm vụ, bắn súng hoặc mê cung nhé!');return}
    owned[slot]=n;save();update(true);toast('Đã mua '+item.name+'! Chọn Đeo ngay để dùng.');return
   }

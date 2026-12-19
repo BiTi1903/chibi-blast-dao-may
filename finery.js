@@ -1,6 +1,6 @@
-import {wearingSet} from './outfit-sets.js?v=7002c7ff6bf9';
-import {collectionOutfit} from './wedding.js?v=7002c7ff6bf9';
-import {priceOf} from './closet.js?v=7002c7ff6bf9';
+import {wearingSet} from './outfit-sets.js?v=3f74c932025c';
+import {collectionOutfit} from './wedding.js?v=3f74c932025c';
+import {priceOf} from './closet.js?v=3f74c932025c';
 
 // Extra cuts use the same coordinates, dye channels and material cache as the base
 // doll. Batch moving groups separately so skating, flapping and twinkling survive
@@ -305,7 +305,7 @@ export function adorn(look,a,top,limbs,kit){
    }
    jewel(hinge,u*.22,.12,.06,.065,3,look)
   }
-  batch(hinge);
+  batch(hinge);batch(hinge,true);
   motion.push(t=>{
    hinge.rotation.y=u*(.235+.217*cos(t*(wings===9?5.9:2.5)));
    hinge.rotation.z=u*.065*sin(t*2.5)

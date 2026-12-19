@@ -1,8 +1,8 @@
-import {pickups,effects} from './bloom-items.js?v=7002c7ff6bf9';
-export {guide} from './bloom-items.js?v=7002c7ff6bf9';
-export {newSeed} from './bloom-rules.js?v=7002c7ff6bf9';
-import {bloomWorld,bloomTick,bloomMaps,groups,CRATE,ICE,CRACK,MUD} from './bloom-rules.js?v=7002c7ff6bf9';
-import {portrait3d} from './doll.js?v=7002c7ff6bf9';
+import {pickups,effects} from './bloom-items.js?v=3f74c932025c';
+export {guide} from './bloom-items.js?v=3f74c932025c';
+export {newSeed} from './bloom-rules.js?v=3f74c932025c';
+import {bloomWorld,bloomTick,bloomMaps,groups,CRATE,ICE,CRACK,MUD} from './bloom-rules.js?v=3f74c932025c';
+import {portrait3d} from './doll.js?v=3f74c932025c';
 
 const colors=['#21f6b8','#ff7581','#ffc545','#9daaff'];
 const names=['Mơ','Thỏ','Mít','Đậu'];
@@ -241,7 +241,8 @@ export function bloomGame(){
   }
   function loop(now){
    const dt=Math.max(0,Math.min(250,now-last));last=now;
-   if(!paused&&owner){
+   if(paused){frame=requestAnimationFrame(loop);return}
+   if(owner){
     const inputs=Object.fromEntries(getPlayers().map(p=>[p.id,p.ctrl]));inputs[me]=localInput();
     elapsed+=dt;
     while(elapsed>=40){bloomTick(game,inputs,40);elapsed-=40}

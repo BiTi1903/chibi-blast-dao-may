@@ -1,11 +1,11 @@
-import {nightScore} from './score.js?v=7002c7ff6bf9';
-import {gameSurface,followPose} from './render.js?v=7002c7ff6bf9';
-import * as T from './three.module.min.js?v=7002c7ff6bf9';
-import {garden,timeCode,vanishMs,variant} from './garden.js?v=7002c7ff6bf9';
-import {mazeActions} from './maze-actions.js?v=7002c7ff6bf9';
-import {studio,group,pi,ivory,wood,brass} from './models.js?v=7002c7ff6bf9';
-import {hands} from './hands.js?v=7002c7ff6bf9';
-import {ic} from './art.js?v=7002c7ff6bf9';
+import {nightScore} from './score.js?v=3f74c932025c';
+import {gameSurface,followPose} from './render.js?v=3f74c932025c';
+import * as T from './three.module.min.js?v=3f74c932025c';
+import {garden,timeCode,vanishMs,variant} from './garden.js?v=3f74c932025c';
+import {mazeActions} from './maze-actions.js?v=3f74c932025c';
+import {studio,group,pi,ivory,wood,brass} from './models.js?v=3f74c932025c';
+import {hands} from './hands.js?v=3f74c932025c';
+import {ic} from './art.js?v=3f74c932025c';
 const unit=2.43,lemon=0xffdc49;
 export const gardens=[
  ['Rừng đom đóm',0x19485b,0x47b6a1,0x385484],
@@ -103,7 +103,7 @@ function exitGate(scene,S,world,leaf,crown){
   }
  }
 }
-function gardenScene(scene,S,world,level,players,race){
+function gardenScene(scene,S,world,level,players,race,light){
  const [,leaf,crown,floor]=gardens[level-1];
  const palette=(level-1)%3;
  const accent=level<=3?[0x5beaba,0xf490ee,0x6ce6ff][palette]:crown;
@@ -115,8 +115,8 @@ function gardenScene(scene,S,world,level,players,race){
  const land=group(scene),tiles=Array.from({length:n},()=>Array(n));
  scene.background=new T.Color([0x0c1838,0x20133c,0x061633][palette]);
  scene.fog=new T.FogExp2([0x12254e,0x291842,0x122852][palette],.049);
- const sun=new T.DirectionalLight(0xabceff,1.52);sun.position.set(-7,11,-4);
- scene.add(new T.HemisphereLight(0xbedbff,0xbb87d6,1.46),sun);
+ const sun=new T.DirectionalLight(0xabceff,1.52*light);sun.position.set(-7,11,-4);
+ scene.add(new T.HemisphereLight(0xbedbff,0xbb87d6,1.46*light),sun);
  const center=(n-1)*unit/2;
  box(land,center,-.142,center,n*unit,.23,n*unit,0x1f2e50);
  const moon=group(scene);
@@ -251,7 +251,9 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
   b.innerHTML=ic(on?'sound':'mute')+' Nhạc';b.setAttribute('aria-pressed',String(on))
  }
  musicLabel();
+ const brightness=.55+(user.mazeLight??45)*.01;
  const S=studio({compact:true}),scene=new T.Scene(),friends=new Map(),keys=new Set(),stick=$('.mStick');
+ let guide;
  let level=live()?.map||initial||people().find(a=>a.maze)?.maze?.level||1,world,art,p,start,elapsed,frame,prior=clock(),stamp=0,bob=0,won=false,look;
  let stickId=null,joy={x:0,y:0},room=code(),arms,actions,ready=false,crossed=false,now=0;
  const listeners=new AbortController();
@@ -267,7 +269,8 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
  }
  function begin(){
   S.clear(scene);friends.clear();camera.clear();
-  world=garden(race?room:'CHIBI',level,race);art=gardenScene(scene,S,world,theme(),people().map(p=>p.name),race);
+  world=garden(race?room:'CHIBI',level,race);art=gardenScene(scene,S,world,theme(),people().map(p=>p.name),race,brightness);
+  guide=!race&&user.mazeGuide?exitDirections(world):null;
   scene.add(camera);arms=hands(S,camera,user);
   if(race)actions=mazeActions({world,scene,unit,root,actor:()=>p,submit,tone,toast});
   spawn();stamp=-500;bob=0;
@@ -369,7 +372,9 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
   }
   if(t-stamp>170){stamp=t;syncFriends();$('#mTime').textContent='⏱ '+timeCode(elapsed)}
   if(won||document.hidden||paused)return;
-  if(!crossed&&elapsed>4800)$('#mGuide').hidden=true;
+  if(guide&&!won){
+   const hint=guide(p);if($('#mGuide').textContent!==hint)$('#mGuide').textContent=hint
+  }else if(!crossed&&elapsed>4800)$('#mGuide').hidden=true;
   if(crossed)$('#mGuide').hidden=false;
   score.pulse(run&&user.sound&&user.mazeMusic!==false,Math.min(level,5),Math.hypot(p.x-world.gate.x,p.z-world.gate.z));
   camera.position.set(p.x*unit,1.413+Math.sin(bob)*.037,p.z*unit);
@@ -436,4 +441,21 @@ export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone
  begin();frame=requestAnimationFrame(tick);
  return {racing:race,send:()=>({x:Math.round(p.x*100),z:Math.round(p.z*100),level,yaw:Math.round(p.yaw*180/pi)%360,ready,time:won?Math.round(elapsed):0,...actions?.send()}),
   stop(){score.stop();cancelAnimationFrame(frame);listeners.abort();S.dispose(scene);renderer.dispose();renderer.forceContextLoss();root.replaceChildren()}}
+}
+
+// Trace the route once per maze, then look up the next tile as the camera turns.
+function exitDirections({gate,n,free}){
+ const queue=[gate],next=new Map([[gate.z*n+gate.x,gate]]);
+ for(const cell of queue){
+  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   const x=cell.x+dx,z=cell.z+dz,key=z*n+x;
+   if(!free(x,z)||next.has(key))continue;
+   next.set(key,cell);queue.push({x,z})
+  }
+ }
+ return p=>{
+  const target=next.get(Math.round(p.z)*n+Math.round(p.x))||gate;
+  const angle=Math.atan2(p.x-target.x,p.z-target.z)-p.yaw;
+  return ['↑','↖','←','↙','↓','↘','→','↗'][Math.round(angle*4/Math.PI)&7]+' · Lối ra'
+ }
 }

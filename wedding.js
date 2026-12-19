@@ -8,7 +8,7 @@ const palette=[
  [0x9edcff,0xfffeff,0x38cdff],[0x292358,0xffdc70,0x9fd3ff]
 ];
 export function collectionOutfit(look,body,head,limbs,kit){
- const {group,ball,bar,ring,box,cyl,jewel,star}=kit;
+ const {ball,bar,ring,box,cyl,jewel,star}=kit;
  const pair=[-1,1],coat=look[21]-21,lower=look[23]-20;
  const {sin,cos,PI}=Math;
  if(coat>=0){

@@ -1,8 +1,8 @@
-import {arenaNames,gunStats} from './arena-config.js?v=7002c7ff6bf9';
+import {arenaNames,gunStats} from './arena-config.js?v=3f74c932025c';
 export {arenaNames,gunStats};
-import {createArena3D,unit,shotY,coverHeight} from './arena3d.js?v=7002c7ff6bf9';
-import {nightScore} from './score.js?v=7002c7ff6bf9';
-import {colors,defaults as names} from './art.js?v=7002c7ff6bf9';
+import {createArena3D,unit,shotY,coverHeight} from './arena3d.js?v=3f74c932025c';
+import {nightScore} from './score.js?v=3f74c932025c';
+import {colors,defaults as names} from './art.js?v=3f74c932025c';
 const palettes=[
  ['#f1d59d','#65ceef','#ff9862','#24bdde'],['#bed6e3','#60bcf1','#e8ae47','#2796be'],
  ['#8bd39c','#70cdab','#ff9572','#5abfa3'],['#ffd3dc','#e681ad','#9a85d9','#f28aa2'],
@@ -86,6 +86,7 @@ function target(p,visible=true){
 }
 const decisions=new WeakMap();
 function botControl(p){
+ if(opts.practice)return [Math.sin(game.time+p.id),Math.cos(game.time*.7+p.id),0,0,false,false,0];
  let ai=decisions.get(p);
  if(!ai||ai.at-game.time>.12){ai={at:game.time,input:decide(p)};decisions.set(p,ai)}
  return ai.input
@@ -120,8 +121,9 @@ export function relativeMove(x,y,yaw){
 // The view follows finger travel, independent of frame rate and hold time.
 function swipe(dx,dy){
  const span=Math.max(320,Math.min(innerWidth,innerHeight));
- angle+=dx*3.4/span;
- pitch=clamp(pitch-dy*1.45/span,-1,1)
+ const sensitivity=.4+(opts.user?.sensitivity??50)*.012;
+ angle+=dx*3.4*sensitivity/span;
+ pitch=clamp(pitch-dy*1.45*sensitivity/span,-1,1)
 }
 const inHeight=h=>h>=.04&&h<=2.52;
 const aimedHeight=d=>shotY+Math.tan(pitch)*d*unit;
@@ -412,7 +414,7 @@ canvas.onpointermove=e=>{
 };
 canvas.onpointerdown=e=>{
  if(paused)return;
- if(e.pointerType!=='mouse'&&e.clientX<innerWidth/3){
+ if(e.pointerType!=='mouse'&&(opts.user.leftHand?e.clientX>innerWidth*2/3:e.clientX<innerWidth/3)){
   sticks.move.el.onpointerdown(e);return
  }
  if(mouse.id!=null)return;

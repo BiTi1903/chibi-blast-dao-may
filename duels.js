@@ -1,7 +1,7 @@
-import {portrait3d} from './doll.js?v=7002c7ff6bf9';
-import {roomHeaders,offline} from './profile.js?v=7002c7ff6bf9';
-import {side,winningLine} from './caro.js?v=7002c7ff6bf9';
-const title={caro:'Cờ caro',maze:'Đua mê cung',arena:'Đấu súng 3D',bep:'Bếp',diff:'Khác biệt',color:'Tìm màu',mazeSolo:'Mê cung (Ải)',all:'Tất cả'};
+import {portrait3d} from './doll.js?v=3f74c932025c';
+import {roomHeaders,offline} from './profile.js?v=3f74c932025c';
+import {side,winningLine} from './caro.js?v=3f74c932025c';
+const title={caro:'Cờ caro',maze:'Đua mê cung',arena:'Đấu súng 3D',bloom:'Bom Hoa',diff:'Khác biệt',color:'Tìm màu',mazeSolo:'Mê cung (Ải)',all:'Tất cả'};
 const $=s=>document.querySelector(s);
 const button=(k,t,cl='light',v='')=>'<button class="'+cl+'" data-pvp="'+k+'" data-val="'+v+'">'+t+'</button>';
 const fmtSec=s=>{const n=Math.max(0,Number(s)||0);if(!n)return '--';if(n>=60){const m=Math.floor(n/60),r=(n-m*60).toFixed(1).padStart(4,'0');return m+'p '+r+'s'}return n.toFixed(1)+'s'};
@@ -40,6 +40,7 @@ export function bootDuels({user,save,panel,close,tone,toast,esc,inviteOnline,bus
   const tm=user.mazeBestTime||(solos.length?Math.round((solos.reduce((a,b)=>a+b,0)/1000)*10)/10:0);
   return st?[{rank:1,name:user.name||'Bạn',stages:st,time:tm,me:true}]:[]
  }
+ const boards=new Map();
  async function rank(kind='all'){
   const stageMode=['diff','color','mazeSolo'].includes(kind);
   if(offline){
@@ -52,12 +53,14 @@ export function bootDuels({user,save,panel,close,tone,toast,esc,inviteOnline,bus
    const rows=selfStageRow(tab);
    panel('Xếp hạng · '+title[tab],'<div class="rankTabs">'+tabs+'</div><section id="rankRows">'+(rows.map(r=>'<div class="myRow"><b>'+r.rank+'</b><span>'+esc(r.name)+'</span><small>⏱ '+fmtSec(r.time)+'</small><strong>'+r.stages+' ải</strong></div>').join('')||'Chưa có kỷ lục.')+'</section><small>Xếp theo số ải cao nhất · Bằng ải tính thời gian nhanh hơn</small>','ranks');return
   }
-  const tabs=['all','caro','arena','maze','diff','color','mazeSolo'];
+  const tabs=['all','bloom','caro','arena','maze','diff','color','mazeSolo'];
   const note=stageMode?'Xếp theo số ải cao nhất · Bằng ải tính thời gian hoàn thành nhanh hơn':'Thắng +3 &nbsp; · &nbsp; Hòa +1 &nbsp; · &nbsp; Thua +0';
   panel('Bảng Xếp Hạng','<div class="rankTabs">'+tabs.map(k=>button('rank',title[k],k===kind?'blue':'light',k)).join('')+'</div><section id="rankRows">Đang tải…</section><small>'+note+'</small>','ranks');
   const el=$('#rankRows');
   try{
-   const res=await request({op:'rank',kind});
+   const cached=boards.get(kind),now=Date.now();
+   const res=cached&&now-cached.at<10000?cached.res:await request({op:'rank',kind});
+   if(res!==cached?.res)boards.set(kind,{at:now,res});
    if(stageMode){
     const rows=res.mode==='stage'?res.rows:selfStageRow(kind);
     el.innerHTML=rows.map(r=>'<div class="'+(r.me?'myRow':'')+'"><b>'+r.rank+'</b><span>'+esc(r.name)+'</span><small>⏱ '+fmtSec(r.time)+'</small><strong>'+r.stages+' ải</strong></div>').join('')||'Chưa có ai vượt ải.'
