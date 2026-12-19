@@ -72,7 +72,7 @@ export function voiceChat({currentRoom,session,toast}){
  async function start(){
   const key=channel();if(!key||call)return;
   if(/Anh3Android\/3\.2\b/.test(navigator.userAgent)){
-   toast('Để dùng mic, mở link game bằng Chrome và tải 3 Anh Em Mic.');return
+   toast('Để dùng mic, mở link game bằng Chrome và tải bản 3 Anh Em mới nhất.');return
   }
   if(!navigator.mediaDevices?.getUserMedia||!window.AudioWorkletNode){
    toast(/Anh3Android\//.test(navigator.userAgent)?'Hãy cập nhật Android System WebView để dùng mic.':'Mở game bằng Chrome hoặc Safari để dùng mic.');return
@@ -85,7 +85,7 @@ export function voiceChat({currentRoom,session,toast}){
    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});
    if(call!==c||channel()!==key){stream.getTracks().forEach(t=>t.stop());if(call===c)leave();return}
    c.stream=stream;c.track=stream.getAudioTracks()[0];c.track.onended=()=>{if(call===c)leave()};
-   await c.ctx.audioWorklet.addModule(new URL('./voice-processor.js?v=b749693653f9',import.meta.url));
+   await c.ctx.audioWorklet.addModule(new URL('./voice-processor.js?v=7002c7ff6bf9',import.meta.url));
    if(call!==c)return;
    c.node=new AudioWorkletNode(c.ctx,'room-audio',{channelCount:1,channelCountMode:'explicit'});
    c.ctx.createMediaStreamSource(stream).connect(c.node).connect(c.ctx.destination);

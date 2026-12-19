@@ -1,14 +1,14 @@
-import {setCount,outfitSet,buySet} from './outfit-sets.js?v=b749693653f9';
-import {petMilestones,petStage} from './player.js?v=b749693653f9';
-import {remix,recover} from './collection.js?v=b749693653f9';
-import * as T from './three.module.min.js?v=b749693653f9';
-import {petAction} from './pets.js?v=b749693653f9';
-import {studio} from './models.js?v=b749693653f9';
-import {rendererFor,software,lowPower} from './render.js?v=b749693653f9';
-import {options,fits,radiant,lookFor,outfitOrder,priceOf} from './closet.js?v=b749693653f9';
-import {symbol} from './symbols.js?v=b749693653f9';
-import {items,selected,choose,access} from './wardrobe.js?v=b749693653f9';
-import {ic,names} from './art.js?v=b749693653f9';
+import {setCount,outfitSet,buySet} from './outfit-sets.js?v=7002c7ff6bf9';
+import {petMilestones,petStage} from './player.js?v=7002c7ff6bf9';
+import {remix,recover} from './collection.js?v=7002c7ff6bf9';
+import * as T from './three.module.min.js?v=7002c7ff6bf9';
+import {petAction} from './pets.js?v=7002c7ff6bf9';
+import {studio} from './models.js?v=7002c7ff6bf9';
+import {rendererFor,software,lowPower} from './render.js?v=7002c7ff6bf9';
+import {options,fits,radiant,lookFor,outfitOrder,priceOf} from './closet.js?v=7002c7ff6bf9';
+import {symbol} from './symbols.js?v=7002c7ff6bf9';
+import {items,selected,choose,access} from './wardrobe.js?v=7002c7ff6bf9';
+import {ic,names} from './art.js?v=7002c7ff6bf9';
 
 // Cache only small, final thumbnails. Never keep live WebGL scenes here.
 const swatches=new Map();
@@ -122,7 +122,7 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
  if(ward||store){
   $('.exit').insertAdjacentHTML('beforebegin','<button class="chooseHands">Tay bếp</button>');
   $('.chooseHands').onclick=async()=>{
-   const {handRoom}=await import('./hand-room.js?v=b749693653f9');
+   const {handRoom}=await import('./hand-room.js?v=7002c7ff6bf9');
    if(!modal.open||!canvas.isConnected)return;
    dispose();
    handRoom({user,panel,close,save:refresh,toast,tone,store,back:()=>dressing({section,user,refresh,panel,close,toast,tone})})
@@ -299,7 +299,7 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
   if(k==='mix'){swap(remix(user,saved));return}
   if(k==='photo'){
    if(sample!==saved&&!(setView&&!outfitSet(user,setIndex).price)){toast('Mở khóa món đang thử để chụp ảnh nhé!');return}
-   import('./photo.js?v=b749693653f9').then(m=>{if(!disposed&&modal.open)m.photo({panel,user,hero,look:sample})}).catch(()=>{});return
+   import('./photo.js?v=7002c7ff6bf9').then(m=>{if(!disposed&&modal.open)m.photo({panel,user,hero,look:sample})}).catch(()=>{});return
   }
   if(k==='zoom'){focus=!focus;update();return}
   if(k==='category'||k==='slot'){
