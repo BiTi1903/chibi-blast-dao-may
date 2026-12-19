@@ -174,7 +174,7 @@ export function bootDuels({user,save,panel,close,tone,toast,esc,inviteOnline,bus
    clearSelection();selected=cell;
    cell.dataset.mark=s.turn?'○':'✕';
    cell.classList.add('chosenCell');cell.setAttribute('aria-pressed','true');
-   $('#caroHint').textContent='Chạm lại để đánh';
+   $('#caroHint').textContent='Ô '+String.fromCharCode(65+i%side)+(Math.floor(i/side)+1)+' · Chạm lại để đánh';
    return
   }
   if(!s.local){

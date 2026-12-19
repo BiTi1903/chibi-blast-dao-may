@@ -1,7 +1,7 @@
 import {arenaNames,gunStats,unit,shotY,coverHeight} from './arena-config.js';
 export {arenaNames,gunStats};
 import {arcadeMode,createArcade} from './arcade.js';
-export {arcadeMode};
+export {preparePixel,arcadeMode} from './arcade.js';
 import {nightScore} from './score.js';
 import {colors,defaults as names} from './art.js';
 const palettes=[
@@ -13,7 +13,7 @@ const palettes=[
 export const maxHealth=10,bulletSpeed=414;
 export function miniMap(i){
  const [floor,c1,c2]=palettes[i];
- return '<svg aria-hidden="true" viewBox="0 0 1320 760"><rect width="1320" height="760" rx="65" fill="'+floor+'"/>'+maps[i].map(([x,y,w,h],k)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+(k%2?c2:c1)+'" rx="14" stroke="#183654" stroke-width="12"/>').join('')+spawns.map(([x,y],k)=>'<circle cx="'+x+'" cy="'+y+'" r="30" fill="'+(k?'#ef476f':'#139d5f')+'" stroke="#fff" stroke-width="10"/>').join('')+'</svg>'
+ return '<svg aria-hidden="true" viewBox="0 0 1320 760"><rect width="1320" height="760" rx="65" fill="'+floor+'"/>'+maps[i].map(([x,y,w,h],k)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+(k%2?c2:c1)+'" rx="6" stroke="#183654" stroke-width="12"/><path d="M'+(x+7)+' '+(y+10)+'h'+(w-14)+'" stroke="#fff9" stroke-width="8"/>').join('')+spawns.map(([x,y],k)=>'<circle cx="'+x+'" cy="'+y+'" r="30" fill="'+(k?'#ef476f':'#139d5f')+'" stroke="#fff" stroke-width="10"/>').join('')+'</svg>'
 }
 const $=q=>document.querySelector(q),canvas=$('#arena'),ctx=canvas.getContext('2d'),W=1320,H=760,R=25;
 const maps=[
@@ -37,7 +37,7 @@ function unmount(){
  if(canvas.isConnected){canvas.style.position='';delete canvas.dataset.view}
 }
 function sceneOptions(){
- return {arena:opts.arena,W,H,blocks,local,mods:opts.user.gunMods,visible:clear}
+ return {arena:opts.arena,W,H,blocks,local,mods:opts.user.gunMods,visible:clear,quality:opts.user.graphics}
 }
 function mountArcade(){
  unmount();
@@ -336,8 +336,8 @@ function drawBattle({w,h,dt,now,dpr}){
  }
  if(game.time>90){
   const touch=getComputedStyle(sticks.move.el).display!=='none';
-  label(arenaNames[opts.arena],w*.5,h*.325,clamp(w*.038,20,30),'#ffe678');
-  label(touch?'Vuốt ngắm · Giữ để bắn':'WASD · Giữ chuột để bắn',w*.5,h*.62,15)
+  label(arenaNames[opts.arena]+(renderer.screen?' · 3D':' · Pixel'),w*.5,h*.325,clamp(w*.038,20,30),'#ffe678');
+  label(touch?(opts.user.leftHand?'Vuốt trái ngắm · Giữ để bắn':'Vuốt phải ngắm · Giữ để bắn'):'WASD · Giữ chuột để bắn',w*.5,h*.62,15)
  }
  if(local.hurt){ctx.strokeStyle='#ff2c5cab';ctx.lineWidth=23;ctx.strokeRect(0,0,w,h)}
  for(const e of fx){e.life-=dt;e.x+=e.dx*dt;e.y+=e.dy*dt}fx=fx.filter(e=>e.life>0)

@@ -61,7 +61,7 @@ export function handStage(canvas,user,tile=false){
   dispose(){disposed=true;cancelAnimationFrame(frame);remove(model);renderer.dispose();renderer.forceContextLoss()}}
 }
 
-export function handRoom({user,panel,close,save,toast,tone,store=false,back}){
+export function handRoom({user,quests,panel,close,save,toast,tone,store=false,back}){
  const modal=document.querySelector('#modal'),q=s=>modal.querySelector(s);
  const catalog=handCatalog(user.hero),owned=wornHands(user);
  let slot=0,sample=owned.slice(),x=0,job=0;
@@ -121,7 +121,10 @@ export function handRoom({user,panel,close,save,toast,tone,store=false,back}){
   const hint=access.owned?'Đã sở hữu':item.price?user.coins>=item.price?'Thử trước khi mua':'Thiếu '+(item.price-user.coins)+' vàng':'Còn '+access.left+' nhiệm vụ';
   q('.handFooter output').textContent=item.name+' · '+hint;
   button.textContent=access.owned?'Đeo ngay':item.price?'Mua · '+item.price+' vàng':'Đang khóa';
-  button.disabled=!access.owned&&!item.price
+  const short=!access.owned&&(!item.price||user.coins<item.price);
+  button.disabled=!quests&&short;
+  button.classList.toggle('needGold',short);
+  if(quests&&short)button.textContent='Nhiệm vụ ›'
  }
  q('.handDrawer').onclick=async e=>{
   const btn=e.target.closest('button');if(!btn)return;
@@ -140,6 +143,7 @@ export function handRoom({user,panel,close,save,toast,tone,store=false,back}){
   if(!btn.hasAttribute('data-equip'))return;
   const n=sample[slot],item=catalog[slot][n];
   if(!handAccess(user,item).owned){
+   if(quests&&(!item.price||user.coins<item.price)){quests();return}
    if(item.price&&user.coins>=item.price&&!(await confirmPurchase(item.name,item.price,user.coins)))return;
    if(!purchaseHand(user,slot,n)){toast('Kiếm thêm vàng từ đơn khách, nhiệm vụ, bắn súng hoặc mê cung nhé!');return}
    owned[slot]=n;save();update(true);toast('Đã mua '+item.name+'! Chọn Đeo ngay để dùng.');return

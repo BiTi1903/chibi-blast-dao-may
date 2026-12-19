@@ -94,3 +94,159 @@
  #modal:has(.arenaGrid) h2{font-size:16px}
  #modal .modal-head .gunView{font-size:12px;padding:4px 6px}
 }
+
+/* Keep both sign-in paths in the first screen on short phones. */
+#gate.entering,.panSheet .body,#modal .preferences{touch-action:pan-y pinch-zoom}
+@media(orientation:landscape) and (max-height:410px){
+ #gate.entering{padding-block:5px 10px}
+ #gate.entering .sheet{padding:8px 13px}
+ #gate.entering .sheet h1{font-size:19px;margin:0}
+ #gate.entering .sheet .pinLabel{font-size:14px;margin:3px 0 1px}
+ #gate.entering .sheet input:not([type=checkbox]){height:36px;min-height:0;padding-block:3px}
+ #gate.entering .loginOptions,#gate.entering .loginOptions label,#gate.entering #forgot{min-height:32px}
+ #gate.entering .sheet :is(.sun,.sea){display:inline-flex;width:48%;min-height:41px;margin:6px 1% 4px 0;font-size:14px}
+ #gate.entering .sheet #goBack{display:inline-flex;width:47%;margin:0}
+ #gate.entering .sheet .gateLinks{margin:4px 0 0}
+ #gate.entering .gateLinks :is(#installGame,#playLocal){min-height:35px}
+ #gate.entering .warn:empty{display:none}
+}
+#lobby #stage.groupStage #heroName.lineup{display:flex;gap:2px;justify-content:space-evenly;width:39vw;max-width:440px;white-space:nowrap;overflow:hidden;padding:0}
+#heroName.lineup span{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;padding:3px 1px;color:white;background:#10386dcc;border-radius:8px;font-size:clamp(11px,1.48vw,15px);text-shadow:none}
+#lobby #map[hidden]+#play{grid-column:1/-1}
+#lobby #play[data-act=modes]{font-size:clamp(15px,1.7vw,21px)}
+#lobby #map small{font-size:clamp(11px,1.1vw,14px)}
+#lobby .profile-data small{font-size:clamp(10px,1.1vw,14px)}
+#lobby #menu button{font-size:clamp(12px,min(1.6vw,2.6dvh),20px)}
+#lobby #hobbies button,#lobby #groupCamera{background:linear-gradient(#39619b,#183762);border-color:#11305d}
+@media(orientation:portrait){
+ #lobby #stage.groupStage #heroName.lineup{width:57vw;max-width:500px}
+ #lobby #menu button{font-size:clamp(11px,3.35vw,17px)}
+}
+#modal .preferences .quality b{display:block;margin:6px 0}
+#modal .preferences button{min-height:42px}
+#modal .preferences section{margin-top:9px}
+#modal .preferences .row button{min-width:68px}
+#modal .preferences .quality>div{display:flex;gap:6px}
+#modal .preferences .quality>div button{flex:1}
+#modal.custom10 .wardBuy[hidden],.mirror.noMatch button,.mirror.noMatch canvas,.mirror.noMatch .glints,.mirror.noMatch small{display:none}
+#modal.custom10 .mirror.noMatch:after{content:'Chọn bộ lọc khác để thử đồ';position:absolute;left:0;right:0;top:52%;text-align:center;font:15px Nunito;color:#192e53}
+#modal.custom10 .wardBuy [data-room=earn]{background:#e0f6ff;border:2px solid #166191;color:#123966;box-shadow:0 2px #154071;text-shadow:none;font-size:13px;min-width:45%;line-height:1.1}
+#modal #swatch10 [data-state=sale] small{color:#975508;background:#fff1c8;border-radius:5px;padding:1px}
+#modal #swatch10 [data-state=owned] small{color:#076747}
+#modal #swatch10 [data-state=locked] small{color:#583692}
+#modal.petsView #types10{display:grid;grid-template-columns:1fr 1fr;overflow:visible}
+#modal.petsView #types10 button{white-space:normal;min-width:0;height:auto;min-height:34px;padding:3px}
+#modal.petsView #swatch10.illustrated button{height:clamp(93px,14dvh,137px)}
+#modal.petsView #swatch10 canvas{min-height:0;flex:1}
+#modal.petsView .mirror button[hidden]{display:none}
+#modal.posesView .mirror canvas{touch-action:none}
+@media(max-width:385px){
+ #modal.custom10 .modal-head{padding:4px 6px;gap:4px}
+ #modal.custom10 .modal-head h2{font-size:15px;white-space:normal;line-height:1.05}
+ #modal.custom10 .modal-head .chooseHands{font-size:12px;padding-inline:6px}
+ #modal.custom10 #swatch10.illustrated:not(.catalog){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #modal.custom10 #swatch10.illustrated:not(.catalog) button{height:101px;font-size:12px}
+ #modal.custom10 .wardBuy button{padding:3px}
+ #modal.custom10 .wardBuy [data-room=earn]{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:400px){
+ #modal.petsView #types10{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #modal.petsView #types10 button{font-size:11px;line-height:1.12}
+}
+/* Sticky actions stay outside the scrolling controls and the plan itself pans. */
+#modal.panSheet[open]{display:flex;flex-direction:column;overflow:hidden}
+#modal.panSheet .modal-head{flex:none}
+#modal.panSheet .body{overflow:auto;min-height:0;padding-bottom:0;overscroll-behavior:contain}
+#modal.panSheet .pan3{min-width:0;grid-template-columns:minmax(0,1fr)}
+#modal.panSheet .panFooter{position:sticky;bottom:0;z-index:4;min-height:46px}
+#modal.panSheet .panTabs.panFooter{background:#fff9ec;margin:0;padding:7px 0 10px;box-shadow:0 -4px 6px #713f2112;display:flex;flex-wrap:nowrap;gap:4px}
+#modal.panSheet .panTabs.panFooter button{min-width:0;flex:1;min-height:42px;padding:5px;font-size:14px}
+#modal.panSheet [data-pan=make]{bottom:7px;margin-bottom:10px;box-shadow:0 8px #fff9ec}
+#modal.panSheet .customDish output{display:inline-block;border-radius:8px;background:#14675d;color:white;padding:3px 8px;font:16px Nunito}
+#modal.panSheet .boardWindow{overflow:auto;min-width:0;max-height:53dvh;touch-action:pan-x pan-y;overscroll-behavior:contain}
+#modal.panSheet .board3{width:100%;margin:auto}
+#modal.panSheet .board3.zoomGrid{width:max(450px,142%)}
+#modal.panSheet .board3 button{position:relative;display:grid;place-items:center;overflow:hidden;min-width:0;min-height:0;width:100%;height:auto;aspect-ratio:1;line-height:1;box-shadow:none;font-size:clamp(14px,2.3vw,26px);padding:0;white-space:nowrap;touch-action:pan-x pan-y}
+#modal.panSheet .board3 button i{pointer-events:none;position:absolute;right:0;bottom:0;font:900 10px/1 sans-serif;background:#143c49;color:#fff;border-radius:3px}
+#modal.panSheet .zoomGrid button{font-size:26px}
+#modal.panSheet .board3 .on{outline-offset:-3px;background:#ffdc76}
+.boardHint{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:14px Text}
+.boardHint button{flex:none}
+#modal.panSheet:has(.boardWindow) .pan3{touch-action:auto}
+#modal .design3 .panTabs button{font-size:14px;min-height:38px;padding:4px 6px}
+#kitchen .carry3:empty,#kitchen .panBar button[hidden]{display:none}
+#kitchen .panBar button{min-height:41px;padding-inline:12px;font-size:14px}
+#kitchen .panOrders button{min-height:38px}
+#kitchen .panTip{max-width:min(46vw,244px);padding:6px 8px}
+#kitchen .panTip [data-pan=recipe]{display:block;white-space:normal;line-height:1.1;padding:0 22px 4px 0;text-align:left;max-width:100%}
+#kitchen .panTip [data-pan=unpin]{position:absolute;top:0;right:0;width:31px;height:31px;font-size:19px}
+#kitchen .panTip [data-pan=hint]{width:36px;min-height:32px;background:#f4dabc}
+#kitchen:has(.panTip:not([hidden])) .snapKitchen{display:none}
+#kitchen:has(.panTip:not([hidden])) .panOrders{max-width:calc(100% - min(46vw,244px) - 3 * var(--edge));scrollbar-width:thin}
+@media(orientation:landscape) and (max-height:460px){
+ #modal.panSheet .pan3{gap:9px}
+ #modal.panSheet .customDish{grid-template-columns:minmax(0,.7fr) minmax(0,1.6fr)}
+ #modal.panSheet .customDish canvas{max-height:37dvh;object-fit:contain}
+ #modal.panSheet .boardWindow{max-height:54dvh}
+ #modal.panSheet .board3:not(.zoomGrid) button{font-size:clamp(13px,4.2dvh,20px)}
+ #modal.panSheet .design3{align-items:start}
+ #modal.panSheet .design3 .panTabs button{font-size:13px}
+ #kitchen .panTip{font-size:12px;max-width:34vw}
+ #kitchen .panTip [data-pan=recipe]{font-size:13px}
+}
+#maze #mActions button:not(:disabled){opacity:.92}
+#maze #mActions button:disabled{color:white;background:#1f3654;opacity:.87}
+#maze #mActions span{font:13px Nunito}
+#modal .mazeMenu .gardenGrid{scrollbar-width:thin;scrollbar-color:#86a3c8 #e3f3ff}
+#modal .mazeMenu .gardenChoice.selected{outline:2px solid #128878;outline-offset:-3px}
+#modal .mazeMenu .gardenChoice .hedge10{background-image:linear-gradient(130deg,var(--top),var(--base))}
+#diffGame .colorTile:focus-visible{outline:3px solid white;outline-offset:-6px}
+@media(orientation:landscape) and (max-height:480px){
+ #diffGame .diffBar{padding:4px;gap:4px}
+ #diffGame .diffBoard{gap:6px}
+ #diffGame .diffBoard canvas{max-height:calc(100dvh - 112px)}
+ #diffGame .diffBoard figcaption{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ #lobby *,#modal *,#gate *,#islandTour *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}
+}
+
+#lobby #map:has(+ #play[hidden]){grid-column:1/-1}
+#lobby #party.solo .party-title{justify-content:center}
+#lobby #menu [data-act=ranks] svg{width:50%;height:48%;color:#ffaf22}
+#lobby .onlineHead{max-width:46vw;white-space:nowrap}
+#modal.handWindow .handFooter .needGold{background:#e2f3ff;color:#184273;box-shadow:0 2px #335786}
+#modal.handWindow .handFooter{gap:5px}
+#modal.handWindow .handFooter button{min-height:42px}
+#modal .mazeMenu .gardenChoice .hedge10:has(svg) i{inset:0;transform:none;display:block;width:100%;height:100%;background:none;border:none;box-shadow:none}
+#modal .mazeMenu .gardenChoice .hedge10:has(svg):before,#modal .mazeMenu .gardenChoice .hedge10:has(svg):after{display:none}
+#modal .mazeMenu .gardenChoice .hedge10 svg{width:100%;height:100%;display:block}
+#maze #mGuide{font:clamp(14px,2vmin,18px)/1.35 Nunito;background:#102c46e8;color:white}
+#duels #caroHint{font:14px Nunito;color:#ffe794}
+#caroBoard.turn .chosenCell{outline:2px solid #0c5d97;outline-offset:-2px;background:#fff6a6}
+#caroBoard.turn .chosenCell:not(.preview):after{opacity:1}
+#kitchen .panTip>div{line-height:1.25}
+#kitchen .panOrders{max-width:calc(100% - 78px)}
+@media(max-width:420px){
+ #kitchen:has(.panTip:not([hidden])) .panOrders{display:grid;grid-template-columns:1fr 1fr;overflow:visible;gap:5px}
+ #kitchen:has(.panTip:not([hidden])) .panOrders button{min-width:54px;padding-inline:3px;font-size:12px}
+ #kitchen .panOrders canvas{width:29px}
+}
+@media(max-height:410px) and (orientation:landscape){
+ #gate.entering .sheet :is(.sun,.sea){gap:3px;width:48%;padding-inline:2px;white-space:nowrap;font-size:14px}
+ #gate.entering .sheet :is(.sun,.sea) svg{width:16px}
+ #modal.panSheet:has(.boardWindow) .modal-head{padding:5px 12px}
+ #modal.panSheet:has(.boardWindow) .body{padding:6px 9px 0}
+ #modal.panSheet:has(.boardWindow) .pan3{gap:4px}
+ #modal.panSheet .design3{--fit:min(46vw,calc(95dvh - 118px));grid-template-columns:var(--fit) minmax(0,1fr);gap:7px}
+ #modal.panSheet .boardWindow,#modal.panSheet .design3>div+div{max-height:var(--fit);overflow:auto;scrollbar-width:thin}
+ #modal.panSheet .design3>div+div{padding:1px 2px 6px}
+ #modal.panSheet .board3{gap:1px;padding:2px}
+ #modal.panSheet .boardHint{position:sticky;top:0;z-index:2;background:#fff9ec;padding-bottom:4px;font-size:13px}
+ #modal .mazeMenu .gardenChoice .hedge10:has(svg) em{inset:0 auto auto 0;translate:none;min-width:15px;font-size:10px;padding:1px}
+}
+@media(max-height:340px) and (orientation:landscape){
+ #modal.panSheet .board3:not(.zoomGrid) button{font-size:12px}
+ #modal.panSheet .board3:not(.zoomGrid) button i{font-size:8px}
+ #lobby .onlineHead{font-size:11px}
+}

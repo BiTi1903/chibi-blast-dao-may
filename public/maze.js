@@ -240,6 +240,26 @@ function gardenScene(scene,S,world,level,players,race,light){
  const animateGate=exitGate(scene,S,world,leaf,crown);
  return {animateGate,moon,fireflies,visibility}
 }
+// Draw the actual solo layout in small batches, only while the picker is open.
+const previews=new Map();
+export function previewGardens(modal){
+ const tiles=Array.from(modal.querySelectorAll('.gardenChoice .hedge10'));
+ function draw(index){
+  const tile=tiles[index];
+  if(!tile?.isConnected||!modal.open)return;
+  if(!previews.has(index)){
+   const {grid,n}=garden('CHIBI',index+1);
+   let path='';
+   for(let row=0;row<n;row++)for(let col=0;col<n;col++){
+    if(grid[row][col])path+='M'+col+' '+row+'h1v1h-1Z'
+   }
+   previews.set(index,'<svg aria-hidden="true" viewBox="0 0 '+n+' '+n+'" shape-rendering="crispEdges"><path fill="#fff9d9" d="'+path+'"/></svg>')
+  }
+  tile.querySelector('i').innerHTML=previews.get(index);
+  if(index+1<tiles.length)requestAnimationFrame(()=>draw(index+1))
+ }
+ requestAnimationFrame(()=>draw(0))
+}
 export function startMaze({root,audio,earn,user,me,people,code,save,onLeave,tone,chime,toast,initial,live,submit}){
  const score=nightScore(audio),race=!!live(),theme=()=>race?variant(code()):level,title=()=>gardens[theme()-1][0];
  root.innerHTML='<canvas class="mazeView"></canvas><div class="mHeader"><button data-m="exit">'+ic('door')+' Về sảnh</button><strong id="mTime">0:00</strong><button data-act="invite">'+ic('users')+' Mời bạn</button></div>'+

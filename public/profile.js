@@ -78,7 +78,7 @@ export function resume(){
   let busy=false;
   function screen(mode='load',draft=null){
    const start=mode==='load';
-   const pin='<label class="pinLabel" for="accountName">Tên tài khoản</label><input id="accountName" autocomplete="username" placeholder="Nhập tên tài khoản" minlength="3" maxlength="24" autocapitalize="off" spellcheck="false">';
+   const pin='<label class="pinLabel" for="accountName">'+(start?'Tên tài khoản':'Tên đăng nhập · Có thể đổi tại đây')+'</label><input id="accountName" autocomplete="username" placeholder="Nhập tên tài khoản" minlength="3" maxlength="24" autocapitalize="off" spellcheck="false">';
    root.className='entering'+(start?'':' shortHero');
    root.innerHTML=`<section class="welcome">
     <div class="intro">

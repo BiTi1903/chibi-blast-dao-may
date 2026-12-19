@@ -45,7 +45,15 @@ export function stage(canvas,thumb=false,tile=false){
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const idle=lobby&&!reduced&&!renderer.cpu;
  const interval=renderer.cpu?90:lowPower()?64:lobby?48:32;
- let lastPose='';
+ let lastPose='',transition;
+ const joints=actor=>[actor.top,...actor.limbs];
+ function tweenPose(now){
+  const {from,to,start}=transition;
+  const t=Math.max(0,Math.min(1,(now-start)/380));
+  const ease=t*t*(3-2*t);
+  joints(model).forEach((part,i)=>part.quaternion.slerpQuaternions(from[i],to[i],ease));
+  if(t===1)transition=null
+ }
  function render(){
   if(!model)return;
   const w=tile?100:canvas.clientWidth||350,h=tile?100:canvas.clientHeight||360;
@@ -93,16 +101,29 @@ export function stage(canvas,thumb=false,tile=false){
   if(!canvas.isConnected)return;
   frame=requestAnimationFrame(animate);
   if(document.hidden||now-stamp<interval||!canvas.clientWidth||lobby&&document.querySelector('dialog[open]'))return;
+  if(transition){
+   tweenPose(now);
+   if(!transition&&!model.animated&&!model.a.animated&&!idle)cancelAnimationFrame(frame)
+  }
   stamp=now;(model.animate||model.a.animate)?.(now/1000);render()
  }
  function dress(i,l,face=false,armed=false){
   const pose=i+'|'+l+'|'+armed;
   if(model&&lastPose===pose&&!thumb){zoom=face;render();return}
+  const from=!thumb&&!reduced&&model?.limbs&&canvas.closest('.posesView')?
+   joints(model).map(part=>part.quaternion.clone()):null;
+  transition=null;
   lastPose=pose;cancelAnimationFrame(frame);
   if(model){S.clear(model.a);model.a.removeFromParent()}
   model=i===-1?{a:S.petModel(scene,l[32],l[51])}:S.chef(scene,i,l,'',true,armed);
-  bounds=new T.Box3().setFromObject(model.a);zoom=face;render();
-  if(!thumb&&(model.animated||model.a.animated||idle)&&(!reduced||i===-1))frame=requestAnimationFrame(animate)
+  bounds=new T.Box3().setFromObject(model.a);zoom=face;
+  if(from&&model.limbs){
+   const start=performance.now();
+   transition={from,to:joints(model).map(part=>part.quaternion.clone()),start};
+   tweenPose(start)
+  }
+  render();
+  if(!thumb&&(transition||model.animated||model.a.animated||idle)&&(!reduced||i===-1))frame=requestAnimationFrame(animate)
  }
  return {dress,group,resize:render,interact:k=>petAction(model.a,k),view(yaw,pitch,close){angle=yaw;tilt=pitch;zoom=close;if(!tile)render()},turn(dx){angle+=dx;render()},front(back=false){angle=back?Math.PI-.15:-.15},dispose(){cancelAnimationFrame(frame);S.dispose(scene);renderer.dispose();renderer.forceContextLoss()}}
 }
@@ -111,7 +132,7 @@ export function portrait3d(el,i,look,armed=false,tile=false){
  el.getContext('2d').drawImage(tmp,0,0,el.width,el.height);v.dispose()
 }
 
-export function dressing({section='closet',user,refresh,panel,close,toast,tone}){
+export function dressing({section='closet',quests,user,refresh,panel,close,toast,tone}){
  const modal=document.querySelector('#modal'),$=q=>modal.querySelector(q);
  const hero=user.hero,store=section==='store',pets=section==='pets',poses=section==='poses',ward=!pets&&!poses&&!store;
  let catalog=false,history=[],favorites=Array.isArray(user.favorites)?user.favorites.slice(0,4):[];
@@ -128,7 +149,7 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
    const {handRoom}=await import('./hand-room.js');
    if(!modal.open||!canvas.isConnected)return;
    dispose();
-   handRoom({user,panel,close,save:refresh,toast,tone,store,back:()=>dressing({section,user,refresh,panel,close,toast,tone})})
+   handRoom({user,quests,panel,close,save:refresh,toast,tone,store,back:()=>dressing({section,quests,user,refresh,panel,close,toast,tone})})
   }
  }
  const canvas=$('.mirror canvas'),v=stage(canvas);
@@ -147,7 +168,10 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
    b.hidden=!!filter.value&&!filter.hidden&&filter.value!==b.dataset.state;
    if(!b.hidden)count++
   }
-  if(!count&&filter.value&&!filter.hidden)host.insertAdjacentHTML('beforeend','<p class="emptyFilter">Không có món phù hợp. Chọn Tất cả để xem lại.</p>')
+  const empty=!count&&filter.value&&!filter.hidden;
+  $('.wardBuy').hidden=!!empty;
+  $('.mirror').classList.toggle('noMatch',!!empty);
+  if(empty)host.insertAdjacentHTML('beforeend','<p class="emptyFilter">Không có món phù hợp. Chọn Tất cả để xem lại.</p>')
  }
  filter.onchange=()=>{
   filterItems();
@@ -155,6 +179,21 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
   host.scrollTop=0;
   if(!host.querySelector('button.set:not([hidden])'))host.querySelector('button[data-opt]:not([hidden])')?.click()
  };
+ function syncAction(){
+  const buy=$('.wardBuy');
+  const active=$('#swatch10 button.set:not([hidden])');
+  if(filter.value&&!filter.hidden&&!active){
+   const first=$('#swatch10 button[data-opt]:not([hidden])');
+   if(first)first.click();
+   return
+  }
+  const offer=buy.querySelector('[data-room=buy],[data-room=wearSet],button:disabled:not([data-room])');
+  if(!offer||!quests)return;
+  if(offer.disabled||offer.textContent.includes('Thiếu')){
+   offer.disabled=false;offer.dataset.room='earn';
+   offer.textContent=offer.textContent.trim()+' · Nhiệm vụ ›'
+  }
+ }
  function offerState(el,a){
   el.dataset.state=a.owned?'owned':a.price?'sale':'locked'
  }
@@ -261,7 +300,7 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
   $('.mirror b').textContent=store?user.coins+' vàng':pets?(items(32)[sample[32]]?.name||'Pet'):'★ '+(1+(sample[50]||0));
   $('.mirror').style.setProperty('--hue',hero?'#1474a4':'#9a4e96');
   $('.glints').hidden=!setView&&!radiant(sample)&&!pets;
-  if(setView){showSet(redraw);return}
+  if(setView){showSet(redraw);syncAction();return}
   if(redraw){
    if(ward)$('#categories10').innerHTML=[10,3,0,1,2,4,9,5,7].map(n=>btn('category',n,symbol(groupIcons[n]||'extra')+(['Tóc','Mặt','Phấn','Áo','Đồ','Dáng','','Vui','','Đá','Bộ'][n]),n===(catalog?10:o.group))).join('');
    $('#swatch10').classList.toggle('catalog',catalog);
@@ -281,7 +320,7 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
     const col=entry.color,a=access(user,slot,entry);
     const art=o.colors?'<i style="background:'+(col?'#'+col.toString(16).padStart(6,'0'):'linear-gradient(135deg,#ebf6ff 46%,#cb6071 46% 54%,#fff 54%)')+'"></i>':
      entry.name==='Không'?'<span class="noItem" aria-hidden="true">×</span>':'<canvas width="100" height="100" aria-hidden="true"></canvas>';
-    const detail=a.owned?(store?'Đã có':''):a.price?a.price+' vàng':a.left+' nhiệm vụ';
+    const detail=a.owned?(store?'Đã có':ward?'✓':''):a.price?a.price+' vàng':a.left+' nhiệm vụ';
     return btn('test',n,art+'<span>'+((slot===21&&n>=21||slot===23&&n>=20)?'✦ ':'')+entry.name+(detail?'<small>'+detail+'</small>':'')+'</span>'+(a.owned?'':ic('lock')),n===i)
    }).join('');
    if(store&&(slot===21||slot===23)){
@@ -307,11 +346,14 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
   }
   if(!pets)$('[data-room=zoom]').textContent=focus?'Toàn thân':'Cận mặt';
   $('.mirror').classList.toggle('faceView',focus);
-  if(pets&&sample[32]){const demo=sample.slice();demo[51]=previewStage;v.dress(-1,demo,[.055,.54])}else v.dress(hero,sample,focus)
+  if(pets)for(const el of $('.mirror').querySelectorAll('button'))el.hidden=!sample[32];
+  if(pets&&sample[32]){const demo=sample.slice();demo[51]=previewStage;v.dress(-1,demo,[.055,.54])}else v.dress(hero,sample,focus);
+  syncAction()
  }
  $('.closet').onclick=async e=>{
   const b=e.target.closest('[data-room]');if(!b)return;
   const k=b.dataset.room,n=+b.dataset.opt;tone();
+  if(k==='earn'){dispose();quests();return}
   if(k==='outfits'){
    const redraw=!setView;setView=true;setIndex=n;slot=21;focus=false;v.front();update(redraw);return
   }
@@ -347,7 +389,7 @@ export function dressing({section='closet',user,refresh,panel,close,toast,tone})
   if(k==='mix'){swap(remix(user,saved));return}
   if(k==='photo'){
    if(sample!==saved&&!(setView&&!outfitSet(user,setIndex).price)){toast('Mở khóa món đang thử để chụp ảnh nhé!');return}
-   import('./photo.js').then(m=>{if(!disposed&&modal.open)m.photo({panel,user,hero,look:sample})}).catch(()=>{});return
+   import('./photo.js').then(m=>{if(!disposed&&modal.open)m.photo({panel,user,hero,look:sample})}).catch(()=>toast('Không mở được ảnh. Hãy thử lại.'));return
   }
   if(k==='zoom'){focus=!focus;update();return}
   if(k==='category'||k==='slot'){

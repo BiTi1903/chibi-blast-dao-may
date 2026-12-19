@@ -1,3 +1,4 @@
+import {photoBook} from './dish-reward.js';
 import {cleanLook} from './closet.js';
 import {offer,options} from './closet.js';
 import {pack} from './cafe-net.js';
@@ -41,7 +42,7 @@ export function enterBooth({user,dish,room,info,people,me,panel,inviteOnline,toa
   entries.push([name,raw]);return entries.length-1
  };
  const recent=addDish('Vừa làm · '+(dish?.kind==='pizza'?'Pizza':'Trà sữa'),dish);
- for(const rec of user.book)addDish(rec.name,rec.d);
+ for(const rec of photoBook(user))addDish(rec.name,rec.d);
  const my={stamp:nonce(),ready:false,face:init.look[37]||0,pose:init.look[38]||0,mouth:true,dish:entries[recent][1]};
  if(previous){
   Object.assign(my,previous.my,{stamp:nonce(),ready:false});

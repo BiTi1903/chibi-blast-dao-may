@@ -1,3 +1,4 @@
+import {photoBook} from './dish-reward.js';
 import {cleanLook} from './closet.js';
 import * as T from './three.module.min.js';
 import {group,studio,pi,ivory,brass,peach,green} from './models.js';
@@ -67,7 +68,7 @@ export function snapshot(canvas,hero,look,bg,item,label){
  S.batch(prop);renderer.render(scene,cam);c.drawImage(frame,0,0,w,h);S.dispose(scene);renderer.dispose()
 }
 export function photo({panel,user,dish,look=user.look,hero=user.hero}){
- const objects=[...(dish?[['Món vừa làm',dish]]:[]),...user.book.map(o=>[o.name,o.d]),['Hoa tươi','flower'],['Quà xinh','gift'],['Bóng bay','balloon']];
+ const objects=[...(dish?[['Món vừa làm',dish]]:[]),...photoBook(user).map(o=>[o.name,o.d]),['Hoa tươi','flower'],['Quà xinh','gift'],['Bóng bay','balloon']];
  const l=cleanLook(look);
  let bg=0,obj=0;
  panel('Góc ảnh 3 Anh Em','<section class="photo10"><img width="900" height="1125" alt="Ảnh kỷ niệm"><div><label>Đạo cụ<select id="prop10"></select></label><label>Phông nền<select id="bg10"></select></label><label>Biểu cảm<select id="face10"></select></label><label>Tư thế<select id="pose10"></select></label><a class="yellow primary" download="3-Anh-Em.png">Tải ảnh PNG</a><small>Bạn cũng có thể nhấn giữ ảnh để lưu.</small><button class="blue primary" data-act="groupPhoto">Chụp cùng bạn bè</button></div></section>','photo',true);

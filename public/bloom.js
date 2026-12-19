@@ -68,9 +68,9 @@ function paintBoard(canvas,g,tileSize){
    }
    circle(c,0,0,.127,'#f99c37');circle(c,-.025,-.037,.085,'#fff590')
   }else if(pickups[k]){
-   tile(c,-.38,-.46,.76,.76,.18,'#fff');
-   tile(c,-.32,-.4,.64,.64,.14,pickups[k][1]);
-   c.textAlign='center';c.fillStyle='#fff';c.font='bold .53px sans-serif';
+   tile(c,-.44,-.48,.88,.88,.18,'#fff');
+   tile(c,-.38,-.42,.76,.76,.14,pickups[k][1]);
+   c.textAlign='center';c.fillStyle='#fff';c.font='bold .6px sans-serif';
    c.fillText(pickups[k][0],0,.1)
   }
   c.restore()
@@ -213,14 +213,14 @@ export function bloomGame(){
     ctx.drawImage(portraits.get(p.id),u-r/2,v-r*.82-(p.move?Math.sin(now*.02)*k*.075:0),r,r);
     ctx.globalAlpha=1;
     const label=team.find(q=>q.id===p.id)?.name||'';
-    ctx.font='bold '+Math.max(10,Math.min(15,k*.38))+'px Nunito';ctx.textAlign='center';
-    const len=Math.min(ctx.measureText(label).width+10,k*3.5),left=Math.max(3,Math.min(W-len-3,u-len/2));
+    ctx.font='bold '+Math.max(12,Math.min(16,k*.44))+'px Nunito';ctx.textAlign='center';
+    const len=Math.min(ctx.measureText(label).width+10,Math.max(65,k*3.5)),left=Math.max(3,Math.min(W-len-3,u-len/2));
     // Keep a name clear of the timer, chat and pause controls on short screens.
     const above=v-k*1.1-16;
     const labelY=above<Math.max(58,H*.02+46)?v+k*.56:above;
-    tile(ctx,left,labelY,len,15,6,'#251c43db');ctx.fillStyle=p.id===me?'#ffed82':'white';ctx.fillText(label,left+len*.5,labelY+11,len-4);
+    tile(ctx,left,labelY,len,17,6,'#251c43db');ctx.fillStyle=p.id===me?'#ffed82':'white';ctx.fillText(label,left+len*.5,labelY+13,len-4);
     const lives=Math.max(2,p.hp);
-    for(let j=0;j<lives;j++)tile(ctx,u+(j-lives/2)*k*.42+1,labelY+16,k*.42-2,4,2,j<p.hp?colors[p.id]:'#4b324c')
+    for(let j=0;j<lives;j++)tile(ctx,u+(j-lives/2)*k*.42+1,labelY+18,k*.42-2,4,2,j<p.hp?colors[p.id]:'#4b324c')
    }
    const self=g.p.find(p=>p.id===me),seconds=Math.ceil(g.time/1000);
    if(self?.hp){

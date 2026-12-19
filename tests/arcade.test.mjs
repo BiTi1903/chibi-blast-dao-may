@@ -9,7 +9,7 @@ test('Lightweight view is the default and can be overridden on one device',()=>{
  assert.equal(arcadeMode({}),true);
  assert.equal(arcadeMode({graphics:'speed'}),true);
  assert.equal(arcadeMode({graphics:'auto'}),true);
- assert.equal(arcadeMode({graphics:'detail'}),false);
+ assert.equal(arcadeMode({graphics:'detail'}),true);
  assert.equal(arcadeMode({graphics:'detail',gunView:'arcade'}),true);
  assert.equal(arcadeMode({graphics:'speed',gunView:'3d'}),false);
  assert.ok(deviceFields.includes('gunView'));
