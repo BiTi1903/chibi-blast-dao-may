@@ -1,12 +1,12 @@
-import {portrait3d} from './doll.js?v=6c22d16aa352';
-import {roomHeaders,offline} from './profile.js?v=6c22d16aa352';
-import {side,winningLine} from './caro.js?v=6c22d16aa352';
+import {portrait3d} from './doll.js?v=02070958151f';
+import {roomHeaders,offline} from './profile.js?v=02070958151f';
+import {side,winningLine} from './caro.js?v=02070958151f';
 const title={caro:'Cờ caro',maze:'Đua mê cung',arena:'Đấu súng 3D',bep:'Bếp',diff:'Khác biệt',color:'Tìm màu',mazeSolo:'Mê cung (Ải)',all:'Tất cả'};
 const $=s=>document.querySelector(s);
 const button=(k,t,cl='light',v='')=>'<button class="'+cl+'" data-pvp="'+k+'" data-val="'+v+'">'+t+'</button>';
 const fmtSec=s=>{const n=Math.max(0,Number(s)||0);if(!n)return '--';if(n>=60){const m=Math.floor(n/60),r=(n-m*60).toFixed(1).padStart(4,'0');return m+'p '+r+'s'}return n.toFixed(1)+'s'};
 async function request(data){
- const r=await fetch('https://game-3anhem-646790841215.asia-south1.run.app/api/duel',{credentials:'omit',referrerPolicy:'no-referrer',method:'POST',headers:{...roomHeaders('duel'),'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(10000)});
+ const r=await fetch('https://chibi-blast-dao-may.lebaothien19032003.workers.dev/api/duel',{credentials:'omit',referrerPolicy:'no-referrer',method:'POST',headers:{...roomHeaders('duel'),'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(10000)});
  const ans=await r.json();
  if(!r.ok)throw Object.assign(new Error(ans.error),{status:r.status});
  return ans

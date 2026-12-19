@@ -1,4 +1,4 @@
-import {priceOf} from './closet.js?v=6c22d16aa352';
+import {priceOf} from './closet.js?v=02070958151f';
 
 // Extra cuts use the same coordinates, dye channels and material cache as the base
 // doll. Batch moving groups separately so skating, flapping and twinkling survive
