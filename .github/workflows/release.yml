@@ -25,9 +25,12 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run build:github
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
+          name: site
           path: dist/github
+          if-no-files-found: error
+          retention-days: 1
 
   backend:
     needs: check
@@ -60,16 +63,47 @@ jobs:
       (needs.backend.result == 'success' ||
        (vars.CHIBI_CLOUD_RUN != 'true' && needs.backend.result == 'skipped'))
     permissions:
-      contents: read
+      contents: write
       pages: write
-      id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Require the current main commit
-        run: test "$GITHUB_SHA" = "$(git ls-remote https://github.com/BiTi1903/chibi-blast-dao-may.git refs/heads/main | cut -f1)"
-      - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      # The repository only permits deployments from the gh-pages branch.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: ${{ runner.temp }}/site
+      - name: Publish the tested output to the Pages source branch
+        run: |
+          site="$RUNNER_TEMP/site"
+          grep -Fq "main.js?v=${GITHUB_SHA:0:12}" "$site/index.html"
+          for apk in anh-3.apk anh-3-3d.apk; do cmp "$apk" "$site/$apk"; done
+          rsync -rc --exclude='/.git*' --exclude='/CNAME' "$site/" ./
+          touch .nojekyll
+          git add --all
+          test "$GITHUB_SHA" = "$(git ls-remote origin refs/heads/main | cut -f1)"
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish $GITHUB_SHA"
+            git push origin HEAD:refs/heads/gh-pages
+          fi
+      - name: Request and verify the branch-based Pages build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Commits made by GITHUB_TOKEN do not trigger a Pages build on their own.
+          api="repos/$GITHUB_REPOSITORY/pages/builds"
+          expected=$(git rev-parse HEAD)
+          gh api --method POST "$api" --silent
+          for attempt in {1..36}; do
+            read -r commit status < <(gh api "$api/latest" --jq '[.commit,.status] | @tsv')
+            if [[ "$commit" == "$expected" ]]; then
+              if [[ "$status" == built ]]; then exit 0; fi
+              if [[ "$status" == errored ]]; then exit 1; fi
+            fi
+            sleep 5
+          done
+          echo "::error::Pages did not confirm $expected within three minutes"
+          exit 1
