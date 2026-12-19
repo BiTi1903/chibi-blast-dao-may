@@ -1,4 +1,4 @@
-// The camera, chibis, cover and ricochets all share play.js's X/Z simulation.
+// The camera, chibis, cover and impacts all share play.js's X/Z simulation.
 // Planar coordinates use 28 game units per metre. Heights are in metres.
 import * as T from './three.module.min.js';
 import {studio, group} from './models.js';
@@ -52,7 +52,7 @@ function court(S,scene,palette,W,H,blocks){
 function cover(S,scene,i,blocks,palette,W,H){
  const {box,cyl,batch}=S,solid=group(scene);
  const edge=palette[5],stripe=i===6?cyan:cream;
- // Rails line up with the projectile bounce planes.
+ // Rails line up with the projectile collision planes.
  const fw=(W-36)*unit,fh=(H-46)*unit;
  for(const side of [-1,1]){
   for(const cross of [false,true]){

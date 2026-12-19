@@ -187,9 +187,24 @@ test('Bom Hoa starts on the selected board for guests without affecting shooting
  const {send,sql}=await sandbox();
  const {code,token}=await send({op:'create'}),key={code,token,me:0};
  const who=await send({op:'join',code},1);
- const {round}=await send({op:'start',boom:5,...key});
+ const {round}=await send({op:'start',boom:18,seed:312654,...key});
  const guest=await send({op:'sync',code,me:who.me,token:who.token},1);
- assert.equal(guest.frame.boom,5);
- await send({op:'finish',...key,round,frame:{boom:5,time:0,p:[{id:0,k:0,d:0},{id:1,k:0,d:0}]}});
+ assert.equal(guest.frame.boom,18);assert.equal(guest.frame.seed,312654);
+ await send({op:'finish',...key,round,frame:{boom:18,seed:312654,time:0,p:[{id:0,k:0,d:0},{id:1,k:0,d:0}]}});
  assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM match_points').get().n,0);sql.close()
+});
+
+test('Only the host can advertise an active kitchen or Caro room in the shared lobby',async()=>{
+ const {send,sql}=await sandbox();
+ const {code,token}=await send({op:'create'});
+ const guest=await send({op:'join',code},1);
+ const sync=(who,activity)=>send({op:'sync',me:who,code,token:who?guest.token:token,activity},who);
+ const link={kind:'kitchen',code:'B45X67'};
+ await sync(0,link);
+ const shared=await sync(1,{kind:'caro',code:'ABCDEF'});
+ assert.deepEqual(shared.players[0].activity,link);
+ assert.equal(shared.players[1].activity,undefined);
+ await sync(0,{kind:'caro',code:'bad'});
+ assert.equal((await sync(1)).players[0].activity,undefined);
+ sql.close()
 });

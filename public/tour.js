@@ -3,7 +3,7 @@ import {symbol} from './symbols.js';
 const steps=[
  ['#menu [data-act=dress]','shirt','Tủ đồ','Chọn đồ rồi chạm <b>Mặc ngay</b>.'],
  ['#shopGold','extra','Cửa hàng','Thử đồ trước khi mua bằng vàng.'],
- ['#play','aim','Đấu súng','Kéo bên trái để đi. Vuốt bên phải để ngắm, giữ nút đỏ để bắn.'],
+ ['#map','users','Chế độ chơi','Chọn trò để chơi ngay, hoặc tạo phòng rồi mời bạn.'],
  ['#menu [data-act=quests]','quest','Nhiệm vụ','Nhận vàng và mở khóa Pet.'],
  ['#menu [data-act=kitchen]','cook','Bếp','Thử món hoặc mở quán đón khách.'],
  ['#menu [data-act=maze]','maze','Mê cung','Tìm cổng xanh trước đối thủ.']

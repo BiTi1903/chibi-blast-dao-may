@@ -4,6 +4,7 @@ import {answer,error,limit,slots} from './responses.js';
 import {handleProfile} from './profiles.js';
 import {kitchenRoom} from './pantry.js';
 import {duelApi,recordPoints} from './ranked.js';
+import {bloomMapCount} from '../public/arena-config.js';
 import {lookFor} from '../public/closet.js';
 import {hashText,sessionId} from './access.js';
 import {chatLifetime} from '../public/chat.js';
@@ -42,7 +43,9 @@ function match(level,code,seats){
 }
 const controls=data=>[clamp(data.ctrl?.[0]),clamp(data.ctrl?.[1]),clamp(data.ctrl?.[2]),clamp(data.ctrl?.[3]),+!!data.ctrl?.[4],+!!data.ctrl?.[5],...(data.ctrl?.length>=7?[limit(data.ctrl[6],99999)]:[]),...(data.ctrl?.length>=8?[clamp(data.ctrl[7])]:[])];
 const player=(data,t,token)=>JSON.stringify({
- token,t,uid:data.uid,photo:photoState(data.photo),cafe:kitchen(data.cafe),maze:runner(data.maze),name:String(data.name||'Tân binh').replace(/[<>\x00-\x1f]/g,'').trim().slice(0,14)||'Tân binh',
+ token,t,uid:data.uid,
+ activity:['caro','kitchen'].includes(data.activity?.kind)&&typeof data.activity.code==='string'&&/^[A-Z0-9]{6}$/.test(data.activity.code)?{kind:data.activity.kind,code:data.activity.code}:undefined,
+ photo:photoState(data.photo),cafe:kitchen(data.cafe),maze:runner(data.maze),name:String(data.name||'Tân binh').replace(/[<>\x00-\x1f]/g,'').trim().slice(0,14)||'Tân binh',
  hero:limit(data.hero,1),look:lookFor(limit(data.hero,1),data.look),gun:clean(data.gun,3,4),
  ctrl:controls(data)
 });
@@ -79,6 +82,7 @@ function roomState(row,me,token,inputsOnly){
  const self=row.phase==='lobby'&&JSON.parse(row['p'+me]),inCafe=self?.cafe;
  slots.forEach(i=>{if(row['p'+i]){const {token:key,t,uid,...info}=JSON.parse(row['p'+i]);if(row.phase!=='lobby')delete info.cafe;
   else if(info.cafe&&(!inCafe||i===me))info.cafe=info.cafe.free?{active:true,free:true}:{active:true};
+  if(i!==0||row.phase!=='lobby'||Date.now()-t>18000)delete info.activity;
   if(row.phase!=='lobby')delete info.maze;
   else if(info.maze&&(!self?.maze||i===me))info.maze={active:true,level:info.maze.level};
   if(row.phase!=='lobby'||track?.duel||Date.now()-t>18000)delete info.photo;
@@ -193,7 +197,7 @@ export async function room(req,db){
   fields.push('touched=?','arena=?');args.push(t,limit(d.arena,7));
   for(let i=1;i<slots.length;i++){fields.push("p"+i+"=CASE WHEN json_extract(p"+i+",'$.t')<? THEN NULL ELSE p"+i+" END");args.push(cut)}
   if(d.op==='start'){guard=" AND phase='lobby' AND coalesce(json_extract(frame,'$.duel'),0)=0";fields.push("phase='playing'","round=round+1","frame=?");
-   const boom=limit(d.boom,6);args.push(boom?JSON.stringify({boom}):null)
+   const boom=limit(d.boom,bloomMapCount);args.push(boom?JSON.stringify({boom,seed:limit(d.seed,2147483647)}):null)
   }
   else if(d.op==='reset'){guard=" AND phase!='lobby'";fields.push("phase='lobby'","frame=NULL")}
   else if(d.frame){guard=" AND phase='playing'";

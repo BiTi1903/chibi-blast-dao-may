@@ -1,4 +1,7 @@
-import {bloomWorld,bloomTick,bloomMaps} from './bloom-rules.js';
+import {pickups,effects} from './bloom-items.js';
+export {guide} from './bloom-items.js';
+export {newSeed} from './bloom-rules.js';
+import {bloomWorld,bloomTick,bloomMaps,groups,CRATE,ICE,CRACK,MUD} from './bloom-rules.js';
 import {portrait3d} from './doll.js';
 
 const colors=['#21f6b8','#ff7581','#ffc545','#9daaff'];
@@ -25,13 +28,33 @@ function paintBoard(canvas,g,tileSize){
  for(const [i,k] of g.tiles.entries()){
   if(!k)continue;
   c.save();c.translate(i%g.w+.5,Math.floor(i/g.w)+.5);
-  tile(c,-.44,-.26,.93,.75,.26,'#37204035');
+  if(k!==MUD)tile(c,-.44,-.26,.93,.75,.26,'#37204035');
   if(k===1){
    tile(c,-.47,-.39,.94,.82,.17,'#293350');
    tile(c,-.47,-.53,.94,.81,.17,rock);
    tile(c,-.43,-.49,.86,.59,.14,'#d8ffff67');
    tile(c,-.35,-.44,.51,.075,.04,'#ffffff99');
    c.rotate(.785);tile(c,-.2,-.19,.2,.2,.04,'#fff8')
+  }else if(k===CRATE){
+   tile(c,-.46,-.46,.92,.94,.14,'#803f24');
+   tile(c,-.4,-.42,.8,.76,.1,'#f5a440');
+   tile(c,-.31,-.32,.62,.57,.05,'#ac5721');
+   for(const angle of [-.78,.78]){
+    c.save();c.rotate(angle);tile(c,-.43,-.09,.86,.14,.04,'#ffcd6a');c.restore()
+   }
+  }else if(k===ICE||k===CRACK){
+   tile(c,-.45,-.44,.9,.92,.16,'#1877ba');
+   tile(c,-.42,-.48,.84,.82,.14,'#9fefff');
+   tile(c,-.35,-.4,.53,.12,.05,'#fff');
+   if(k===CRACK){
+    c.strokeStyle='#235293';c.lineWidth=.09;c.beginPath();c.moveTo(.2,-.47);
+    c.lineTo(-.16,-.08);c.lineTo(.12,.01);c.lineTo(-.2,.34);c.stroke()
+   }else{
+    c.rotate(.8);tile(c,-.18,-.18,.36,.36,.04,'#43bffc')
+   }
+  }else if(k===MUD){
+   c.fillStyle='#8d5129b0';c.beginPath();c.ellipse(-.03,.08,.46,.29,-.2,0,Math.PI*2);c.fill();
+   circle(c,-.23,.03,.05,'#ffd698');circle(c,.12,.14,.07,'#734233')
   }else if(k===2){
    tile(c,-.44,-.33,.88,.75,.22,sea);
    for(let n=0;n<5;n++){
@@ -44,30 +67,31 @@ function paintBoard(canvas,g,tileSize){
     circle(c,0,-.19,.122,petal);circle(c,-.024,-.228,.039,'#fffa')
    }
    circle(c,0,0,.127,'#f99c37');circle(c,-.025,-.037,.085,'#fff590')
-  }else{
+  }else if(pickups[k]){
    tile(c,-.38,-.46,.76,.76,.18,'#fff');
-   tile(c,-.32,-.4,.64,.64,.14,['#ff6145','#7750d7','#108eb9'][k-3]);
+   tile(c,-.32,-.4,.64,.64,.14,pickups[k][1]);
    c.textAlign='center';c.fillStyle='#fff';c.font='bold .53px sans-serif';
-   c.fillText(['✦','+','»'][k-3],0,.1)
+   c.fillText(pickups[k][0],0,.1)
   }
   c.restore()
  }
 }
-export function mapMenu(act){
- return '<div class="bloomMaps">'+bloomMaps.map(([label,w,h,sea],i)=>
-  act('bloomStart','<canvas aria-hidden="true" style="--sea:'+sea+'"></canvas><span>'+label+'<small>'+w+' × '+h+'</small></span>','light',i)).join('')+'</div>'
+export function mapMenu(act,page){
+ const tabs=groups.map((label,i)=>act('bloomSet',label,i===page?'blue':'light',i));
+ return '<div class="bloomTabs">'+tabs.join('')+'</div><div class="bloomMaps">'+bloomMaps.map(([label,w,h,sea],i)=>
+  Math.floor(i/6)!==page?'':act('bloomStart','<canvas aria-hidden="true" style="--sea:'+sea+'"></canvas><span>'+label+'<small>'+w+' × '+h+'</small></span>','light',i)).join('')+'</div>'
 }
-export function drawPreviews(root){
- root.querySelectorAll('.bloomMaps canvas').forEach((canvas,i)=>paintBoard(canvas,bloomWorld(i,[]),8))
+export function drawPreviews(root,seed){
+ root.querySelectorAll('.bloomMaps canvas').forEach(canvas=>paintBoard(canvas,bloomWorld(+canvas.parentNode.dataset.id,[],seed),8))
 }
 export function bloomGame(){
  let game,stop,paused=false,sequence=0,dx=0,dy=0;
  // A portrait screen rotates the board clockwise, never the labels or controls.
  const localInput=()=>innerWidth<innerHeight?[dy,-dx,0,0,0,0,sequence]:[dx,dy,0,0,0,0,sequence];
- function startGame({members,me,owner,getPlayers,end,tone,map}){
+ function startGame({members,me,owner,getPlayers,end,tone,map,seed}){
   const team=members.slice();
   if(team.length===1)for(let i=1;i<4;i++)team.push({id:i,name:names[i],hero:i%2,look:[],bot:true});
-  game=bloomWorld(map,team);
+  game=bloomWorld(map,team,seed);
   const root=document.getElementById('battle'),board=document.createElement('canvas'),ctx=board.getContext('2d');
   board.id='bloomBoard';board.setAttribute('aria-label',bloomMaps[map][0]);root.classList.add('bloom');root.append(board);
   const hp=root.querySelector('#health'),timer=root.querySelector('#time');
@@ -164,7 +188,7 @@ export function bloomGame(){
    for(const b of g.bombs){
     const u=x(b.cell),v=y(b.cell),r=k*(.35+.035*Math.sin(b.left*.022));
     circle(ctx,u,v+k*.095,r,'#46254270');
-    circle(ctx,u,v,r,b.left<600?'#d33056':'#282745');
+    circle(ctx,u,v,r,b.left<600?'#d33056':b.range>7?'#eb1c66':b.pierce?'#903bc1':'#282745');
     circle(ctx,u-r*.28,v-r*.29,.33*r,'#ffffff90');
     circle(ctx,u+r*.56,v-r,.15*k,'#ff7435');
     circle(ctx,u+r*.56,v-r,.085*k,'#fff982')
@@ -174,13 +198,18 @@ export function bloomGame(){
     circle(ctx,u,v,r,'#ff5525db');circle(ctx,u,v,r*.8,'#ffba37');circle(ctx,u,v,r*.49,'#ffffb7')
    }
    for(const p of g.p){
-    if(!p.hp)continue;
+    if(!p.hp||p.cloak&&p.id!==me)continue;
     const a=positions.get(p.id)||[p.cell%cols,Math.floor(p.cell/cols)],s=1-Math.exp(-dt/48);
     a[0]+=(p.cell%cols-a[0])*s;a[1]+=(Math.floor(p.cell/cols)-a[1])*s;positions.set(p.id,a);
     const u=ox+((portrait?rows-1-a[1]:a[0])+.5)*k,v=oy+((portrait?a[0]:a[1])+.5)*k;
     circle(ctx,u,v+k*.15,k*.45,'#31244175');circle(ctx,u,v+k*.12,k*.39,colors[p.id]);
     const r=k*1.63;
-    ctx.globalAlpha=p.safe?.66+.26*Math.sin(now*.021):1;
+    if(p.shield){
+     circle(ctx,u,v-k*.27,k*.79,'#5bdbff69');
+     ctx.strokeStyle='#e6ffff';ctx.lineWidth=1.6;ctx.stroke()
+    }
+    if(p.rush)for(let j=0;j<3;j++)circle(ctx,u-k*(.17+.32*j),v+k*.1,k*.09,'#ffdf38');
+    ctx.globalAlpha=p.cloak?.42:p.safe?.66+.26*Math.sin(now*.021):1;
     ctx.drawImage(portraits.get(p.id),u-r/2,v-r*.82-(p.move?Math.sin(now*.02)*k*.075:0),r,r);
     ctx.globalAlpha=1;
     const label=team.find(q=>q.id===p.id)?.name||'';
@@ -190,9 +219,22 @@ export function bloomGame(){
     const above=v-k*1.1-16;
     const labelY=above<Math.max(58,H*.02+46)?v+k*.56:above;
     tile(ctx,left,labelY,len,15,6,'#251c43db');ctx.fillStyle=p.id===me?'#ffed82':'white';ctx.fillText(label,left+len*.5,labelY+11,len-4);
-    for(let j=0;j<2;j++)tile(ctx,u+(j-1)*k*.42+1,labelY+16,k*.42-2,4,2,j<p.hp?colors[p.id]:'#4b324c')
+    const lives=Math.max(2,p.hp);
+    for(let j=0;j<lives;j++)tile(ctx,u+(j-lives/2)*k*.42+1,labelY+16,k*.42-2,4,2,j<p.hp?colors[p.id]:'#4b324c')
    }
    const self=g.p.find(p=>p.id===me),seconds=Math.ceil(g.time/1000);
+   if(self?.hp){
+    const active=Object.keys(effects).filter(key=>self[key]);
+    const cols=portrait?3:1;
+    active.forEach((key,i)=>{
+     const [glyph,bg]=pickups[effects[key]],row=Math.floor(i/cols);
+     const count=Math.min(cols,active.length-row*cols);
+     const left=portrait?W*.5+(i%cols-count*.5)*46:10;
+     const top=portrait?H-87+row*26:61+row*23;
+     tile(ctx,left,top,44,21,7,bg);ctx.fillStyle='#fff';ctx.font='bold 13px Nunito';ctx.textAlign='center';
+     ctx.fillText(glyph+(self[key]>1?' '+Math.ceil(self[key]/1000)+'s':''),left+22,top+15,40)
+    })
+   }
    const txt=self?.hp?'♥ '+self.hp+'  ✦ '+self.range+'  ✹ '+self.cap:'Xem trận';
    if(oldStatus!==txt){hp.textContent=txt;oldStatus=txt}
    if(oldTime!==seconds){timer.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');oldTime=seconds}
@@ -213,7 +255,7 @@ export function bloomGame(){
  }
  return {startGame,stopGame:()=>stop?.(),pauseGame:v=>{paused=v},localInput,gameFrame:()=>game,
   receiveFrame(g){
-   if(!game||g?.boom!==game.boom||g.w!==game.w||g.h!==game.h||g.time>game.time||!Array.isArray(g.tiles)||g.tiles.length!==game.w*game.h||!Array.isArray(g.p)||!Array.isArray(g.bombs)||!Array.isArray(g.flames))return;
+   if(!game||g?.boom!==game.boom||g.seed!==game.seed||g.w!==game.w||g.h!==game.h||g.time>game.time||!Array.isArray(g.tiles)||g.tiles.length!==game.w*game.h||!Array.isArray(g.p)||!Array.isArray(g.bombs)||!Array.isArray(g.flames))return;
    if(g.p.every(p=>Number.isInteger(p?.id)&&game.p.some(q=>q.id===p.id)))game=g
   }}
 }

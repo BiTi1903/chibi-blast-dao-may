@@ -96,3 +96,23 @@ test('Shared kitchen limits seats, serializes grabs, deduplicates retries and su
  assert.ok(!JSON.stringify(r).includes(sessions[3].split('.')[0]))
 });
 
+
+test('A chef can prepare every pinned order in hand. Bad additions and mismatched tools cannot damage a dish',()=>{
+ for(const [n,[,kind,size,style,needs]] of specials.entries()){
+  const s=startRoom('serve');
+  const cmd=(type,args={})=>operate(s,0,{type,...args},0);
+  cmd('create',{kind,size,style});
+  const dish=carried(s,0),id=dish.id;
+  assert.ok(cmd('add',{id:id+1,key:'milk',amount:100}).error);
+  assert.ok(cmd('add',{id,key:'milk',amount:-1}).error);
+  if(kind==='cup'){
+   assert.ok(cmd('add',{id,key:'milk',amount:900}).error);
+   cmd('lid');assert.ok(cmd('add',{id,key:'milk',amount:10}).error);
+   assert.ok(cmd('mix').error);cmd('lid');assert.ok(cmd('bake').error)
+  }else assert.ok(cmd('lid').error);
+  assert.equal(dish.parts.length,0);
+  for(const [key,amount] of Object.entries(needs))assert.ok(!cmd('add',{id,key,amount}).error);
+  if(kind==='pizza')for(let i=0;i<4;i++)cmd('bake');
+  assert.equal(judge(dish,n).stars,5)
+ }
+});

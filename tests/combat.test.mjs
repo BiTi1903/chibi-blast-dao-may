@@ -38,12 +38,15 @@ test('Four real slots, fire, damage, reloading, movement and upgrade effects',()
  const player=gameFrame().p[1];assert.ok(player.x<1222&&player.ammo<16);
  assert.equal(gameFrame().p[2].ammo,16);stopGame()
 })
-test('Slower shots rebound once on walls and stop on the next collision',()=>{
+test('Shots stop on first contact with cover and arena boundaries',()=>{
  assert.ok(bulletSpeed<795);assert.equal(arenaNames.length,8);
- const b={x:36,y:120,dx:bulletSpeed,dy:0,bounces:0,life:3};
+ const b={x:36,y:120,dx:bulletSpeed,dy:0,life:3};
  advanceShot(b,.18,[[100,90,40,100]]);
- assert.equal(b.bounces,1);assert.ok(b.dx<0&&b.x<100);
- advanceShot(b,.2,[]);assert.equal(b.life,0)
+ assert.equal(b.life,0);assert.ok(b.dx>0&&b.x<100);
+ for(const [dx,dy] of [[-bulletSpeed,0],[0,-bulletSpeed],[-bulletSpeed,-bulletSpeed]]){
+  const edge={x:40,y:45,dx,dy,life:3};
+  advanceShot(edge,.2,[]);assert.equal(edge.life,0);assert.deepEqual([edge.dx,edge.dy],[dx,dy])
+ }
 });
 test('Each player has 10 HP, a two-charge speed boost and cannot spend charges twice from one tap',()=>{
  for(const p of people)p.ctrl=[0,0,0,0,0,0];
@@ -64,11 +67,13 @@ test('A hit costs exactly 2 HP and respawn restores the two speed charges',()=>{
 })
 
 test('Vertical aim affects shots, cover, ground impacts and hits on other players',()=>{
- const shot={x:36,y:120,dx:bulletSpeed,dy:0,bounces:0,life:3,height:1.63};
+ const shot={x:36,y:120,dx:bulletSpeed,dy:0,life:3,height:1.63};
  const down={...shot,rise:-10},up={...shot,rise:10};
  for(const b of [up,down])advanceShot(b,.2,[[100,90,40,100]]);
- assert.equal(down.life,0);assert.equal(down.height,0);
- assert.ok(up.height>3&&up.x>100);assert.equal(up.bounces,0);
+ assert.equal(down.life,0);assert.ok(down.height>0&&down.x<100);
+ const floor={...shot,rise:-10};advanceShot(floor,.2,[]);
+ assert.equal(floor.life,0);assert.equal(floor.height,0);
+ assert.ok(up.height>3&&up.x>100);assert.ok(up.life>0);
  for(const p of people)p.ctrl=[0,0,0,0,0,0];
  people[3].ctrl=[0,0,0,-1,1,0,0,.35];
  startGame({...options,arena:0,members:people,end(){}});
